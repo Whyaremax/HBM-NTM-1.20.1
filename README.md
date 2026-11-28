@@ -1,7 +1,7 @@
 # HBM NTM 1.20.1
 
 A mod that ports 1.7.10 HBM to modern Forge and uhh, a more overpowered HBM mod
-for 1.20.1. This is my personal fork of HBM Modernized. I also added back some
+for 1.20.1. This is my personal build based on HBM Modernized. I also added back some
 stuff like ITER, and maybe some dark humor.
 
 ## Download
