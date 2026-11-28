@@ -26,7 +26,11 @@ public abstract class ItemArmorMod extends Item {
     // К каким типам брони подходит
 
     public ItemArmorMod(Properties pProperties, int type) {
-        super(pProperties.stacksTo(1));
+        this(pProperties, type, 0);
+    }
+
+    protected ItemArmorMod(Properties properties, int type, int durability) {
+        super(durability > 0 ? properties.durability(durability) : properties.stacksTo(1));
         this.type = type;
     }
 
@@ -48,6 +52,10 @@ public abstract class ItemArmorMod extends Item {
     public List<Component> getEffectTooltipLines() {
         // По умолчанию моды не имеют эффектов.
         return Collections.emptyList();
+    }
+
+    public List<Component> getFittedEffectTooltipLines(ItemStack armor) {
+        return getEffectTooltipLines();
     }
     
     @Override

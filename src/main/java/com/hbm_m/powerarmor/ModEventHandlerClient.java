@@ -2,20 +2,19 @@
 package com.hbm_m.powerarmor;
 
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.interfaces.ILookOverlay;
+import com.hbm_m.item.ModItems;
+import com.hbm_m.item.protection.PaABattleHazmat;
+import com.hbm_m.item.tools_and_armor.ModArmorMaterials;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.main.MainRegistry;
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
@@ -28,6 +27,8 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -36,17 +37,15 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.RenderItemInFrameEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -71,7 +70,11 @@ public class ModEventHandlerClient {
         // Инициализация при загрузке мода
     }
     public static final int FLASH_DURATION = 5_000;
+    public static final int DARK_FLASH_DURATION = 2_000;
+    /** Extra screen coverage so camera/HUD shake cannot expose an unfilled edge. */
+    private static final int FLASH_PADDING = 200;
     public static long flashTimestamp;
+    private static long nuclearFlashRenderedFrames;
     public static final int SHAKE_DURATION = 1_500;
     public static long shakeTimestamp;
 
@@ -84,12 +87,7 @@ public class ModEventHandlerClient {
     public static TextureAtlasSprite particleSplash;
     public static TextureAtlasSprite particleAshes;
 
-    // Состояние VATS
-    private static boolean vatsActive = false;
-    private static long vatsActivatedTime = 0;
-
     // Состояние тепловизора
-    private static boolean thermalActive = false;
 
     // Состояние spectral fallback (подсветка мобов и ночное зрение)
     private static final Set<Integer> spectralHighlighted = new HashSet<>();
@@ -120,80 +118,47 @@ public class ModEventHandlerClient {
     private static boolean performanceWarningsLogged = false;
 
     /**
-     * Оверлей для ядерной вспышки
-     * Рисуется поверх прицела для максимальной видимости
-     * Оптимизировано - проверка видимости перед рендерингом
+     * Draw the nuclear flash at the final GameRenderer GUI stage. This must run
+     * after Forge overlays, screens, buffered item icons, and vanilla toasts so
+     * the initial blinding frame really replaces the complete display.
      */
-    public static final IGuiOverlay NUCLEAR_FLASH_OVERLAY = (gui, guiGraphics, partialTick, screenWidth, screenHeight) -> {
-        // Быстрая проверка - закончилась ли вспышка
+    public static void renderNuclearFlashFinalFrame(GuiGraphics guiGraphics,
+                                                     int screenWidth, int screenHeight) {
         long currentTime = System.currentTimeMillis();
-        if (currentTime - flashTimestamp >= FLASH_DURATION) {
-            return; // Вспышка закончилась, ничего не рендерим
+        if (currentTime - flashTimestamp >= activeFlashDuration()) {
+            return;
         }
 
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
 
-        // Дополнительная проверка игрока
         if (player == null) {
             return;
         }
 
-        // Отключаем текстуры и включаем blending
-        RenderSystem.setShaderTexture(0, 0); // Отключаем текстуры
-        RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-
-        // Создаем буфер для рендеринга
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder buffer = tesselator.getBuilder();
-
-        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-
-        // Вычисляем яркость: первые 400 мс - полная белая вспышка, затем плавное затухание
-        float brightness;
-        long elapsed = currentTime - flashTimestamp;
-        if (elapsed < 400) {
-            brightness = 1.0F;
-        } else {
-            brightness = (flashTimestamp + FLASH_DURATION - currentTime) / (float) FLASH_DURATION;
-        }
-        brightness = Mth.clamp(brightness, 0.0F, 1.0F);
-
+        float brightness = Mth.clamp(flashIntensity(currentTime), 0.0F, 1.0F);
         if (brightness <= 0.01F) {
             return;
         }
 
-        // Рисуем белый прямоугольник поверх всего экрана
-        buffer.vertex(0, screenHeight, 0).color(1.0F, 1.0F, 1.0F, brightness).endVertex();
-        buffer.vertex(screenWidth, screenHeight, 0).color(1.0F, 1.0F, 1.0F, brightness).endVertex();
-        buffer.vertex(screenWidth, 0, 0).color(1.0F, 1.0F, 1.0F, brightness).endVertex();
-        buffer.vertex(0, 0, 0).color(1.0F, 1.0F, 1.0F, brightness).endVertex();
-
-        tesselator.end();
-
-        // Восстанавливаем состояния OpenGL
-        RenderSystem.disableBlend();
-    };
+        int alpha = Math.round(brightness * 255F) << 24;
+        int color = alpha | (ModClothConfig.get().enableNuclearFlashes ? 0x00FFFFFF : 0x00000000);
+        // GuiGraphics batches item and toast render types. Flush both sides of
+        // the fill so a later batch cannot appear over the flash. Toast text
+        // uses a high GUI depth, so discard that finished depth buffer first.
+        guiGraphics.flush();
+        RenderSystem.clear(256, Minecraft.ON_OSX);
+        guiGraphics.fill(-FLASH_PADDING, -FLASH_PADDING,
+                screenWidth + FLASH_PADDING, screenHeight + FLASH_PADDING, color);
+        guiGraphics.flush();
+        nuclearFlashRenderedFrames++;
+    }
 
     /**
      * Оверлей тепловизора для силовой брони
      */
-    public static final IGuiOverlay THERMAL_OVERLAY = ModEventHandlerClient::onRenderThermalOverlay;
 
     // TODO: Реализовать остальные поля и методы
-
-    /**
-     * Регистрация GUI оверлеев
-     */
-    @SubscribeEvent
-    public static void onRegisterGuiOverlays(RegisterGuiOverlaysEvent event) {
-        // Регистрируем оверлей ядерной вспышки над всеми остальными элементами
-        event.registerAboveAll("nuclear_flash", NUCLEAR_FLASH_OVERLAY);
-
-        MainRegistry.LOGGER.info("Registered HBM nuclear flash overlay.");
-        // Примечание: Thermal overlay регистрируется в ClientSetup.java
-    }
 
     /**
      * HUD-shake при ядерном взрыве (NukeTorex устанавливает shakeTimestamp).
@@ -240,35 +205,6 @@ public class ModEventHandlerClient {
         if (event.phase == TickEvent.Phase.END) {
             // Обработка ввода делается в ModConfigKeybindHandler.java
 
-            // Автоматическая деактивация VATS и тепловизора, если броня их не поддерживает
-            if (mc.player != null) {
-                if (vatsActive && ModPowerArmorItem.hasFSBArmor(mc.player)) {
-                    var chestplate = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-                    if (chestplate.getItem() instanceof ModPowerArmorItem armorItem) {
-                        if (!armorItem.getSpecs().hasVats) {
-                            vatsActive = false;
-                        }
-                    } else {
-                        vatsActive = false;
-                    }
-                } else if (vatsActive && !ModPowerArmorItem.hasFSBArmor(mc.player)) {
-                    vatsActive = false;
-                }
-
-                if (thermalActive && ModPowerArmorItem.hasFSBArmor(mc.player)) {
-                    var chestplate = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-                    if (chestplate.getItem() instanceof ModPowerArmorItem armorItem) {
-                        if (!armorItem.getSpecs().hasThermal) {
-                            thermalActive = false;
-                        }
-                    } else {
-                        thermalActive = false;
-                    }
-                } else if (thermalActive && !ModPowerArmorItem.hasFSBArmor(mc.player)) {
-                    thermalActive = false;
-                }
-            }
-
             handleThermalSpectralFallback(mc);
 
             // TODO: Реализовать обработку высоты шага для FSB брони
@@ -299,7 +235,7 @@ public class ModEventHandlerClient {
      */
     private static void handleThermalSpectralFallback(Minecraft mc) {
         // Если тепловизор не активен – чистим все эффекты и выходим
-        if (!thermalActive) {
+        if (!isThermalActive()) {
             clearSpectralHighlights(mc);
             clearSpectralNightVision(mc);
             return;
@@ -424,28 +360,27 @@ public class ModEventHandlerClient {
         return player.hasLineOfSight(entity);
     }
 
-    /**
-     * Обработка подсказок предметов
-     * Дополняет HazardTooltipHandler дополнительными функциями
-     */
     @SubscribeEvent
     public static void onItemTooltip(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
-
-        if (stack.isEmpty()) {
-            return;
-        }
-
-        // TODO: Добавить сопротивление урону (DamageResistanceHandler.addInfo)
-        // TODO: Добавить информацию о радиационной защите (HazmatRegistry)
-        // TODO: Добавить информацию о модификациях брони (ArmorModHandler)
-        // TODO: Добавить информацию о кастомных ядерных боеголовках
-        // TODO: Добавить QMAW и cannery подсказки
-
-        // Пока добавим базовую подсказку для отладки
-        if (event.getFlags().isAdvanced()) {
-            // TODO: Добавить расширенную информацию при включенных advanced tooltips
-        }
+        if (stack.isEmpty()) return;
+        String hint = null;
+        if (stack.getItem() instanceof ArmorItem armor) {
+            if (armor.getMaterial() == ModArmorMaterials.PAA) {
+                hint = "tooltip.hbm_m.paa_battle_set";
+                if (event.getEntity() != null) {
+                    var missing = PaABattleHazmat.missingPieces(event.getEntity());
+                    var status = missing.isEmpty()
+                            ? Component.translatable("tooltip.hbm_m.paa_seal.active").withStyle(ChatFormatting.GREEN)
+                            : Component.translatable("tooltip.hbm_m.paa_seal.missing",
+                                    ComponentUtils.formatList(missing, Component.literal(", "), piece -> Component.translatable(
+                                            "tooltip.hbm_m.paa_seal." + piece.name().toLowerCase(Locale.ROOT))))
+                                    .withStyle(ChatFormatting.GOLD);
+                    event.getToolTip().add(1, status);
+                }
+            } else if (armor.getMaterial() == ModArmorMaterials.PAA_MINING) hint = "tooltip.hbm_m.paa_mining_set";
+        } else if (stack.is(ModItems.PLATE_PAA.get())) hint = "tooltip.hbm_m.paa_plate_source";
+        if (hint != null) event.getToolTip().add(1, Component.translatable(hint).withStyle(ChatFormatting.GRAY));
     }
 
     @SubscribeEvent
@@ -722,7 +657,7 @@ public class ModEventHandlerClient {
             return;
         }
 
-        if (!thermalActive) {
+        if (!isThermalActive()) {
             return;
         }
         if (ModClothConfig.get().thermalRenderMode != ModClothConfig.ThermalRenderMode.ORIGINAL_FALLBACK) {
@@ -780,28 +715,23 @@ public class ModEventHandlerClient {
         flashTimestamp = System.currentTimeMillis();
     }
 
-    /** Запас по краям экрана, чтобы при тряске камеры за вспышкой ничего не проступало. */
-    private static final int FLASH_PADDING = 200;
+    /** Render-thread counter used by the real-client smoke test. */
+    public static long nuclearFlashRenderedFrames() {
+        return nuclearFlashRenderedFrames;
+    }
 
-    /**
-     * Рисует белую вспышку на весь экран через GUI.
-     */
-    @SubscribeEvent
-    public static void onRenderGuiNuclearFlash(RenderGuiEvent.Post event) {
-        long currentTime = System.currentTimeMillis();
-        if (currentTime - flashTimestamp >= FLASH_DURATION) return;
+    private static int activeFlashDuration() {
+        return ModClothConfig.get().enableNuclearFlashes ? FLASH_DURATION : DARK_FLASH_DURATION;
+    }
 
+    private static float flashIntensity(long currentTime) {
         long elapsed = currentTime - flashTimestamp;
-        float brightness = elapsed < 400 ? 1.0F : (flashTimestamp + FLASH_DURATION - currentTime) / (float) FLASH_DURATION;
-        brightness = Mth.clamp(brightness, 0.0F, 1.0F);
-        if (brightness <= 0.01F) return;
-
-        GuiGraphics guiGraphics = event.getGuiGraphics();
-        int w = event.getWindow().getGuiScaledWidth();
-        int h = event.getWindow().getGuiScaledHeight();
-        int alpha = (int) (brightness * 255) << 24;
-        int color = 0x00FFFFFF | alpha;
-        guiGraphics.fill(-FLASH_PADDING, -FLASH_PADDING, w + FLASH_PADDING, h + FLASH_PADDING, color);
+        if (ModClothConfig.get().enableNuclearFlashes) {
+            return Mth.clamp(elapsed < 400 ? 1.0F
+                    : (flashTimestamp + FLASH_DURATION - currentTime) / (float) FLASH_DURATION, 0F, 1F);
+        }
+        float progress = Mth.clamp(elapsed / (float) DARK_FLASH_DURATION, 0F, 1F);
+        return Mth.sin(progress * (float) Math.PI) * 0.95F;
     }
 
 
@@ -809,24 +739,24 @@ public class ModEventHandlerClient {
      * VATS система - методы управления
      */
     public static void activateVATS() {
-        vatsActive = true;
-        vatsActivatedTime = System.currentTimeMillis();
+        PowerArmorClientState.activateVATS();
     }
 
     public static void deactivateVATS() {
-        vatsActive = false;
+        PowerArmorClientState.deactivateVATS();
     }
 
     public static boolean isVATSActive() {
-        return vatsActive;
+        return PowerArmorClientState.isVATSActive();
     }
 
     /**
      * Тепловизор - методы управления
      */
     public static void activateThermal() {
-        if (!thermalActive) {
+        if (!PowerArmorClientState.isThermalActive()) {
             Minecraft mc = Minecraft.getInstance();
+            if (!PowerArmorClientState.canUseThermal(mc.player)) return;
             // First-time per-world warning gate:
             // - Показываем предупреждение один раз на мир/сервер
             // - Не включаем тепловизор при первом нажатии, независимо от режима.
@@ -834,7 +764,7 @@ public class ModEventHandlerClient {
                 return;
             }
 
-            thermalActive = true;
+            PowerArmorClientState.activateThermal();
             if (MainRegistry.LOGGER.isDebugEnabled()) {
                 MainRegistry.LOGGER.debug("[ThermalVision] Activated thermal vision");
             }
@@ -853,8 +783,8 @@ public class ModEventHandlerClient {
     }
 
     public static void deactivateThermal() {
-        if (thermalActive) {
-            thermalActive = false;
+        if (PowerArmorClientState.isThermalActive()) {
+            PowerArmorClientState.deactivateThermal();
             if (MainRegistry.LOGGER.isDebugEnabled()) {
                 MainRegistry.LOGGER.debug("[ThermalVision] Deactivated thermal vision");
             }
@@ -875,53 +805,8 @@ public class ModEventHandlerClient {
     }
 
     public static boolean isThermalActive() {
-        return thermalActive;
+        return PowerArmorClientState.isThermalActive() && PowerArmorClientState.canUseThermal(Minecraft.getInstance().player);
     }  
-
-    /**
-     * Рендерит оверлей тепловизора
-     */
-    public static void onRenderThermalOverlay(ForgeGui gui, GuiGraphics guiGraphics, float partialTick, int screenWidth, int screenHeight) {
-        renderThermalOverlayHud(guiGraphics, partialTick, screenWidth, screenHeight);
-    }
-
-    /**
-     * Loader-agnostic HUD hook для тепловизора.
-     *
-     * Forge: вызывается из {@link #onRenderThermalOverlay(ForgeGui, GuiGraphics, float, int, int)}.
-     * Fabric: вызывается из {@code ClientSetup.initClient()} через HudRenderCallback.
-     */
-    public static void renderThermalOverlayHud(GuiGraphics guiGraphics, float partialTick, int screenWidth, int screenHeight) {
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
-
-        if (player == null || mc.options.hideGui || !thermalActive) {
-            return;
-        }
-
-        // Проверяем наличие силовой брони с тепловизором
-        if (!ModPowerArmorItem.hasFSBArmor(player)) {
-            // Если броня снята, деактивируем тепловизор
-            thermalActive = false;
-            return;
-        }
-
-        var chestplate = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-        if (!(chestplate.getItem() instanceof ModPowerArmorItem armorItem)) {
-            thermalActive = false;
-            return;
-        }
-
-        var specs = armorItem.getSpecs();
-        // Проверяем, поддерживает ли броня тепловизор
-        if (!specs.hasThermal) {
-            // Если броня не поддерживает тепловизор, деактивируем его
-            thermalActive = false;
-            return;
-        }
-
-        guiGraphics.drawString(mc.font, "THERMAL VISION", 10, 10, 0x00FF00);
-    }
 
     /**
      * Прицельный HUD для блоков {@link ILookOverlay}

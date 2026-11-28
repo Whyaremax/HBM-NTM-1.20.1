@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "hbm_m:pwr_fuel",
+  "pattern": [
+    "F",
+    "P",
+    "F"
+  ],
+  "key": {
+    "F": {
+      "item": "hbm_m:billet_pu239"
+    },
+    "P": {
+      "item": "hbm_m:insulator"
+    }
+  },
+  "result": {
+    "item": "hbm_m:pwr_fuel_hep239"
+  }
+}

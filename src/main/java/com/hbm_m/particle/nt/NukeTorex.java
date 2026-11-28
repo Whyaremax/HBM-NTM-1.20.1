@@ -48,10 +48,6 @@ public class NukeTorex extends ParticleNT {
     public boolean didPlaySound = false;
     public boolean didShake = false;
 
-    /** Жёсткий лимит на общее число cloudlets (зависит от качества). */
-    private static final int MAX_CLOUDLETS_FANCY = 12_000;
-    private static final int MAX_CLOUDLETS_FAST = 6_000;
-
     //? if fabric && < 1.21.1 {
     /*private static final ResourceLocation CLOUDLET = new ResourceLocation(RefStrings.MODID, "textures/particle/particle_base.png");
     *///?} else {
@@ -83,7 +79,9 @@ public class NukeTorex extends ParticleNT {
             lastSpawnY = this.y - 3;
         }
 
-        if (age < 100) this.level.setSkyFlashTime(5);
+        if (age < 100 && com.hbm_m.config.ModClothConfig.get().enableNuclearFlashes) {
+            this.level.setSkyFlashTime(5);
+        }
 
         int spawnTarget = level.getHeight(Heightmap.Types.WORLD_SURFACE, (int) x, (int) z) - 3;
         double moveSpeed = 0.5;
@@ -235,7 +233,8 @@ public class NukeTorex extends ParticleNT {
         Minecraft mc = Minecraft.getInstance();
         GraphicsStatus graphics = mc.options.graphicsMode().get();
         boolean fancy = graphics == GraphicsStatus.FANCY || graphics == GraphicsStatus.FABULOUS;
-        return fancy ? MAX_CLOUDLETS_FANCY : MAX_CLOUDLETS_FAST;
+        com.hbm_m.config.ModClothConfig config = com.hbm_m.config.ModClothConfig.get();
+        return fancy ? config.nuclearCloudletLimitFancy : config.nuclearCloudletLimitFast;
     }
 
     public double getScale() { return this.scale; }
@@ -489,6 +488,7 @@ public class NukeTorex extends ParticleNT {
 
     @Override
     public void renderFlashOnly(MultiBufferSource buffer, Camera camera, float partialTicks, PoseStack levelPoseStack) {
+        if (!com.hbm_m.config.ModClothConfig.get().enableNuclearFlashes) return;
         if (this.age >= 101) return;
         Vec3 camPos = camera.getPosition();
 
@@ -517,7 +517,11 @@ public class NukeTorex extends ParticleNT {
 
     private void cloudletWrapper(float partialTicks, PoseStack poseStack, VertexConsumer consumer) {
         Matrix4f matrix = poseStack.last().pose();
-        for (Cloudlet cloudlet : cloudlets) {
+        int budget = Math.max(64, com.hbm_m.config.ModClothConfig.get().nuclearParticleFrameBudget);
+        int stride = Math.max(1, (cloudlets.size() + budget - 1) / budget);
+        int start = stride == 1 ? 0 : age % stride;
+        for (int index = start; index < cloudlets.size(); index += stride) {
+            Cloudlet cloudlet = cloudlets.get(index);
             Vec3 vec = cloudlet.getInterpPos(partialTicks);
             float lx = (float) (vec.x - this.x);
             float ly = (float) (vec.y - this.y);
@@ -530,8 +534,19 @@ public class NukeTorex extends ParticleNT {
         float alpha = cloud.getAlpha();
         float scale = cloud.getScale();
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        Vector3f l = new Vector3f(camera.getLeftVector()).mul(scale);
-        Vector3f u = new Vector3f(camera.getUpVector()).mul(scale);
+        // Rotate the irregular high-resolution puff in screen space. The old
+        // 8x8 sprite always used the same orientation, which made the entire
+        // mushroom cap read as a grid of identical squares. This adds visual
+        // variety without increasing the configured per-frame quad budget.
+        float rotation = cloud.angle + cloud.rangeMod * (float) Math.PI;
+        float cos = Mth.cos(rotation);
+        float sin = Mth.sin(rotation);
+        Vector3f cameraLeft = camera.getLeftVector();
+        Vector3f cameraUp = camera.getUpVector();
+        Vector3f l = new Vector3f(cameraLeft).mul(cos)
+                .add(new Vector3f(cameraUp).mul(sin)).mul(scale);
+        Vector3f u = new Vector3f(cameraUp).mul(cos)
+                .sub(new Vector3f(cameraLeft).mul(sin)).mul(scale);
         float brightness = cloud.type == TorexType.CONDENSATION ? 0.9F : 0.75F * cloud.colorMod;
         Vec3 interpColor = cloud.getInterpColor(partialTicks);
         float r = (float) interpColor.x * brightness;

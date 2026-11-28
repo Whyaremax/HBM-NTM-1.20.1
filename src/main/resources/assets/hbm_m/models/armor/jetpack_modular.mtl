@@ -1,0 +1,23 @@
+newmtl base
+Kd 1.0 1.0 1.0
+map_Kd hbm_m:block/armor/jetpack/base
+
+newmtl tank
+Kd 1.0 1.0 1.0
+map_Kd hbm_m:block/armor/jetpack/tank
+
+newmtl thruster
+Kd 1.0 1.0 1.0
+map_Kd hbm_m:block/armor/jetpack/thruster
+
+newmtl thruster_large
+Kd 1.0 1.0 1.0
+map_Kd hbm_m:block/armor/jetpack/thruster_large
+
+newmtl stabilizer
+Kd 1.0 1.0 1.0
+map_Kd hbm_m:block/armor/jetpack/stabilizer
+
+newmtl wings
+Kd 1.0 1.0 1.0
+map_Kd hbm_m:block/armor/jetpack/wings

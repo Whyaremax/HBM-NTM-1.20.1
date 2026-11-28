@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:nuke_fstbmb"
+    },
+    "title": {
+      "text": "You're not suppose see this super long paragraph message this is intentional but if you see this you're truly violation of human 'rads' whether its in morale or national law you are truly a nature destructor now what would you do with it I don't even know good luck finding out what to do after this."
+    },
+    "description": {
+      "text": "Detonate a Balefire Bomb and leave the blast site soaked in radiation."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

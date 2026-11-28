@@ -1,0 +1,12 @@
+{
+  "format_version": 1,
+  "type": "fuselage",
+  "top": "15",
+  "bottom": "15",
+  "health": 65.0,
+  "rarity": "common",
+  "legacy_field": "mp_fuselage_15_solid_insulation",
+  "fuel": "solid",
+  "capacity": 15000.0,
+  "title": "Orange Insulation"
+}

@@ -1,9 +1,9 @@
 package com.hbm_m.client.sound;
 
 import com.hbm_m.blockentity.machines.MachineIndustrialTurbineBlockEntity;
+import com.hbm_m.sound.ClientSoundManager;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
@@ -18,8 +18,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
  * Pitch/Volume зависят от Flywheel-Spin (0..1), wie im Original (AudioWrapper.updatePitch/updateVolume).
  */
 public final class TurbineLoopSoundFactory {
-
-    private static final double MAX_AUDIBLE_DISTANCE = 35.0;
 
     private TurbineLoopSoundFactory() {}
 
@@ -56,8 +54,7 @@ public final class TurbineLoopSoundFactory {
                     return;
                 }
 
-                LocalPlayer player = Minecraft.getInstance().player;
-                if (player == null || player.distanceToSqr(this.x, this.y, this.z) > MAX_AUDIBLE_DISTANCE * MAX_AUDIBLE_DISTANCE) {
+                if (!ClientSoundManager.isListenerInRange(pos, MachineIndustrialTurbineBlockEntity.LOOP_SOUND_RANGE)) {
                     this.stop();
                     return;
                 }

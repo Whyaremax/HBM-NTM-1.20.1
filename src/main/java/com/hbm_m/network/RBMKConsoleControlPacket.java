@@ -23,6 +23,9 @@ public class RBMKConsoleControlPacket implements C2SPacket {
     public static final int ACTION_CYCLE_SCREEN   = 3;
     public static final int ACTION_SET_ORIGIN     = 4;
     public static final int ACTION_ASSIGN_SCREEN  = 5;
+    public static final int ACTION_CYCLE_STEAM_GRADE = 6;
+    public static final int ACTION_CYCLE_HISTORY = 7;
+    public static final int ACTION_ASSIGN_HISTORY = 8;
 
     private final BlockPos consolePos;
     private final int      action;
@@ -45,6 +48,7 @@ public class RBMKConsoleControlPacket implements C2SPacket {
         double  dVal    = buf.readDouble();
         int     iVal    = buf.readInt();
         int     len     = buf.readInt();
+        if (len < 0 || len > MachineRbmkConsoleBlockEntity.AREA) throw new IllegalArgumentException("Invalid RBMK selection size");
         int[]   sel     = new int[len];
         for (int i = 0; i < len; i++) sel[i] = buf.readInt();
         return new RBMKConsoleControlPacket(pos, action, dVal, iVal, sel);
@@ -63,7 +67,10 @@ public class RBMKConsoleControlPacket implements C2SPacket {
     public static void handle(RBMKConsoleControlPacket pkt, PacketContext ctx) {
         ctx.queue(() -> {
             if (!(ctx.getPlayer() instanceof ServerPlayer player)) return;
+            if (!Double.isFinite(pkt.doubleVal) || !player.level().hasChunkAt(pkt.consolePos)) return;
             if (player.level().getBlockEntity(pkt.consolePos) instanceof MachineRbmkConsoleBlockEntity console) {
+                if (!(player.containerMenu instanceof com.hbm_m.inventory.menu.MachineRbmkConsoleMenu menu)
+                        || menu.getBlockEntity() != console || !menu.stillValid(player)) return;
                 console.handleControl(player.serverLevel(), pkt.action, pkt.doubleVal, pkt.intVal, pkt.selectedIndices);
             }
         });
@@ -94,6 +101,21 @@ public class RBMKConsoleControlPacket implements C2SPacket {
     public static void sendAssignScreen(BlockPos pos, int screenId, int[] selected) {
         ModPacketHandler.sendToServer(ModPacketHandler.RBMK_CONSOLE_CONTROL,
             new RBMKConsoleControlPacket(pos, ACTION_ASSIGN_SCREEN, 0, screenId, selected));
+    }
+
+    public static void sendCycleSteamGrade(BlockPos pos, int[] selected) {
+        ModPacketHandler.sendToServer(ModPacketHandler.RBMK_CONSOLE_CONTROL,
+            new RBMKConsoleControlPacket(pos, ACTION_CYCLE_STEAM_GRADE, 0, 0, selected));
+    }
+
+    public static void sendCycleHistory(BlockPos pos) {
+        ModPacketHandler.sendToServer(ModPacketHandler.RBMK_CONSOLE_CONTROL,
+            new RBMKConsoleControlPacket(pos, ACTION_CYCLE_HISTORY, 0, 0, null));
+    }
+
+    public static void sendAssignHistory(BlockPos pos, int[] selected) {
+        ModPacketHandler.sendToServer(ModPacketHandler.RBMK_CONSOLE_CONTROL,
+            new RBMKConsoleControlPacket(pos, ACTION_ASSIGN_HISTORY, 0, 0, selected));
     }
 
     public static void sendSetOrigin(BlockPos consolePos, BlockPos origin) {

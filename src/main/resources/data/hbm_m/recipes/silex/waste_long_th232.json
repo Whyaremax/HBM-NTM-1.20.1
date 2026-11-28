@@ -1,0 +1,30 @@
+{
+  "type": "hbm_m:silex",
+  "item_inputs": [
+    {
+      "item": "hbm_m:nuclear_waste_long_th232",
+      "count": 1
+    }
+  ],
+  "dissolved_amount": 900,
+  "consumed_amount": 100,
+  "wavelength": "IR",
+  "outputs": [
+    {
+      "item": "hbm_m:nugget_u233",
+      "count": 1,
+      "weight": 40
+    },
+    {
+      "item": "hbm_m:nugget_u235",
+      "count": 1,
+      "weight": 35
+    },
+    {
+      "item": "hbm_m:nuclear_waste_tiny",
+      "count": 1,
+      "weight": 25
+    }
+  ]
+}
+

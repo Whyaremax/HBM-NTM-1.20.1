@@ -1,6 +1,9 @@
 package com.hbm_m.inventory.fluid.tank;
 
 import com.hbm_m.api.fluids.VanillaFluidEquivalence;
+import com.hbm_m.inventory.fluid.ModFluids;
+import com.hbm_m.item.ModItems;
+import com.hbm_m.item.liquids.FixedFluidContainerItem;
 
 //? if fabric {
 /*import com.hbm_m.item.liquids.FluidBarrelItem;
@@ -15,6 +18,7 @@ import net.minecraft.world.SimpleContainer;
 *///?}
 
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 //? if forge {
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
@@ -182,6 +186,7 @@ public class FluidLoaderStandard implements FluidTank.LoadingHandler {
 
         //? if forge {
         if (tank.getPressure() != 0) return false;
+        if (inputStack.is(Items.GLASS_BOTTLE)) return bottleMercury(slots, in, out, tank);
 
         ItemStack one = inputStack.copy();
         one.setCount(1);
@@ -283,4 +288,27 @@ public class FluidLoaderStandard implements FluidTank.LoadingHandler {
         return true;
         *///?}
     }
+
+    //? if forge {
+    private static boolean bottleMercury(ItemStack[] slots, int in, int out, FluidTank tank) {
+        // Only an HBM tank handling its named mercury accepts plain glass.
+        // Do not publish a general fluid capability onto all vanilla bottles.
+        if (in == out || tank.getTankType() != ModFluids.MERCURY.getSource()) return false;
+        var full = new ItemStack(ModItems.BOTTLE_MERCURY.get());
+        if (!FluidTank.canPlaceItemInSlot(slots, out, full)) return false;
+        var handler = tank.getCapability().orElse(null);
+        if (handler == null) return false;
+        var request = new FluidStack(ModFluids.MERCURY.getSource(), FixedFluidContainerItem.VOLUME);
+        if (handler.drain(request, IFluidHandler.FluidAction.SIMULATE).getAmount() != request.getAmount()) return false;
+        var paid = handler.drain(request, IFluidHandler.FluidAction.EXECUTE);
+        if (paid.getAmount() != request.getAmount()) {
+            if (!paid.isEmpty()) handler.fill(paid, IFluidHandler.FluidAction.EXECUTE);
+            return false;
+        }
+        FluidTank.placeItemInSlot(slots, out, full);
+        slots[in].shrink(1);
+        if (slots[in].isEmpty()) slots[in] = ItemStack.EMPTY;
+        return true;
+    }
+    //?}
 }

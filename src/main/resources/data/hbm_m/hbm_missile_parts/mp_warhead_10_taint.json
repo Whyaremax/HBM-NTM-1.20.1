@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "type": "warhead",
+  "top": "none",
+  "bottom": "10",
+  "health": 20.0,
+  "rarity": "uncommon",
+  "legacy_field": "mp_warhead_10_taint",
+  "payload": "taint",
+  "weight": 1.5,
+  "strength": 15.0,
+  "witty": "Eat my taint! Bureaucracy is dead and we killed it!"
+}

@@ -16,9 +16,10 @@ public final class HbmLivingProps {
     private static final String NBT_RADIATION = "radiation";
     private static final String NBT_RAD_ENV = "radEnv";
     private static final String NBT_RAD_BUF = "radBuf";
-    private static final String NBT_ASBESTOS = "asbestos";
-    private static final String NBT_BLACK_LUNG = "blackLung";
+    // Only doses collected by the airborne cancer mechanic should count toward onset.
+    private static final String NBT_ASBESTOS = "airborneAsbestos";
     private static final String NBT_DIGAMMA = "digamma";
+    public static final int MAX_ASBESTOS = 60 * 60 * 20;
 
     private HbmLivingProps() {
     }
@@ -87,16 +88,12 @@ public final class HbmLivingProps {
         return livingTag(entity).getInt(NBT_ASBESTOS);
     }
 
+    public static void setAsbestos(LivingEntity entity, int amount) {
+        livingTag(entity).putInt(NBT_ASBESTOS, Math.max(0, Math.min(MAX_ASBESTOS, amount)));
+    }
+
     public static void incrementAsbestos(LivingEntity entity, int amount) {
-        livingTag(entity).putInt(NBT_ASBESTOS, getAsbestos(entity) + amount);
-    }
-
-    public static int getBlackLung(LivingEntity entity) {
-        return livingTag(entity).getInt(NBT_BLACK_LUNG);
-    }
-
-    public static void incrementBlackLung(LivingEntity entity, int amount) {
-        livingTag(entity).putInt(NBT_BLACK_LUNG, getBlackLung(entity) + amount);
+        setAsbestos(entity, getAsbestos(entity) + amount);
     }
 
     public static float getDigamma(LivingEntity entity) {
@@ -104,6 +101,10 @@ public final class HbmLivingProps {
     }
 
     public static void incrementDigamma(LivingEntity entity, float amount) {
-        livingTag(entity).putFloat(NBT_DIGAMMA, getDigamma(entity) + amount);
+        setDigamma(entity, getDigamma(entity) + amount);
+    }
+
+    public static void setDigamma(LivingEntity entity, float amount) {
+        if (Float.isFinite(amount)) livingTag(entity).putFloat(NBT_DIGAMMA, Math.max(0F, amount));
     }
 }

@@ -1,110 +1,46 @@
 package com.hbm_m.inventory.gui;
 
 import com.hbm_m.inventory.menu.HeatingOvenMenu;
-import com.hbm_m.main.MainRegistry;
-import com.mojang.blaze3d.systems.RenderSystem;
-
+import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
-/**
- * GUI screen for the Heating Oven - a pure combustion source.
- * Displays a fuel slot, a burn-time bar and a TU/energy bar.
- */
+/** Original GUIFirebox, shared by the Firebox and Heating Oven without swapped heat/burn bars. */
 public class GUIHeatingOven extends GuiInfoScreen<HeatingOvenMenu> {
-    private static final ResourceLocation GUI_TEXTURE =
-            //? if fabric && < 1.21.1 {
-            /*new ResourceLocation(MainRegistry.MOD_ID, "textures/gui/machine/gui_heating_oven.png");
-            *///?} else {
-                        ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "textures/gui/machine/gui_heating_oven.png");
-            //?}
-
-    private static final int BURN_BAR_X = 81;
-    private static final int BURN_BAR_Y = 28;
-    private static final int BURN_BAR_W = 68;
-    private static final int BURN_BAR_H = 6;
-
-    private static final int ENERGY_BAR_X = 81;
-    private static final int ENERGY_BAR_Y = 37;
-    private static final int ENERGY_BAR_W = 68;
-    private static final int ENERGY_BAR_H = 5;
-
-    private static final int FLAME_X = 16;
-    private static final int FLAME_Y = 13;
-    private static final int FLAME_W = 18;
-    private static final int FLAME_H = 28;
-
-    public GUIHeatingOven(HeatingOvenMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        this.imageWidth = 176;
-        this.imageHeight = 166;
+    public static final ResourceLocation FIREBOX = ResourceLocation.fromNamespaceAndPath("hbm_m", "textures/gui/machine/gui_firebox.png");
+    public static final ResourceLocation OVEN = ResourceLocation.fromNamespaceAndPath("hbm_m", "textures/gui/machine/gui_heating_oven.png");
+    public GUIHeatingOven(HeatingOvenMenu menu, Inventory inventory, Component title) { super(menu, inventory, title); imageWidth = 176; imageHeight = 168; }
+    public ResourceLocation getTexture() { return menu.blockEntity.isHeatingOven() ? OVEN : FIREBOX; }
+    public int getGuiLeft() { return leftPos; }
+    public int getGuiTop() { return topPos; }
+    public boolean fitsViewport() { return leftPos >= 0 && topPos >= 0 && leftPos + imageWidth <= width && topPos + imageHeight <= height; }
+    @Override protected void renderBg(GuiGraphics graphics, float partial, int mouseX, int mouseY) {
+        var texture = getTexture(); graphics.blit(texture, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+        int heat = menu.getHeatScaled(69), burn = menu.getBurnTimeScaled(70);
+        if (heat > 0) graphics.blit(texture, leftPos + 81, topPos + 28, 176, 0, heat, 5);
+        if (burn > 0) graphics.blit(texture, leftPos + 81, topPos + 37, 176, 5, burn, 5);
+        if (menu.isOn()) graphics.blit(texture, leftPos + 25, topPos + 26, 176, 10, 18, 18);
     }
-
-    @Override
-    protected void init() {
-        super.init();
-        this.titleLabelX = (this.imageWidth - this.font.width(this.title)) / 2;
-        this.titleLabelY = 6;
-        this.inventoryLabelX = 8;
-        this.inventoryLabelY = this.imageHeight - 96 + 2;
+    @Override protected void renderLabels(GuiGraphics graphics, int x, int y) {
+        graphics.drawString(font, title, (imageWidth - font.width(title)) / 2, 6, menu.blockEntity.isHeatingOven() ? 0xffffff : 0x404040, false);
+        graphics.drawString(font, playerInventoryTitle, 8, imageHeight - 96 + 2, 0x404040, false);
     }
-
-    @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        guiGraphics.blit(GUI_TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight);
-
-        if (menu.isOn()) {
-            guiGraphics.blit(GUI_TEXTURE, this.leftPos + FLAME_X, this.topPos + FLAME_Y, 176, 0, FLAME_W, FLAME_H);
-        }
-
-        // Burn-time bar
-        int burnWidth = menu.getBurnTimeScaled(BURN_BAR_W);
-        if (burnWidth > 0) {
-            int x0 = this.leftPos + BURN_BAR_X;
-            int y0 = this.topPos + BURN_BAR_Y;
-            guiGraphics.fill(x0, y0, x0 + burnWidth, y0 + BURN_BAR_H, 0xFFFF8C00);
-        }
-
-        // TU/energy bar
-        int energyWidth = menu.getEnergyScaled(ENERGY_BAR_W);
-        if (energyWidth > 0) {
-            int x0 = this.leftPos + ENERGY_BAR_X;
-            int y0 = this.topPos + ENERGY_BAR_Y;
-            guiGraphics.fill(x0, y0, x0 + energyWidth, y0 + ENERGY_BAR_H, 0xFF3FCFE0);
+    @Override protected void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        super.renderTooltip(graphics, mouseX, mouseY);
+        drawCustomInfoStat(graphics, mouseX, mouseY, 80, 27, 71, 7, mouseX, mouseY,
+                Component.translatable("gui.hbm_m.solid_heater.heat", String.format(Locale.US, "%,d", menu.getHeatStored()), String.format(Locale.US, "%,d", menu.getMaxHeat())));
+        drawCustomInfoStat(graphics, mouseX, mouseY, 80, 36, 71, 7, mouseX, mouseY,
+                Component.translatable("gui.hbm_m.solid_heater.burn", menu.getBurnHeat(), menu.getBurnTime() / 20));
+        for (int slot = 0; slot < 2; slot++) if (menu.getCarried().isEmpty() && !menu.slots.get(slot).hasItem()
+                && isHovering(menu.slots.get(slot).x, menu.slots.get(slot).y, 16, 16, mouseX, mouseY)) {
+            graphics.renderComponentTooltip(font, List.of(Component.translatable("gui.hbm_m.solid_heater.fuels"),
+                    Component.translatable("gui.hbm_m.solid_heater.coal_bonus"), Component.translatable("gui.hbm_m.solid_heater.special_bonus")), mouseX, mouseY);
         }
     }
-
-    @Override
-    protected void renderTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        super.renderTooltip(guiGraphics, mouseX, mouseY);
-
-        drawCustomInfoStat(guiGraphics, mouseX, mouseY,
-                BURN_BAR_X, BURN_BAR_Y, BURN_BAR_W, BURN_BAR_H,
-                mouseX, mouseY,
-                Component.translatable("gui.hbm_m.burn_time", menu.getBurnTimeScaled(100)));
-
-        drawElectricityInfo(guiGraphics, mouseX, mouseY,
-                ENERGY_BAR_X, ENERGY_BAR_Y, ENERGY_BAR_W, ENERGY_BAR_H,
-                menu.getEnergyStored(), menu.getMaxEnergyStored());
-    }
-
-    @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
-        renderBackground(guiGraphics);
-        super.render(guiGraphics, mouseX, mouseY, delta);
-        renderTooltip(guiGraphics, mouseX, mouseY);
-    }
-
-    @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        guiGraphics.drawString(this.font, this.title,
-                (this.imageWidth - this.font.width(this.title)) / 2, 6, 0x404040, false);
-        guiGraphics.drawString(this.font, this.playerInventoryTitle,
-                8, this.imageHeight - 96 + 2, 0x404040, false);
+    @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
+        renderBackground(graphics); super.render(graphics, mouseX, mouseY, partial); renderTooltip(graphics, mouseX, mouseY);
     }
 }

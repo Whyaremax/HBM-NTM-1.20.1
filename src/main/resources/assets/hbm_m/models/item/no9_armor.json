@@ -1,0 +1,11 @@
+{
+  "loader": "hbm_m:no9_armor_parts",
+  "model": "hbm_m:models/armor/no9.obj",
+  "textures": {
+    "default": "hbm_m:block/armor/no9_helmet",
+    "particle": "hbm_m:block/armor/no9_helmet",
+    "helmet": "hbm_m:block/armor/no9_helmet",
+    "insignia": "hbm_m:block/armor/no9_insignia",
+    "flame": "hbm_m:block/armor/no9_flame"
+  }
+}

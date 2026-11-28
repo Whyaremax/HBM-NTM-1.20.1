@@ -13,6 +13,7 @@ import com.hbm_m.item.liquids.FluidIdentifierItem;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -30,6 +31,7 @@ import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
 //?} else {
 /*import org.jetbrains.annotations.Nullable;
 *///?}
@@ -102,10 +104,16 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
     };
 
     private int sulfurProgress = 0;
+    // Ten source batches earn one solid. Credit belongs to its actual reaction,
+    // never nine cheap oil batches followed by a different expensive tar batch.
+    private String solidCycleRecipe = "";
+    private boolean legacyCycleNeedsBinding;
     private boolean isOn = false;
 
     //? if forge {
     private LazyOptional<IFluidHandler> fluidHandler = LazyOptional.empty();
+    private long capabilityGeneration;
+    private boolean capabilityActive;
     //?}
 
     public MachineRefineryBlockEntity(BlockPos pos, BlockState state) {
@@ -192,8 +200,13 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         ItemStack[] slots = getSlotsArray();
         boolean changed = false;
 
-        if (tanks[TANK_INPUT].setType(SLOT_FLUID_ID, slots)) {
-            changed = true;
+        ItemStack identifier=slots[SLOT_FLUID_ID];
+        if (tanks[TANK_INPUT].isEmpty() && tanks[TANK_INPUT].getPressure()==0
+                && identifier.getItem() instanceof FluidIdentifierItem) {
+            Fluid selected=FluidIdentifierItem.getType(identifier,true);
+            if (canAcceptInputFluid(selected) && !VanillaFluidEquivalence.sameSubstance(tanks[TANK_INPUT].getTankType(),selected)) {
+                tanks[TANK_INPUT].conform(selected);changed=true;
+            }
         }
         if (tanks[TANK_INPUT].loadTank(SLOT_CANISTER_IN, SLOT_CANISTER_OUT, slots)) {
             changed = true;
@@ -226,6 +239,15 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         }
 
         boolean changed = prepareOutputTypes(recipe.outputFluids());
+        String cycle=solidCycleIdentity(recipe);
+        if(legacyCycleNeedsBinding){
+            // Old saves did not record the reaction owning this partial credit.
+            // Only retained, unambiguous feed can safely establish that identity.
+            if(getTank(TANK_INPUT).isEmpty())sulfurProgress=0;
+            solidCycleRecipe=cycle;legacyCycleNeedsBinding=false;changed=true;
+        } else if(!cycle.equals(solidCycleRecipe)){
+            sulfurProgress=0;solidCycleRecipe=cycle;changed=true;
+        }
 
         if (this.energy < ENERGY_PER_TICK || getTank(TANK_INPUT).getFill() < INPUT_CONSUMPTION_MB) {
             isOn = false;
@@ -235,6 +257,10 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         if (!hasOutputSpace(recipe.outputFluids(), recipe.outputAmounts())) {
             isOn = false;
             return changed;
+        }
+
+        if(sulfurProgress==MAX_SULFUR-1&&!canEmitByproduct(recipe.solidByproduct())){
+            isOn=false;return changed;
         }
 
         isOn = true;
@@ -301,7 +327,7 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
             return true;
         }
 
-        if (slotStack.is(byproduct.getItem())
+        if (ItemStack.isSameItemSameTags(slotStack,byproduct)
             && slotStack.getCount() + byproduct.getCount() <= slotStack.getMaxStackSize()) {
             slotStack.grow(byproduct.getCount());
             inventory.setStackInSlot(SLOT_SULFUR_OUT, slotStack);
@@ -311,13 +337,29 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         return false;
     }
 
-    private RefineryRecipe resolveRefineryRecipe(Fluid input) {
+    private boolean canEmitByproduct(ItemStack byproduct){
+        if(byproduct.isEmpty())return true;
+        ItemStack current=inventory.getStackInSlot(SLOT_SULFUR_OUT);
+        return current.isEmpty()||ItemStack.isSameItemSameTags(current,byproduct)
+                &&current.getCount()+byproduct.getCount()<=Math.min(current.getMaxStackSize(),inventory.getSlotLimit(SLOT_SULFUR_OUT));
+    }
+
+    private static String solidCycleIdentity(RefineryRecipe recipe){
+        StringBuilder key=new StringBuilder(BuiltInRegistries.ITEM.getKey(recipe.solidByproduct().getItem()).toString());
+        key.append(':').append(recipe.solidByproduct().getCount()).append(':').append(recipe.solidByproduct().getTag());
+        for(int i=0;i<4;i++)key.append('|').append(BuiltInRegistries.FLUID.getKey(recipe.outputFluids()[i])).append(':').append(recipe.outputAmounts()[i]);
+        return key.toString();
+    }
+
+    /** Fresh snapshot of the actual server processing contract, also used by the recipe audit. */
+    public static RefineryRecipe resolveRefineryRecipe(Fluid input) {
         if (input == null) {
             return null;
         }
 
         if (VanillaFluidEquivalence.sameSubstance(input, ModFluids.HOTOIL.getSource())
-            || VanillaFluidEquivalence.sameSubstance(input, ModFluids.OIL_BASE.getSource())) {
+            || VanillaFluidEquivalence.sameSubstance(input, ModFluids.OIL_BASE.getSource())
+            || VanillaFluidEquivalence.sameSubstance(input, ModFluids.CRUDE_OIL.getSource())) {
             return new RefineryRecipe(
                     new Fluid[] {
                             ModFluids.HEAVYOIL.getSource(),
@@ -332,7 +374,6 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
 
         if (VanillaFluidEquivalence.sameSubstance(input, ModFluids.HOTCRACKOIL.getSource())
             || VanillaFluidEquivalence.sameSubstance(input, ModFluids.CRACKOIL.getSource())) {
-            // Original byproduct is oil_tar (CRACK), but oil_tar system is not ported yet.
             return new RefineryRecipe(
                 new Fluid[] {
                     ModFluids.NAPHTHA_CRACK.getSource(),
@@ -341,13 +382,12 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
                     ModFluids.UNSATURATEDS.getSource()
                 },
                 new int[] {CRACK_FRAC_NAPH, CRACK_FRAC_LIGHT, CRACK_FRAC_AROMA, CRACK_FRAC_UNSAT},
-                ItemStack.EMPTY
+                new ItemStack(ModItems.CRACK_TAR.get())
             );
         }
 
         if (VanillaFluidEquivalence.sameSubstance(input, ModFluids.HOTOIL_DS.getSource())
             || VanillaFluidEquivalence.sameSubstance(input, ModFluids.OIL_DS.getSource())) {
-            // Original byproduct is oil_tar (PARAFFIN), but oil_tar system is not ported yet.
             return new RefineryRecipe(
                 new Fluid[] {
                     ModFluids.HEAVYOIL.getSource(),
@@ -356,13 +396,12 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
                     ModFluids.UNSATURATEDS.getSource()
                 },
                 new int[] {OILDS_FRAC_HEAVY, OILDS_FRAC_NAPH, OILDS_FRAC_LIGHT, OILDS_FRAC_UNSAT},
-                ItemStack.EMPTY
+                new ItemStack(ModItems.PARAFFIN_TAR.get())
             );
         }
 
         if (VanillaFluidEquivalence.sameSubstance(input, ModFluids.HOTCRACKOIL_DS.getSource())
             || VanillaFluidEquivalence.sameSubstance(input, ModFluids.CRACKOIL_DS.getSource())) {
-            // Original byproduct is oil_tar (PARAFFIN), but oil_tar system is not ported yet.
             return new RefineryRecipe(
                 new Fluid[] {
                     ModFluids.NAPHTHA_DS.getSource(),
@@ -371,7 +410,7 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
                     ModFluids.UNSATURATEDS.getSource()
                 },
                 new int[] {CRACKDS_FRAC_NAPH, CRACKDS_FRAC_LIGHT, CRACKDS_FRAC_AROMA, CRACKDS_FRAC_UNSAT},
-                ItemStack.EMPTY
+                new ItemStack(ModItems.PARAFFIN_TAR.get())
             );
         }
 
@@ -399,6 +438,8 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
             tanks[i].writeToNBT(tag, "tank_" + i);
         }
         tag.putInt("sulfurProgress", sulfurProgress);
+        tag.putInt("solidCycleVersion",1);
+        tag.putString("solidCycleRecipe",solidCycleRecipe);
         tag.putBoolean("isOn", isOn);
     }
 
@@ -408,7 +449,18 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         for (int i = 0; i < tanks.length; i++) {
             tanks[i].readFromNBT(tag, "tank_" + i);
         }
-        sulfurProgress = tag.getInt("sulfurProgress");
+        sulfurProgress = Math.max(0,Math.min(MAX_SULFUR-1,tag.getInt("sulfurProgress")));
+        legacyCycleNeedsBinding=!tag.contains("solidCycleVersion");
+        solidCycleRecipe=tag.getInt("solidCycleVersion")==1?tag.getString("solidCycleRecipe"):"";
+        if(!legacyCycleNeedsBinding&&(tag.getInt("solidCycleVersion")!=1||solidCycleRecipe.length()>2048)){
+            sulfurProgress=0;solidCycleRecipe="";
+        }
+        if(legacyCycleNeedsBinding){
+            RefineryRecipe retained=tanks[TANK_INPUT].isEmpty()?null:resolveRefineryRecipe(tanks[TANK_INPUT].getStoredFluid());
+            if(retained==null||tanks[TANK_INPUT].getPressure()!=0){sulfurProgress=0;solidCycleRecipe="";}
+            else solidCycleRecipe=solidCycleIdentity(retained);
+            legacyCycleNeedsBinding=false;
+        }
         isOn = tag.getBoolean("isOn");
     }
 
@@ -442,20 +494,38 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
     //? if forge {
     @Override
     protected void setupFluidCapability() {
-        fluidHandler = LazyOptional.of(() -> new RefineryFluidHandler(this));
+        capabilityActive=true;long generation=++capabilityGeneration;
+        fluidHandler = LazyOptional.of(() -> new RefineryFluidHandler(this,generation));
+        itemHandler=LazyOptional.of(()->new IItemHandler(){
+            private boolean valid(){return isCapabilityViewLive(generation);}
+            @Override public int getSlots(){return INVENTORY_SIZE;}
+            @Override public ItemStack getStackInSlot(int slot){return valid()&&slot>=0&&slot<INVENTORY_SIZE?inventory.getStackInSlot(slot).copy():ItemStack.EMPTY;}
+            @Override public ItemStack insertItem(int slot,ItemStack stack,boolean simulate){return valid()&&isItemValid(slot,stack)?inventory.insertItem(slot,stack,simulate):stack;}
+            @Override public ItemStack extractItem(int slot,int count,boolean simulate){return valid()&&isExternalOutputSlot(slot)?inventory.extractItem(slot,count,simulate):ItemStack.EMPTY;}
+            @Override public int getSlotLimit(int slot){return slot>=0&&slot<INVENTORY_SIZE?inventory.getSlotLimit(slot):0;}
+            @Override public boolean isItemValid(int slot,ItemStack stack){return valid()&&slot>=0&&slot<INVENTORY_SIZE&&isItemValidForSlot(slot,stack);}
+        });
     }
 
+    private static boolean isExternalOutputSlot(int slot){return slot==SLOT_CANISTER_OUT||slot==SLOT_HEAVY_OUT||slot==SLOT_NAPHTHA_OUT||slot==SLOT_LIGHT_OUT||slot==SLOT_PETROLEUM_OUT||slot==SLOT_SULFUR_OUT;}
+    boolean isCapabilityViewLive(long generation){return capabilityActive&&generation==capabilityGeneration&&level!=null&&!level.isClientSide
+            &&!isRemoved()&&level.hasChunkAt(worldPosition)&&level.getBlockEntity(worldPosition)==this;}
+
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER) return fluidHandler.cast();
-        return super.getCapability(cap, side);
+    public @NotNull <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+        if (cap == ForgeCapabilities.FLUID_HANDLER) return isCapabilityViewLive(capabilityGeneration)?fluidHandler.cast():LazyOptional.empty();
+        if (cap == ForgeCapabilities.ITEM_HANDLER) return isCapabilityViewLive(capabilityGeneration)?itemHandler.cast():LazyOptional.empty();
+        return super.getMachineCapability(cap, side);
     }
 
     @Override
     public void invalidateCaps() {
+        capabilityActive=false;++capabilityGeneration;
         super.invalidateCaps();
         fluidHandler.invalidate();
     }
+
+    @Override public void reviveCaps(){super.reviveCaps();setupFluidCapability();}
     //?}
 
     public boolean isOn() {
@@ -466,5 +536,9 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         return sulfurProgress;
     }
 
-    private record RefineryRecipe(Fluid[] outputFluids, int[] outputAmounts, ItemStack solidByproduct) {}
+    public static int getInputConsumptionMb() { return INPUT_CONSUMPTION_MB; }
+    public static long getEnergyPerTick() { return ENERGY_PER_TICK; }
+    public static int getSulfurCycle() { return MAX_SULFUR; }
+    public static int getProcessingIntervalTicks() { return 1; }
+    public record RefineryRecipe(Fluid[] outputFluids, int[] outputAmounts, ItemStack solidByproduct) {}
 }

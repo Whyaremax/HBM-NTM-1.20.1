@@ -12,6 +12,7 @@ import com.hbm_m.item.tags_and_tiers.ModIngots;
 import com.hbm_m.item.tags_and_tiers.ModPowders;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.main.MainRegistry;
+import com.hbm_m.missile.part.MissilePartRenderCatalog;
 
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -52,7 +53,45 @@ public class ModItemModelProvider extends ItemModelProvider {
 
     @Override
     protected void registerModels() {
+        withExistingParent(ModItems.FIVE_HTP.getId().getPath(), mcLoc("item/generated"))
+                .texture("layer0", modLoc("item/5htp"));
+        simpleItem(ModItems.IRON_CLADDING);
+        simpleItem(ModItems.OBSIDIAN_CLADDING);
+        ModItems.JETPACK_PARTS.values().forEach(this::simpleItem);
+        ModItems.BOXCAR_PAGES.forEach(page -> withExistingParent(page.getId().getPath(), mcLoc("item/generated"))
+                .texture("layer0", modLoc("item/page_of_")));
+        ModItems.BOXCAR_STAMPS.forEach(stamp -> withExistingParent(stamp.getId().getPath(), mcLoc("item/generated"))
+                .texture("layer0", modLoc("item/stamp_book")));
+        withExistingParent(ModItems.STEEL_BEAM.getId().getPath(), mcLoc("item/generated"))
+                .texture("layer0", modLoc("block/steel_beam"));
+        ModItems.TYPED_NUCLEAR_WASTE.forEach((path, supplier) -> {
+            var waste = (com.hbm_m.item.industrial.TypedNuclearWaste.WasteItem) supplier.get();
+            withExistingParent(path, "item/generated").texture("layer0", modLoc("item/"
+                    + (waste.definition.tiny() ? "powders/tiny/" : "") + waste.definition.texture()));
+        });
+        ModItems.SPENT_RBMK_PELLETS.forEach((path, supplier) -> {
+            var pellet = (com.hbm_m.item.rbmk.RBMKFuelCycle.SpentPellet) supplier.get();
+            var model = withExistingParent(path, "item/generated").texture("layer0", modLoc("item/" + pellet.originalTexture()))
+                    .texture("layer1", modLoc("item/rbmk_pellet_overlay_e" + pellet.stage));
+            if (pellet.xenon) model.texture("layer2", modLoc("item/rbmk_pellet_overlay_xenon"));
+        });
+        singleTexture("waste_plate_u233", mcLoc("item/generated"), "layer0", modLoc("item/waste_plate_uranium"));
+        singleTexture("waste_plate_u235", mcLoc("item/generated"), "layer0", modLoc("item/waste_plate_uranium"));
+        singleTexture("waste_plate_pu239", mcLoc("item/generated"), "layer0", modLoc("item/waste_plate_mox"));
+        for (var kind : com.hbm_m.item.industrial.ResearchFuelPlateItem.Kind.values()) {
+            String base = switch (kind) { case U233, U235 -> "uranium"; case PU239 -> "mox"; default -> kind.name().toLowerCase(java.util.Locale.ROOT); };
+            withExistingParent(com.hbm_m.item.industrial.ResearchSpentFuel.path(kind), "item/generated")
+                    .texture("layer0", modLoc("item/waste_plate_" + base)).texture("layer1", modLoc("item/plate_waste_overlay_heat"));
+        }
         generateMissileItemModels();
+        generateMissilePartItemModels();
+        for (var definition : com.hbm_m.item.industrial.PWRFuelDefinition.values())
+            for (var state : com.hbm_m.item.industrial.PWRFuelItem.State.values()) {
+                String id = com.hbm_m.item.industrial.PWRFuels.path(definition, state);
+                String texture = state == com.hbm_m.item.industrial.PWRFuelItem.State.FRESH ? "pwr_fuel." + definition.id()
+                        : state == com.hbm_m.item.industrial.PWRFuelItem.State.HOT ? "pwr_fuel_hot" : "pwr_fuel_depleted";
+                withExistingParent(id, "item/generated").texture("layer0", modLoc("item/" + texture));
+            }
 
         // ЦИКЛ ДЛЯ СЛИТКОВ
         for (ModIngots ingot : ModIngots.values()) {
@@ -60,6 +99,12 @@ public class ModItemModelProvider extends ItemModelProvider {
             if (ingotObject != null && ingotObject.isPresent()) {
                 ingotItem(ingotObject);
             }
+        }
+        for (int fold = 0; fold < ModItems.CHAINSTEEL_FOLDS; fold++) {
+            if (fold > 0) withExistingParent(ModItems.dustedSteel(fold, false).getId().getPath(), "item/generated")
+                    .texture("layer0", modLoc("item/ingot/ingot_steel_dusted"));
+            withExistingParent(ModItems.dustedSteel(fold, true).getId().getPath(), "item/generated")
+                    .texture("layer0", modLoc("item/ingot/ingot_steel_dusted_hot"));
         }
 
         // Wire Dense — 11 specific materials
@@ -101,6 +146,8 @@ public class ModItemModelProvider extends ItemModelProvider {
         powdersItem(ModItems.POWDER_YELLOWCAKE);
         powdersItem(ModItems.POWDER_BALEFIRE);
         powdersItem(ModItems.POWDER_PALEOGENITE);
+        simpleItem(ModItems.POWDER_TEKTITE);
+        simpleItem(ModItems.POWDER_IMPURE_OSMIRIDIUM);
         powdersItem(ModItems.POWDER_THERMITE);
         powdersItem(ModItems.POWDER_FERTILIZER);
         powdersItem(ModItems.POWDER_FLUX);
@@ -179,6 +226,26 @@ public class ModItemModelProvider extends ItemModelProvider {
         simpleItem(ModItems.SAT_HEAD_MAPPER);
         simpleItem(ModItems.SAT_RESONATOR);
         simpleItem(ModItems.SAT_HEAD_RESONATOR);
+        withExistingParent(ModItems.N2_KIT.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("item/nuke_starter_kit"));
+        withExistingParent(ModItems.BALEFIRE_KIT.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("item/solinium_kit"));
+        withExistingParent(ModItems.SAT_DEPTH_SCANNER.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("item/sat_head_scanner"));
+        withExistingParent(ModItems.SAT_PRECISION_LASER.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("item/sat_laser"));
+        withExistingParent(ModItems.SAT_DETECTOR.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("item/sat_radar"));
+        withExistingParent(ModItems.SAT_RAY_SCAN.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("item/sat_head_scanner"));
+        withExistingParent(ModItems.SAT_SCIENCE.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("item/sat_mapper"));
+        simpleItem(ModItems.SAT_SCIENCE_ASSEMBLER);
+        simpleItem(ModItems.SAT_SCIENCE_SENSOR);
+        simpleItem(ModItems.DISK_EMPTY);
+        simpleItem(ModItems.DISK_FLIGHT_DATA);
+        simpleItem(ModItems.DISK_ORBIT_DATA);
+        simpleItem(ModItems.ORBITAL_ASSEMBLY_CRYSTAL_CIRCUIT);
         withExistingParent(ModItems.INGOT_TUNGSTEN_CARBIDE.getId().getPath(), "item/generated")
                 .texture("layer0", modLoc("item/ingot/ingot_tungsten_carbide"));
 
@@ -248,6 +315,15 @@ public class ModItemModelProvider extends ItemModelProvider {
         simpleItem(ModItems.DETONATOR);
         simpleItem(ModItems.FAT_MAN_EXPLOSIVE);
         simpleItem(ModItems.FAT_MAN_IGNITER);
+        simpleItemModelByName(ModItems.IGNITER.getId().getPath(), "trigger");
+        withExistingParent(ModItems.CELL_SAS3.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("block/cell_sas3"));
+        withExistingParent(ModItems.ROD_QUAD_LEAD.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("block/rod_quad.lead"));
+        withExistingParent(ModItems.ROD_QUAD_NP237.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("block/rod_quad.np237"));
+        withExistingParent(ModItems.ROD_QUAD_URANIUM.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("block/rod_quad.uranium"));
         simpleItem(ModItems.FAT_MAN_CORE);
         simpleItem(ModItems.DESIGNATOR);
         simpleItem(ModItems.RANGEFINDER);
@@ -258,6 +334,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         simpleItem(ModItems.PELLET_ANTIMATTER);
         simpleItem(ModItems.FLAME_PONY);
         simpleItem(ModItems.CRT_DISPLAY);
+        simpleItem(ModItems.CIRCUIT_NUMITRON);
         simpleItem(ModItems.MAGNETRON);
         simpleItem(ModItems.TURBINE_TITANIUM);
         simpleItem(ModItems.SEQUESTRUM);
@@ -284,10 +361,36 @@ public class ModItemModelProvider extends ItemModelProvider {
         simpleItem(ModItems.RUBBER_CLADDING);
         simpleItem(ModItems.PAINT_CLADDING);
         simpleItem(ModItems.RADAWAY);
+        simpleItem(ModItems.RADAWAY_STRONG);
+        simpleItem(ModItems.RADAWAY_FLUSH);
+        simpleItem(ModItems.RADX);
         simpleItem(ModItems.CREATIVE_BATTERY);
         simpleItem(ModItems.TEMPLATE_FOLDER);
+        simpleItemModelByName(ModItems.CS137_POWDER.getId().getPath(), "powder_cs137");
+        simpleItemModelByName(ModItems.I131_POWDER.getId().getPath(), "powder_i131");
+        simpleItemModelByName(ModItems.XE135_POWDER.getId().getPath(), "powder_xe135");
+        simpleItem(ModItems.HEAVY_DUTY_ELEMENT);
 
         // Machine upgrades
+        simpleItem(ModItems.UPGRADE_TEMPLATE);
+        simpleItemModelByName(ModItems.SOOT_POWDER.getId().getPath(),"powder_ash_soot");
+        simpleItemModelByName(ModItems.FLY_ASH_POWDER.getId().getPath(),"powder_ash_fly");
+        simpleItemModelByName(ModItems.COAL_ASH_POWDER.getId().getPath(),"powder_ash_coal");
+        simpleItemModelByName(ModItems.MISC_ASH_POWDER.getId().getPath(),"powder_ash_misc");
+        simpleItemModelByName(ModItems.PETROLEUM_COKE.getId().getPath(),"coke_petroleum");
+        simpleItemModelByName(ModItems.COAL_COKE.getId().getPath(),"coke_coal");
+        simpleItemModelByName(ModItems.LIGNITE_COKE.getId().getPath(),"coke_lignite");
+        simpleItemModelByName(ModItems.COAL_BRIQUETTE.getId().getPath(),"briquette_coal");
+        simpleItemModelByName(ModItems.LIGNITE_BRIQUETTE.getId().getPath(),"briquette_lignite");
+        simpleItemModelByName(ModItems.WOOD_BRIQUETTE.getId().getPath(),"briquette_wood");
+        simpleItem(ModItems.PISTON_PNEUMATIC);
+        simpleItemModelByName(ModItems.COAL_TAR.getId().getPath(),"oil_tar_coal");
+        simpleItemModelByName(ModItems.CRUDE_TAR.getId().getPath(),"oil_tar_crude");
+        simpleItemModelByName(ModItems.CRACK_TAR.getId().getPath(),"oil_tar_crack");
+        simpleItemModelByName(ModItems.WOOD_TAR.getId().getPath(),"oil_tar_wood");
+        simpleItemModelByName(ModItems.PARAFFIN_TAR.getId().getPath(),"oil_tar_paraffin");
+        simpleItemModelByName(ModItems.FULLERENE_ASH.getId().getPath(),"powder_ash_fullerene");
+        withExistingParent(ModItems.ICF_PELLET.getId().getPath(),"item/generated").texture("layer0",modLoc("item/icf_pellet_bg")).texture("layer1",modLoc("item/icf_pellet"));
         simpleItem(ModItems.UPGRADE_SPEED_1);
         simpleItem(ModItems.UPGRADE_SPEED_2);
         simpleItem(ModItems.UPGRADE_SPEED_3);
@@ -421,6 +524,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         simpleItem(ModItems.CONTROLLER_CHASSIS);
         simpleItem(ModItems.QUANTUM_COMPUTER);
         simpleItem(ModItems.QUANTUM_CIRCUIT);
+        simpleItem(ModItems.CRYSTAL_CIRCUIT);
         simpleItem(ModItems.QUANTUM_CHIP);
         simpleItem(ModItems.INTEGRATED_CIRCUIT);
         simpleItem(ModItems.ADVANCED_CIRCUIT);
@@ -467,9 +571,15 @@ public class ModItemModelProvider extends ItemModelProvider {
         simpleItem(ModItems.PLATE_TITANIUM);
         simpleItem(ModItems.PLATE_GUNSTEEL);
         simpleItem(ModItems.PLATE_KEVLAR);
+        simpleItem(ModItems.INGOT_GH336);
         simpleItem(ModItems.PLATE_LEAD);
         simpleItem(ModItems.PLATE_MIXED);
         simpleItem(ModItems.PLATE_PAA);
+        simpleItem(ModItems.PA_COIL_GOLD);
+        simpleItem(ModItems.WIRE_DENSE_NIOBIUM);
+        simpleItem(ModItems.PA_COIL_NIOBIUM);
+        simpleItem(ModItems.PA_COIL_BSCCO);
+        simpleItem(ModItems.PA_COIL_CHLOROPHYTE);
         simpleItem(ModItems.INSULATOR);
         simpleItem(ModItems.PLATE_SATURNITE);
         simpleItem(ModItems.PLATE_SCHRABIDIUM);
@@ -482,6 +592,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         simpleItem(ModItems.PLATE_ARMOR_DNT_RUSTED);
         simpleItem(ModItems.PLATE_ARMOR_FAU);
         simpleItem(ModItems.PLATE_ARMOR_HEV);
+        simpleItem(ModItems.SUIT_BATTERY);
         simpleItem(ModItems.PLATE_ARMOR_LUNAR);
         simpleItem(ModItems.PLATE_ARMOR_TITANIUM);
         simpleItem(ModItems.PLATE_CAST);
@@ -506,11 +617,11 @@ public class ModItemModelProvider extends ItemModelProvider {
 
         // RBMK fuel rods
         withExistingParent(ModItems.RBMK_FUEL_EMPTY.getId().getPath(), "item/generated").texture("layer0", modLoc("block/rbmk/rbmk_element_inner"));
-        withExistingParent(ModItems.RBMK_FUEL_LEU235.getId().getPath(), "item/generated").texture("layer0", modLoc("block/rbmk/rbmk_fuel"));
-        withExistingParent(ModItems.RBMK_FUEL_HEU235.getId().getPath(), "item/generated").texture("layer0", modLoc("block/rbmk/rbmk_fuel"));
-        withExistingParent(ModItems.RBMK_FUEL_LEP.getId().getPath(),    "item/generated").texture("layer0", modLoc("block/rbmk/rbmk_fuel"));
-        withExistingParent(ModItems.RBMK_FUEL_HEP.getId().getPath(),    "item/generated").texture("layer0", modLoc("block/rbmk/rbmk_fuel"));
-        withExistingParent(ModItems.RBMK_FUEL_MOX.getId().getPath(),    "item/generated").texture("layer0", modLoc("block/rbmk/rbmk_fuel"));
+        withExistingParent(ModItems.RBMK_FUEL_LEU235.getId().getPath(), "item/generated").texture("layer0", modLoc("item/rbmk_fuel_meu"));
+        withExistingParent(ModItems.RBMK_FUEL_HEU235.getId().getPath(), "item/generated").texture("layer0", modLoc("item/rbmk_fuel_heu235"));
+        withExistingParent(ModItems.RBMK_FUEL_LEP.getId().getPath(),    "item/generated").texture("layer0", modLoc("item/rbmk_fuel_lep"));
+        withExistingParent(ModItems.RBMK_FUEL_HEP.getId().getPath(),    "item/generated").texture("layer0", modLoc("item/rbmk_fuel_hep"));
+        withExistingParent(ModItems.RBMK_FUEL_MOX.getId().getPath(),    "item/generated").texture("layer0", modLoc("item/rbmk_fuel_mox"));
         // RBMK pellets
         withExistingParent(ModItems.RBMK_PELLET_LEU235.getId().getPath(), "item/generated").texture("layer0", modLoc("block/rbmk/rbmk_element_inner"));
         withExistingParent(ModItems.RBMK_PELLET_HEU235.getId().getPath(), "item/generated").texture("layer0", modLoc("block/rbmk/rbmk_element_inner"));
@@ -532,7 +643,7 @@ public class ModItemModelProvider extends ItemModelProvider {
             ModBlocks.RBMK_OUTGASSER, ModBlocks.RBMK_STORAGE, ModBlocks.RBMK_BLANK,
             ModBlocks.RBMK_STEAM_INLET, ModBlocks.RBMK_STEAM_OUTLET,
             ModBlocks.RBMK_LOADER, ModBlocks.RBMK_AUTOLOADER, ModBlocks.RBMK_CRANE_CONSOLE,
-            ModBlocks.RBMK_DISPLAY, ModBlocks.RBMK_GAUGE, ModBlocks.RBMK_INDICATOR,
+            ModBlocks.RBMK_DISPLAY, ModBlocks.RBMK_DISPLAY_BLANK, ModBlocks.RBMK_GAUGE, ModBlocks.RBMK_INDICATOR,
             ModBlocks.RBMK_LEVER, ModBlocks.RBMK_NUMITRON, ModBlocks.RBMK_GRAPH,
             ModBlocks.RBMK_TERMINAL, ModBlocks.RBMK_KEYPAD,
             ModBlocks.RBMK_DEBRIS, ModBlocks.RBMK_DEBRIS_BURNING,
@@ -610,6 +721,21 @@ public class ModItemModelProvider extends ItemModelProvider {
         trimmedArmorItem(ModItems.TITANIUM_CHESTPLATE);
         trimmedArmorItem(ModItems.TITANIUM_LEGGINGS);
         trimmedArmorItem(ModItems.TITANIUM_BOOTS);
+        trimmedArmorItem(ModItems.CMB_HELMET);
+        trimmedArmorItem(ModItems.CMB_PLATE);
+        trimmedArmorItem(ModItems.CMB_LEGS);
+        trimmedArmorItem(ModItems.CMB_BOOTS);
+        trimmedArmorItem(ModItems.ROBES_HELMET);
+        trimmedArmorItem(ModItems.ROBES_PLATE);
+        trimmedArmorItem(ModItems.ROBES_LEGS);
+        trimmedArmorItem(ModItems.ROBES_BOOTS);
+        trimmedArmorItem(ModItems.JACKT);
+        trimmedArmorItem(ModItems.JACKT2);
+        trimmedArmorItem(ModItems.ZIRCONIUM_LEGS);
+        trimmedArmorItem(ModItems.DNT_SCRAP_HELMET);
+        trimmedArmorItem(ModItems.DNT_SCRAP_CHESTPLATE);
+        trimmedArmorItem(ModItems.DNT_SCRAP_LEGGINGS);
+        trimmedArmorItem(ModItems.DNT_SCRAP_BOOTS);
         trimmedArmorItem(ModItems.SECURITY_HELMET);
         trimmedArmorItem(ModItems.SECURITY_CHESTPLATE);
         trimmedArmorItem(ModItems.SECURITY_LEGGINGS);
@@ -630,6 +756,13 @@ public class ModItemModelProvider extends ItemModelProvider {
         trimmedArmorItem(ModItems.PAA_CHESTPLATE);
         trimmedArmorItem(ModItems.PAA_LEGGINGS);
         trimmedArmorItem(ModItems.PAA_BOOTS);
+        trimmedArmorItem(ModItems.PAA_MINING_CHESTPLATE);
+        trimmedArmorItem(ModItems.PAA_MINING_LEGGINGS);
+        trimmedArmorItem(ModItems.PAA_MINING_BOOTS);
+        trimmedArmorItem(ModItems.EUPHEMIUM_HELMET);
+        trimmedArmorItem(ModItems.EUPHEMIUM_PLATE);
+        trimmedArmorItem(ModItems.EUPHEMIUM_LEGS);
+        trimmedArmorItem(ModItems.EUPHEMIUM_BOOTS);
         trimmedArmorItem(ModItems.LIQUIDATOR_HELMET);
         trimmedArmorItem(ModItems.LIQUIDATOR_CHESTPLATE);
         trimmedArmorItem(ModItems.LIQUIDATOR_LEGGINGS);
@@ -642,6 +775,10 @@ public class ModItemModelProvider extends ItemModelProvider {
         trimmedArmorItem(ModItems.STARMETAL_CHESTPLATE);
         trimmedArmorItem(ModItems.STARMETAL_LEGGINGS);
         trimmedArmorItem(ModItems.STARMETAL_BOOTS);
+        trimmedArmorItem(ModItems.SCHRABIDIUM_HELMET);
+        trimmedArmorItem(ModItems.SCHRABIDIUM_PLATE);
+        trimmedArmorItem(ModItems.SCHRABIDIUM_LEGS);
+        trimmedArmorItem(ModItems.SCHRABIDIUM_BOOTS);
         trimmedArmorItem(ModItems.COBALT_HELMET);
         trimmedArmorItem(ModItems.COBALT_CHESTPLATE);
         trimmedArmorItem(ModItems.COBALT_LEGGINGS);
@@ -682,6 +819,8 @@ public class ModItemModelProvider extends ItemModelProvider {
         // ─── Cast / Welded Plates ─────────────────────────────────────────────
         withExistingParent(ModItems.PLATE_CAST_IRON.getId().getPath(),       "item/generated").texture("layer0", modLoc("block/plate_cast_iron"));
         withExistingParent(ModItems.PLATE_CAST_STEEL.getId().getPath(),      "item/generated").texture("layer0", modLoc("block/plate_cast_steel"));
+        withExistingParent(ModItems.PLATE_CAST_LEAD.getId().getPath(), "item/generated").texture("layer0", modLoc("item/plate_cast_dark"));
+        withExistingParent(ModItems.POWDER_POWER.getId().getPath(), "item/generated").texture("layer0", modLoc("item/powders/powder_energy_alt"));
         withExistingParent(ModItems.PLATE_CAST_COPPER.getId().getPath(),     "item/generated").texture("layer0", modLoc("block/plate_cast_copper"));
         withExistingParent(ModItems.PLATE_CAST_GOLD.getId().getPath(),       "item/generated").texture("layer0", modLoc("block/plate_cast_gold"));
         withExistingParent(ModItems.PLATE_CAST_TITANIUM.getId().getPath(),   "item/generated").texture("layer0", modLoc("block/plate_cast_titanium"));
@@ -717,12 +856,16 @@ public class ModItemModelProvider extends ItemModelProvider {
         withExistingParent(ModItems.PART_CARBON.getId().getPath(),    "item/generated").texture("layer0", modLoc("item/ingot/part_carbon"));
         withExistingParent(ModItems.PART_COPPER.getId().getPath(),    "item/generated").texture("layer0", modLoc("item/ingot/part_copper"));
         withExistingParent(ModItems.PART_PLUTONIUM.getId().getPath(), "item/generated").texture("layer0", modLoc("item/ingot/part_plutonium"));
-        blockItemFromBlockModelMachine(ModBlocks.ZIRNOX);
+        blockItemFromBlockModelMachine(ModBlocks.ZIRNOX).transforms()
+                .transform(net.minecraft.world.item.ItemDisplayContext.GUI)
+                .rotation(30,129,0).translation(0,-2.59F,0).scale(.12F).end().end();
         blockItemFromBlockModelMachine(ModBlocks.ARC_WELDER);
         blockItemFromBlockModelMachine(ModBlocks.SOLDERING_STATION);
         blockItemFromBlockModelMachine(ModBlocks.MIXER);
         blockItemFromBlockModelMachine(ModBlocks.DERRICK);
-        blockItemFromBlockModelMachine(ModBlocks.RBMK_CONSOLE);
+        blockItemFromBlockModelMachine(ModBlocks.RBMK_CONSOLE).transforms()
+                .transform(net.minecraft.world.item.ItemDisplayContext.GUI)
+                .rotation(30,225,0).translation(0,-3.78F,0).scale(.16F).end().end();
         blockItemFromBlockModelMachine(ModBlocks.FLARE_STACK);
         blockItemFromBlockModelMachine(ModBlocks.PUMPJACK);
         blockItemFromBlockModelMachine(ModBlocks.RADAR, "radar_item");
@@ -740,12 +883,51 @@ public class ModItemModelProvider extends ItemModelProvider {
         blockItemFromBlockModelMachine(ModBlocks.LAUNCH_PAD);
         blockItemFromBlockModelMachine(ModBlocks.LAUNCH_PAD_RUSTED);
         blockItemFromBlockModelBomb(ModBlocks.NUKE_FAT_MAN);
+        blockItemFromBlockModelBomb(ModBlocks.NUKE_PROTOTYPE);
+        blockItemFromBlockModelBomb(ModBlocks.NUKE_GADGET);
+        blockItemFromBlockModelBomb(ModBlocks.NUKE_BOY);
+        blockItemFromBlockModelBomb(ModBlocks.NUKE_MIKE);
+        blockItemFromBlockModelBomb(ModBlocks.NUKE_TSAR);
+        blockItemFromBlockModelBomb(ModBlocks.NUKE_CUSTOM);
+        blockItemFromBlockModelBomb(ModBlocks.NUKE_FLEIJA);
+        blockItemFromBlockModelBomb(ModBlocks.NUKE_FSTBMB);
+        blockItemFromBlockModelBomb(ModBlocks.NUKE_N2);
+        blockItemFromBlockModelBomb(ModBlocks.NUKE_SOLINIUM);
+        blockItemFromBlockModel(ModBlocks.SU47_TROPHY);
+        blockItemFromBlockModel(ModBlocks.CARGO_ELEVATOR);
         blockItemFromBlockModelMachine(ModBlocks.MACHINE_BATTERY_SOCKET);
         blockItemFromBlockModelMachine(ModBlocks.INDUSTRIAL_BOILER);
         blockItemFromBlockModelMachine(ModBlocks.HEATING_OVEN);
         blockItemFromBlockModelMachine(ModBlocks.SOLAR_BOILER);
         blockItemFromBlockModelMachine(ModBlocks.SOLAR_MIRRORS);
         blockItemFromBlockModelMachine(ModBlocks.WATZ_POWERPLANT);
+        for(var kind:com.hbm_m.item.industrial.WatzFuelDefinition.values())for(var state:com.hbm_m.item.industrial.WatzPelletItem.State.values()){
+            String path=com.hbm_m.item.industrial.WatzPellets.path(kind,state);
+            // These are real runtime atlas outputs declared by blocks.json Single aliases,
+            // not24 recolored source PNGs. ExistingFileHelper cannot discover atlas aliases itself.
+            existingFileHelper.trackGenerated(modLoc("item/"+path),PackType.CLIENT_RESOURCES,".png","textures");
+            withExistingParent(path,mcLoc("item/generated")).texture("layer0",modLoc("item/"+path));
+        }
+        withExistingParent("ingot_hes",mcLoc("item/generated")).texture("layer0",modLoc("item/ingot/ingot_hes"));
+        withExistingParent("ingot_les",mcLoc("item/generated")).texture("layer0",modLoc("item/ingot/ingot_les"));
+        existingFileHelper.trackGenerated(modLoc("item/bolt_dura"),PackType.CLIENT_RESOURCES,".png","textures");
+        for(var kind:com.hbm_m.item.industrial.BedrockOreFragments.Kind.values()){
+            String path="bedrock_ore_fragment_"+kind.id();existingFileHelper.trackGenerated(modLoc("item/"+path),PackType.CLIENT_RESOURCES,".png","textures");
+            withExistingParent(path,mcLoc("item/generated")).texture("layer0",modLoc("item/"+path));
+        }
+        for(var path:new String[]{"ingot_borax","ingot_redstone","powder_bauxite"}){
+            existingFileHelper.trackGenerated(modLoc("item/"+path),PackType.CLIENT_RESOURCES,".png","textures");withExistingParent(path,mcLoc("item/generated")).texture("layer0",modLoc("item/"+path));
+        }
+        withExistingParent("powder_fire",mcLoc("item/generated")).texture("layer0",modLoc("item/powders/powder_fire"));
+        for(var path:new String[]{"wire_dense_neodymium","wire_dense_dineutronium","wire_dense_star_metal","wire_dense_magnetized_tungsten","wire_dense_bscco","wire_dense_schrabidate","plate_cast_schrabidate","wire_lead","wire_zirconium","nugget_copper","nugget_calcium","nugget_strontium"}){existingFileHelper.trackGenerated(modLoc("item/"+path),PackType.CLIENT_RESOURCES,".png","textures");withExistingParent(path,mcLoc("item/generated")).texture("layer0",modLoc("item/"+path));}
+        withExistingParent("pellet_charged",mcLoc("item/generated")).texture("layer0",modLoc("item/pellets_charged"));
+        existingFileHelper.trackGenerated(modLoc("item/wire_dense_mingrade"), PackType.CLIENT_RESOURCES, ".png", "textures");
+        withExistingParent("wire_dense_mingrade", mcLoc("item/generated")).texture("layer0", modLoc("item/wire_dense_mingrade"));
+        withExistingParent("powder_chlorophyte",mcLoc("item/generated")).texture("layer0",modLoc("item/powder_chlorophyte"));
+        withExistingParent("bolt_dura",mcLoc("item/generated")).texture("layer0",modLoc("item/bolt_dura"));
+        withExistingParent("watz_mud_bucket",ResourceLocation.fromNamespaceAndPath("forge","item/bucket"))
+                .customLoader(net.minecraftforge.client.model.generators.loaders.DynamicFluidContainerModelBuilder::begin)
+                .fluid(com.hbm_m.inventory.fluid.ModFluids.WATZ.getSource()).applyTint(false);
         blockItemFromBlockModelMachine(ModBlocks.HYDROTREATER);
         blockItemFromBlockModelMachine(ModBlocks.CATALYTIC_REFORMER);
         blockItemFromBlockModelMachine(ModBlocks.DEUTERIUM_TOWER);
@@ -762,31 +944,56 @@ public class ModItemModelProvider extends ItemModelProvider {
         blockItemFromBlockModelMachine(ModBlocks.MACHINE_CHUNGUS, "chungus");
         blockItemFromBlockModelMachine(ModBlocks.SUBSTATION);
 
+        // These late-added material ids do not have distinct legacy icons.
+        // Reuse the closest explicit HBM-owned texture so they remain visible
+        // without inventing compatibility-tag-driven content or missing models.
+        withExistingParent(ModItems.WIRE_IRON.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("item/wire_dense/wire_dense_iron"));
+        withExistingParent(ModItems.WIRE_STEEL.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("item/wire_dense/wire_dense_steel"));
+        withExistingParent(ModItems.WIRE_TITANIUM.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("item/wire_dense/wire_dense_titanium"));
+        withExistingParent(ModItems.WIRE_SATURNITE.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("item/wire_dense/wire_dense_saturnite"));
+        withExistingParent(ModItems.WIRE_COMBINE_STEEL.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("item/wire_dense/wire_dense_combine_steel"));
+        withExistingParent(ModItems.INGOT_HIGHSPEED_STEEL.getId().getPath(), "item/generated")
+                .texture("layer0", modLoc("item/ingot/ingot_steel"));
+
         // --- WIP Machines (3D OBJ models) ---
         blockItemFromBlockModelMachine(ModBlocks.AMMO_PRESS);
         blockItemFromBlockModelMachine(ModBlocks.ANNIHILATOR);
         blockItemFromBlockModelMachine(ModBlocks.ARC_FURNACE);
         blockItemFromBlockModelMachine(ModBlocks.ASSEMBLY_FACTORY);
         blockItemFromBlockModelMachine(ModBlocks.AUTOSAW);
-        blockItemFromBlockModelMachine(ModBlocks.BEAMLINE);
+        withExistingParent("beamline", modLoc("block/accelerator/beamline"));
         blockItemFromBlockModelMachine(ModBlocks.BOILER);
         blockItemFromBlockModelMachine(ModBlocks.BOILER_FUSION);
         blockItemFromBlockModelMachine(ModBlocks.BREEDER_FUSION);
         blockItemFromBlockModelMachine(ModBlocks.CHIMNEY_BRICK);
         blockItemFromBlockModelMachine(ModBlocks.CHIMNEY_INDUSTRIAL);
+        blockItemFromBlockModelMachine(ModBlocks.ASHPIT);
         blockItemFromBlockModelMachine(ModBlocks.COKER);
         blockItemFromBlockModelMachine(ModBlocks.COLLECTOR);
-        blockItemFromBlockModelMachine(ModBlocks.COMBINATION_OVEN);
+        // The original wide OBJ needs a bounded item transform, not a world
+        // mesh change: inherited GUI vertices escaped x=-2.86..18.86/y=20.40.
+        blockItemFromBlockModelMachine(ModBlocks.COMBINATION_OVEN).transforms()
+                .transform(net.minecraft.world.item.ItemDisplayContext.GUI)
+                .rotation(30,225,0).translation(0,-1,0).scale(0.20F).end().end();
         blockItemFromBlockModelMachine(ModBlocks.COMBUSTION_ENGINE);
         blockItemFromBlockModelMachine(ModBlocks.COMPRESSOR);
         blockItemFromBlockModelMachine(ModBlocks.CONDENSER_POWERED);
+        withExistingParent("condenser_powered_unlubricated", modLoc("block/machines/condenser_powered"));
         blockItemFromBlockModelMachine(ModBlocks.CONVEYOR_PRESS);
         blockItemFromBlockModelMachine(ModBlocks.COUPLER);
-        blockItemFromBlockModelMachine(ModBlocks.DETECTOR);
+        withExistingParent("detector", modLoc("block/accelerator/detector"));
         blockItemFromBlockModelMachine(ModBlocks.DIESELGEN);
-        blockItemFromBlockModelMachine(ModBlocks.DIPOLE);
+        withExistingParent("dipole", modLoc("block/accelerator/dipole"));
         blockItemFromBlockModelMachine(ModBlocks.DRONE);
-        blockItemFromBlockModelMachine(ModBlocks.ELECTRIC_HEATER);
+        // Item-only fitting: the original wide/asymmetric mesh and world pivot stay unchanged.
+        blockItemFromBlockModelMachine(ModBlocks.ELECTRIC_HEATER).transforms()
+                .transform(net.minecraft.world.item.ItemDisplayContext.GUI)
+                .rotation(30,225,0).translation(.9F,-.8F,0).scale(.18F).end().end();
         blockItemFromBlockModelMachine(ModBlocks.ELECTROLYSER);
         blockItemFromBlockModelMachine(ModBlocks.EPRESS);
         blockItemFromBlockModelMachine(ModBlocks.EXPOSURE_CHAMBER);
@@ -797,6 +1004,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         blockItemFromBlockModelMachine(ModBlocks.FURNACE_IRON);
         blockItemFromBlockModelMachine(ModBlocks.FURNACE_STEEL);
         blockItemFromBlockModelMachine(ModBlocks.HEATEX);
+        withExistingParent("machine_purex", modLoc("block/machines/purex"));
         blockItemFromBlockModelMachine(ModBlocks.HEPHAESTUS);
         blockItemFromBlockModelMachine(ModBlocks.ICF);
         blockItemFromBlockModelMachine(ModBlocks.INTAKE);
@@ -810,15 +1018,17 @@ public class ModItemModelProvider extends ItemModelProvider {
         blockItemFromBlockModelMachine(ModBlocks.ORE_SLOPPER);
         blockItemFromBlockModelMachine(ModBlocks.PLASMA_FORGE);
         blockItemFromBlockModelMachine(ModBlocks.PYROOVEN);
-        blockItemFromBlockModelMachine(ModBlocks.QUADRUPOLE);
+        withExistingParent("quadrupole", modLoc("block/accelerator/quadrupole"));
         blockItemFromBlockModelMachine(ModBlocks.RADGEN);
         blockItemFromBlockModelMachine(ModBlocks.RADIOLYSIS);
-        blockItemFromBlockModelMachine(ModBlocks.REACTOR_SMALL);
-        blockItemFromBlockModelMachine(ModBlocks.RFC);
+        blockItemFromBlockModelMachine(ModBlocks.REACTOR_SMALL).transforms()
+                .transform(net.minecraft.world.item.ItemDisplayContext.GUI)
+                .rotation(30,225,0).translation(0,-3.2F,0).scale(.23F).end().end();
+        withExistingParent("rfc", modLoc("block/accelerator/rfc"));
         blockItemFromBlockModelMachine(ModBlocks.ROTARY_FURNACE);
         blockItemFromBlockModelMachine(ModBlocks.SAWMILL);
         blockItemFromBlockModelMachine(ModBlocks.SOLIDIFIER);
-        blockItemFromBlockModelMachine(ModBlocks.SOURCE);
+        withExistingParent("source", modLoc("block/accelerator/source"));
         blockItemFromBlockModelMachine(ModBlocks.STIRLING);
         blockItemFromBlockModelMachine(ModBlocks.STIRLING_CREATIVE);
         blockItemFromBlockModelMachine(ModBlocks.STIRLING_STEEL);
@@ -848,6 +1058,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         blockItemFromBlockModel(ModBlocks.ASBESTOS_ORE);
         blockItemFromBlockModel(ModBlocks.B29);
         blockItemFromBlockModel(ModBlocks.SOYUZ_LAUNCHER);
+        blockItemFromBlockModel(ModBlocks.LAUNCHPAD_SOYUZ);
         blockItemFromBlockModel(ModBlocks.DECO_SOYUZ_ROCKET);
         blockItemFromBlockModel(ModBlocks.BARBED_WIRE);
         blockItemFromBlockModel(ModBlocks.BARBED_WIRE_FIRE);
@@ -1006,12 +1217,6 @@ public class ModItemModelProvider extends ItemModelProvider {
         // DEV: importierte fehlende Items aus dem Original-HBM (zur Sichtung)
         java.util.List.of(
                 ModItems.ACETYLENE_TORCH,
-                ModItems.AJR_LEGS,
-                ModItems.AJR_PLATE,
-                ModItems.AJRO_LEGS,
-                ModItems.AJRO_PLATE,
-                ModItems.ALLOY_LEGS,
-                ModItems.ALLOY_PLATE,
                 ModItems.AMMO_ARTY,
                 ModItems.AMMO_ARTY_CARGO,
                 ModItems.AMMO_ARTY_CHLORINE,
@@ -1065,8 +1270,6 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.APPLE_SCHRABIDIUM,
                 ModItems.ARC_ELECTRODE,
                 ModItems.ARMOR_POLISH,
-                ModItems.ASBESTOS_LEGS,
-                ModItems.ASBESTOS_PLATE,
                 ModItems.ASHGLASSES,
                 ModItems.ASSEMBLY_NUKE,
                 ModItems.ATTACHMENT_MASK,
@@ -1145,15 +1348,8 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.BIOMASS,
                 ModItems.BIOMASS_COMPRESSED,
                 ModItems.BISMUTH_AXE,
-                ModItems.BISMUTH_LEGS,
                 ModItems.BISMUTH_PICKAXE,
-                ModItems.BISMUTH_PLATE,
                 ModItems.BISMUTH_TOOL,
-                ModItems.BJ_BOOTS,
-                ModItems.BJ_HELMET,
-                ModItems.BJ_LEGS,
-                ModItems.BJ_PLATE,
-                ModItems.BJ_PLATE_JETPACK,
                 ModItems.BLADE_METEORITE,
                 ModItems.BLADE_TUNGSTEN,
                 ModItems.BLADES_ADVANCED_ALLOY,
@@ -1247,15 +1443,10 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.CHOPPER_TORSO,
                 ModItems.CHOPPER_WING,
                 ModItems.CIGARETTE,
-                ModItems.CINNEBAR,
                 ModItems.CIRCUIT_STAR,
                 ModItems.CLAY_TABLET,
                 ModItems.CMB_AXE,
-                ModItems.CMB_BOOTS,
-                ModItems.CMB_HELMET,
                 ModItems.CMB_HOE,
-                ModItems.CMB_LEGS,
-                ModItems.CMB_PLATE,
                 ModItems.CMB_SHOVEL,
                 ModItems.CMB_SWORD,
                 ModItems.COAL_INFERNAL,
@@ -1266,9 +1457,7 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.COBALT_DECORATED_SHOVEL,
                 ModItems.COBALT_DECORATED_SWORD,
                 ModItems.COBALT_HOE,
-                ModItems.COBALT_LEGS,
                 ModItems.COBALT_PICKAXE,
-                ModItems.COBALT_PLATE,
                 ModItems.COBALT_SHOVEL,
                 ModItems.COBALT_SWORD,
                 ModItems.COFFEE,
@@ -1317,20 +1506,9 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.DETONATOR_DE,
                 ModItems.DETONATOR_DEADMAN,
                 ModItems.DETONATOR_LASER,
-                ModItems.DETONATOR_MULTI,
                 ModItems.DEUTERIUM_FILTER,
                 ModItems.DIAMOND_GAVEL,
-                ModItems.DIESELSUIT_BOOTS,
-                ModItems.DIESELSUIT_HELMET,
-                ModItems.DIESELSUIT_LEGS,
-                ModItems.DIESELSUIT_PLATE,
                 ModItems.DISPERSER_CANISTER,
-                ModItems.DNS_BOOTS,
-                ModItems.DNS_HELMET,
-                ModItems.DNS_LEGS,
-                ModItems.DNS_PLATE,
-                ModItems.DNT_LEGS,
-                ModItems.DNT_PLATE,
                 ModItems.DNT_SWORD,
                 ModItems.DOOR_METAL,
                 ModItems.DOOR_RED,
@@ -1357,18 +1535,7 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.ELEC_SWORD,
                 ModItems.ENERGY_CORE,
                 ModItems.ENTANGLEMENT_KIT,
-                ModItems.ENVSUIT_BOOTS,
-                ModItems.ENVSUIT_LEGS,
-                ModItems.ENVSUIT_PLATE,
-                ModItems.EUPHEMIUM_BOOTS,
-                ModItems.EUPHEMIUM_HELMET,
-                ModItems.EUPHEMIUM_LEGS,
-                ModItems.EUPHEMIUM_PLATE,
                 ModItems.FALLOUT,
-                ModItems.FAU_BOOTS,
-                ModItems.FAU_HELMET,
-                ModItems.FAU_LEGS,
-                ModItems.FAU_PLATE,
                 ModItems.FILTER_COAL,
                 ModItems.FINS_BIG_STEEL,
                 ModItems.FINS_FLAT,
@@ -1436,6 +1603,11 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.GUN_KIT_1,
                 ModItems.GUN_KIT_2,
                 ModItems.GUN_PA_RANGED,
+                ModItems.AMMO_ROCKET_HE,
+                ModItems.AMMO_ROCKET_HEAT,
+                ModItems.AMMO_ROCKET_DEMO,
+                ModItems.AMMO_ROCKET_INC,
+                ModItems.AMMO_ROCKET_PHOSPHORUS,
                 ModItems.HAND_DRILL,
                 ModItems.HAND_DRILL_DESH,
                 ModItems.HAZMAT_BOOTS_GREY,
@@ -1444,22 +1616,12 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.HAZMAT_HELMET_GREY,
                 ModItems.HAZMAT_HELMET_RED,
                 ModItems.HAZMAT_KIT,
-                ModItems.HAZMAT_LEGS,
                 ModItems.HAZMAT_LEGS_GREY,
                 ModItems.HAZMAT_LEGS_RED,
-                ModItems.HAZMAT_PAA_BOOTS,
-                ModItems.HAZMAT_PAA_HELMET,
-                ModItems.HAZMAT_PAA_LEGS,
-                ModItems.HAZMAT_PAA_PLATE,
-                ModItems.HAZMAT_PLATE,
                 ModItems.HAZMAT_PLATE_GREY,
                 ModItems.HAZMAT_PLATE_RED,
                 ModItems.HAZMAT_RED_KIT,
                 ModItems.HEAVY_COMPONENT,
-                ModItems.HEV_BOOTS,
-                ModItems.HEV_HELMET,
-                ModItems.HEV_LEGS,
-                ModItems.HEV_PLATE,
                 ModItems.HOLOTAPE_DAMAGED,
                 ModItems.HORSESHOE_MAGNET,
                 ModItems.HULL_BIG_ALUMINIUM,
@@ -1467,11 +1629,9 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.HULL_BIG_TITANIUM,
                 ModItems.HULL_SMALL_ALUMINIUM,
                 ModItems.HULL_SMALL_STEEL,
-                ModItems.ICF_PELLET,
                 ModItems.ICF_PELLET_DEPLETED,
                 ModItems.ICF_PELLET_EMPTY,
                 ModItems.INDUSTRIAL_MAGNET,
-                ModItems.INGOT_ALUMINIUM,
                 ModItems.INJECTOR_5HTP,
                 ModItems.INJECTOR_KNIFE,
                 ModItems.INK,
@@ -1490,8 +1650,6 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.IV_EMPTY,
                 ModItems.IV_XP,
                 ModItems.IV_XP_EMPTY,
-                ModItems.JACKT,
-                ModItems.JACKT2,
                 ModItems.JETPACK_BOOST,
                 ModItems.JETPACK_BREAK,
                 ModItems.JETPACK_FLY,
@@ -1514,8 +1672,6 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.LEAD_GAVEL,
                 ModItems.LEMON,
                 ModItems.LINKER,
-                ModItems.LIQUIDATOR_LEGS,
-                ModItems.LIQUIDATOR_PLATE,
                 ModItems.LITHIUM,
                 ModItems.LODESTONE,
                 ModItems.LOOP_STEW,
@@ -1523,8 +1679,6 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.LOOT_10,
                 ModItems.LOOT_15,
                 ModItems.LOOT_MISC,
-                ModItems.MAN_CORE,
-                ModItems.MAN_IGNITER,
                 ModItems.MAN_KIT,
                 ModItems.MARSHMALLOW,
                 ModItems.MASK_OF_INFAMY,
@@ -1548,18 +1702,11 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.MIKE_DEUT,
                 ModItems.MIKE_KIT,
                 ModItems.MIRROR_TOOL,
-                ModItems.MISSILE_ANTI_BALLISTIC,
                 ModItems.MISSILE_CARRIER,
-                ModItems.MISSILE_CUSTOM,
                 ModItems.MISSILE_ENDO,
                 ModItems.MISSILE_EXO,
                 ModItems.MISSILE_KIT,
                 ModItems.MORNING_GLORY,
-                ModItems.MP_C_1,
-                ModItems.MP_C_2,
-                ModItems.MP_C_3,
-                ModItems.MP_C_4,
-                ModItems.MP_C_5,
                 ModItems.MUCHO_MANGO,
                 ModItems.MULTI_KIT,
                 ModItems.N2_CHARGE,
@@ -1568,6 +1715,7 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.NITRA,
                 ModItems.NITRA_SMALL,
                 ModItems.NO9,
+                ModItems.NOSSY_HAT,
                 ModItems.NOTHING,
                 ModItems.NUCLEAR_WASTE,
                 ModItems.NUCLEAR_WASTE_LONG,
@@ -1644,8 +1792,6 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.ORE_SEARED,
                 ModItems.ORE_SEPARATED,
                 ModItems.OVERFUSE,
-                ModItems.PAA_LEGS,
-                ModItems.PAA_PLATE,
                 ModItems.PADLOCK,
                 ModItems.PADLOCK_REINFORCED,
                 ModItems.PADLOCK_RUSTY,
@@ -1676,6 +1822,7 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.PARTICLE_STRANGE,
                 ModItems.PARTICLE_TACHYON,
                 ModItems.PARTS_LEGENDARY,
+                ModItems.PARTS_LEGENDARY_TIER2,
                 ModItems.PEAS,
                 ModItems.PEDESTAL_STEEL,
                 ModItems.PELLET_ANTIMATTER,
@@ -1715,8 +1862,6 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.PISTON_SET_STEEL,
                 ModItems.PLAN_C,
                 ModItems.PLASTIC_BAG,
-                ModItems.PLATE_ALUMINIUM,
-                ModItems.PLATE_POLYMER,
                 ModItems.POLAROID,
                 ModItems.POLLUTION_DETECTOR,
                 ModItems.POWER_NET_TOOL,
@@ -1736,7 +1881,6 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.RBMK_FUEL_HEA242,
                 ModItems.RBMK_FUEL_HEAUS,
                 ModItems.RBMK_FUEL_HEN,
-                ModItems.RBMK_FUEL_HEP_ALT,
                 ModItems.RBMK_FUEL_HEP241,
                 ModItems.RBMK_FUEL_HES,
                 ModItems.RBMK_FUEL_HEU233,
@@ -1793,19 +1937,11 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.REDSTONE_SWORD,
                 ModItems.RING_PULL,
                 ModItems.RING_STARMETAL,
-                ModItems.ROBES_BOOTS,
-                ModItems.ROBES_HELMET,
-                ModItems.ROBES_LEGS,
-                ModItems.ROBES_PLATE,
                 ModItems.ROCKET_FUEL,
                 ModItems.ROD_DUAL_EMPTY,
                 ModItems.ROD_EMPTY,
                 ModItems.ROD_OF_DISCORD,
                 ModItems.ROD_QUAD_EMPTY,
-                ModItems.RPA_BOOTS,
-                ModItems.RPA_HELMET,
-                ModItems.RPA_LEGS,
-                ModItems.RPA_PLATE,
                 ModItems.RTG_UNIT,
                 ModItems.RTTY_PAGER,
                 ModItems.RUNE_BLANK,
@@ -1827,13 +1963,9 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.SAWBLADE,
                 ModItems.SCHNITZEL_VEGAN,
                 ModItems.SCHRABIDIUM_AXE,
-                ModItems.SCHRABIDIUM_BOOTS,
                 ModItems.SCHRABIDIUM_HAMMER,
-                ModItems.SCHRABIDIUM_HELMET,
                 ModItems.SCHRABIDIUM_HOE,
-                ModItems.SCHRABIDIUM_LEGS,
                 ModItems.SCHRABIDIUM_PICKAXE,
-                ModItems.SCHRABIDIUM_PLATE,
                 ModItems.SCHRABIDIUM_SHOVEL,
                 ModItems.SCHRABIDIUM_SWORD,
                 ModItems.SCRAP_NUCLEAR,
@@ -1842,8 +1974,6 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.SCRAPS,
                 ModItems.SCREWDRIVER_DESH,
                 ModItems.SCRUMPY,
-                ModItems.SECURITY_LEGS,
-                ModItems.SECURITY_PLATE,
                 ModItems.SEG_10,
                 ModItems.SEG_15,
                 ModItems.SEG_20,
@@ -1858,6 +1988,9 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.SHIMMER_HEAD,
                 ModItems.SHIMMER_SLEDGE,
                 ModItems.SINGULARITY,
+                ModItems.SINGULARITY_COUNTER_RESONANT,
+                ModItems.SINGULARITY_SUPER_HEATED,
+                ModItems.SINGULARITY_SPARK,
                 ModItems.SIOX,
                 ModItems.SIPHON,
                 ModItems.SMASHING_HAMMER,
@@ -1882,16 +2015,8 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.STAMP_44,
                 ModItems.STAMP_50,
                 ModItems.STAMP_9,
-                ModItems.STARMETAL_LEGS,
-                ModItems.STARMETAL_PLATE,
                 ModItems.STATIC_SANDWICH,
                 ModItems.STEALTH_BOY,
-                ModItems.STEAMSUIT_BOOTS,
-                ModItems.STEAMSUIT_HELMET,
-                ModItems.STEAMSUIT_LEGS,
-                ModItems.STEAMSUIT_PLATE,
-                ModItems.STEEL_LEGS,
-                ModItems.STEEL_PLATE,
                 ModItems.STICK_C4,
                 ModItems.STICK_DYNAMITE,
                 ModItems.STICK_DYNAMITE_FISHING,
@@ -1912,20 +2037,10 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.SYRINGE_POISON,
                 ModItems.SYRINGE_TAINT,
                 ModItems.TANK_STEEL,
-                ModItems.TAURUN_BOOTS,
-                ModItems.TAURUN_HELMET,
-                ModItems.TAURUN_LEGS,
-                ModItems.TAURUN_PLATE,
                 ModItems.TEM_FLAKES,
                 ModItems.THERMO_ELEMENT,
                 ModItems.THRUSTER_NUCLEAR,
                 ModItems.TITANIUM_FILTER,
-                ModItems.TITANIUM_LEGS,
-                ModItems.TITANIUM_PLATE,
-                ModItems.TRENCHMASTER_BOOTS,
-                ModItems.TRENCHMASTER_HELMET,
-                ModItems.TRENCHMASTER_LEGS,
-                ModItems.TRENCHMASTER_PLATE,
                 ModItems.TRINITITE,
                 ModItems.TSAR_CORE,
                 ModItems.TSAR_KIT,
@@ -1959,8 +2074,7 @@ public class ModItemModelProvider extends ItemModelProvider {
                 ModItems.WRENCH,
                 ModItems.WRENCH_ARCHINEER,
                 ModItems.WRENCH_FLIPPED,
-                ModItems.XANAX,
-                ModItems.ZIRCONIUM_LEGS
+                ModItems.XANAX
         ).forEach(this::simpleItem);
 
         // Bedrock Ore Progression: Rohprodukt + alle 156 Veredelungsstufen (Grade x Type)
@@ -2193,6 +2307,21 @@ public class ModItemModelProvider extends ItemModelProvider {
         for (MissileItemModelDefinitions.Definition definition : MissileItemModelDefinitions.all()) {
             missileItemFromObjModel(definition.itemPath(), definition.hull(), definition.texture());
         }
+    }
+
+    private void generateMissilePartItemModels() {
+        ModItems.MISSILE_PART_ITEMS.forEach((path, item) -> {
+            if (path.startsWith("mp_c_")) {
+                simpleItem(item);
+            } else {
+                MissilePartRenderCatalog.find(item.getId()).ifPresentOrElse(render ->
+                                objPartItemModel(path, render.model(), render.texture(),
+                                        render.components().toArray(String[]::new)),
+                        () -> {
+                            throw new IllegalStateException("Missing physical missile-part render definition: " + item.getId());
+                        });
+            }
+        });
     }
 
     /** Item model overrides by {@code hbm_m:tier} (see {@link com.hbm_m.client.ClientSetup}). */

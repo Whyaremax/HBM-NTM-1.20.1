@@ -1,0 +1,45 @@
+{
+  "type": "hbm_m:silex",
+  "item_inputs": [
+    {
+      "item": "hbm_m:fallout",
+      "count": 1
+    }
+  ],
+  "dissolved_amount": 900,
+  "consumed_amount": 100,
+  "wavelength": "VISIBLE",
+  "outputs": [
+    {
+      "item": "hbm_m:dust_tiny",
+      "count": 1,
+      "weight": 90
+    },
+    {
+      "item": "hbm_m:nugget_co60",
+      "count": 1,
+      "weight": 2
+    },
+    {
+      "item": "hbm_m:sr90_powder_tiny",
+      "count": 1,
+      "weight": 3
+    },
+    {
+      "item": "hbm_m:i131_powder_tiny",
+      "count": 1,
+      "weight": 1
+    },
+    {
+      "item": "hbm_m:cs137_powder_tiny",
+      "count": 1,
+      "weight": 3
+    },
+    {
+      "item": "hbm_m:nugget_au198",
+      "count": 1,
+      "weight": 1
+    }
+  ]
+}
+

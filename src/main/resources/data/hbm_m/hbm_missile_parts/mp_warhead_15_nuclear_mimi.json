@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "type": "warhead",
+  "top": "none",
+  "bottom": "15",
+  "health": 15.0,
+  "rarity": "rare",
+  "legacy_field": "mp_warhead_15_nuclear_mimi",
+  "payload": "nuclear",
+  "weight": 5.0,
+  "strength": 125.0,
+  "title": "FASHIONABLE MISSILE"
+}

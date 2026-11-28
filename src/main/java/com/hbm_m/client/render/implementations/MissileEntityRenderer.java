@@ -11,8 +11,10 @@ import com.hbm_m.client.render.missile.MissileRenderData;
 import com.hbm_m.client.render.missile.MissileRenderHelper;
 
 import com.hbm_m.client.render.missile.MissileTextures;
+import com.hbm_m.client.render.missile.CustomMissileRenderer;
 
 import com.hbm_m.entity.missile.MissileBaseEntity;
+import com.hbm_m.entity.missile.CustomMissileEntity;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -134,7 +136,10 @@ public class MissileEntityRenderer<T extends MissileBaseEntity> extends EntityRe
         RenderSystem.setShaderFogStart(Math.min(prevFogStart, fogEnd * 0.85F));
         SingleMeshVboRenderer.setEntityMissileDepthBias(true);
         try {
-            if (data != null) {
+            if (entity instanceof CustomMissileEntity custom
+                    && CustomMissileRenderer.renderWorld(custom.getMissileStack(), poseStack, buffer, meshLight)) {
+                // Multipart model rendered directly from synchronized component IDs.
+            } else if (data != null) {
                 data.render(poseStack, meshLight, lightPos, buffer);
             }
         } finally {
@@ -163,4 +168,3 @@ public class MissileEntityRenderer<T extends MissileBaseEntity> extends EntityRe
     }
 
 }
-

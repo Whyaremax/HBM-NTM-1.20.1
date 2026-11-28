@@ -1,6 +1,10 @@
 package com.hbm_m.blockentity.machines;
 
+import com.hbm_m.advancement.IndustryAdvancements;
+import com.hbm_m.advancement.Milestones;
+
 import java.util.Map;
+import java.util.List;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -33,6 +37,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 
 /**
  * Gas Centrifuge BlockEntity.
@@ -70,6 +79,9 @@ public class MachineGasCentrifugeBlockEntity extends BaseMachineBlockEntity impl
 
     private int progress = 0;
     private boolean isProgressing = false;
+    private boolean rawFluidRecovery, fluidDirty, fluidCapsActive = true;
+    private int fluidCapabilityGeneration;
+    private LazyOptional<IFluidHandler> rawFluids = LazyOptional.of(RawFluidHandler::new);
 
     private float anim = 0.0F;
     private float prevAnim = 0.0F;
@@ -98,8 +110,9 @@ public class MachineGasCentrifugeBlockEntity extends BaseMachineBlockEntity impl
         this.tank = new FluidTank(2000) {
             @Override
             public boolean isFluidValid(Fluid fluid) {
-                return PseudoFluidType.FLUID_CONVERSIONS.containsKey(fluid);
+                return PseudoFluidType.FLUID_CONVERSIONS.containsKey(fluid) && super.isFluidValid(fluid);
             }
+            @Override public void onContentsChanged() { fluidDirty = true; setChanged(); }
         };
         this.inputTank = new PseudoFluidTank(PseudoFluidType.NONE, 8000);
         this.outputTank = new PseudoFluidTank(PseudoFluidType.NONE, 8000);
@@ -127,7 +140,7 @@ public class MachineGasCentrifugeBlockEntity extends BaseMachineBlockEntity impl
             entity.subscribeToNeighborPipes(level, pos);
         }
 
-        boolean dirty = false;
+        boolean dirty = entity.fluidDirty;
 
         entity.refreshTankTypeFromIdentifier();
         dirty |= entity.attemptConversion();
@@ -163,17 +176,18 @@ public class MachineGasCentrifugeBlockEntity extends BaseMachineBlockEntity impl
             if (blockState.hasProperty(MachineGasCentrifugeBlock.FACING)) {
                 Direction facing = blockState.getValue(MachineGasCentrifugeBlock.FACING);
                 MachineGasCentrifugeBlockEntity neighbor = entity.findNeighborCentrifuge(level, pos, facing);
+                int priorOutput = entity.outputTank.getFill();
                 boolean transferred = neighbor != null && entity.attemptTransferTo(neighbor);
+                dirty |= priorOutput != entity.outputTank.getFill();
 
-                if (!transferred && entity.outputTank.getTankType() == PseudoFluidType.LEUF6) {
-                    entity.convertFinalUraniumOutput();
-                }
+                if (!transferred) dirty |= entity.convertFinalUraniumOutput();
             }
         }
 
         if (dirty) {
             entity.setChanged();
             entity.sendUpdateToClient();
+            entity.fluidDirty = false;
         }
     }
 
@@ -193,7 +207,7 @@ public class MachineGasCentrifugeBlockEntity extends BaseMachineBlockEntity impl
 
         if (tank.getTankType() != newType) {
             PseudoFluidType pseudo = PseudoFluidType.FLUID_CONVERSIONS.get(newType);
-            if (pseudo != null) {
+            if (pseudo != null && tank.getFill() == 0 && inputTank.getFill() == 0 && outputTank.getFill() == 0) {
                 inputTank.setTankType(pseudo);
                 outputTank.setTankType(pseudo.getOutputType());
                 tank.conform(newType);
@@ -209,18 +223,29 @@ public class MachineGasCentrifugeBlockEntity extends BaseMachineBlockEntity impl
      * in this codebase's fluid network, and this machine has none (it's a single exposed block).
      */
     private void subscribeToNeighborPipes(Level level, BlockPos pos) {
+        if (!acceptsRawStage()) return;
         for (Fluid candidate : PseudoFluidType.FLUID_CONVERSIONS.keySet()) {
             for (Direction dir : Direction.values()) {
-                trySubscribe(candidate, level, pos.relative(dir), dir);
+                BlockPos neighbor = pos.relative(dir);
+                if (level.hasChunkAt(neighbor)) trySubscribe(candidate, level, neighbor, dir);
             }
         }
     }
 
     /** Converts real piped fluid into the internal pseudo-fluid 1:1, up to the input tank's capacity. */
     private boolean attemptConversion() {
+        if (rawFluidRecovery) return false;
         if (inputTank.getFill() >= inputTank.getMaxFill() || tank.getFill() <= 0) {
             return false;
         }
+        PseudoFluidType base = PseudoFluidType.FLUID_CONVERSIONS.get(tank.getStoredFluid());
+        if (base == null) return false;
+        // Piped UF6 is natural uranium, not already-enriched cascade material.
+        // Never silently mix it into a downstream LEUF6/MEUF6 stage.
+        if (inputTank.getTankType() == PseudoFluidType.NONE && inputTank.getFill() == 0 && outputTank.getFill() == 0) {
+            inputTank.setTankType(base); outputTank.setTankType(base.getOutputType());
+        }
+        if (inputTank.getTankType() != base || outputTank.getTankType() != base.getOutputType()) return false;
         int fill = Math.min(inputTank.getMaxFill() - inputTank.getFill(), tank.getFill());
         if (fill <= 0) return false;
 
@@ -230,8 +255,10 @@ public class MachineGasCentrifugeBlockEntity extends BaseMachineBlockEntity impl
     }
 
     private boolean canEnrich() {
+        if (rawFluidRecovery) return false;
         PseudoFluidType type = inputTank.getTankType();
-        if (getEnergyStored() <= 0) return false;
+        if (type.getFluidConsumed() <= 0 || outputTank.getTankType() != type.getOutputType()) return false;
+        if (getEnergyStored() < (isHighSpeed() ? ENERGY_PER_TICK_HIGH : ENERGY_PER_TICK)) return false;
         if (inputTank.getFill() < type.getFluidConsumed()) return false;
         if (outputTank.getFill() + type.getFluidProduced() > outputTank.getMaxFill()) return false;
         if (type.isHighSpeed() && !isHighSpeed()) return false;
@@ -240,60 +267,64 @@ public class MachineGasCentrifugeBlockEntity extends BaseMachineBlockEntity impl
     }
 
     private boolean hasRoomForOutputs(PseudoFluidType type) {
-        for (ItemStack stack : type.getOutput()) {
-            if (!canAcceptOutput(stack)) return false;
-        }
-        return true;
+        return planOutputs(type.getOutput()) != null;
     }
 
-    private boolean canAcceptOutput(ItemStack stack) {
-        for (int slot = SLOT_OUTPUT_0; slot <= SLOT_OUTPUT_3; slot++) {
-            ItemStack existing = inventory.getStackInSlot(slot);
-            if (existing.isEmpty()) return true;
-            if (ItemStack.isSameItemSameTags(existing, stack)
-                    && existing.getCount() + stack.getCount() <= existing.getMaxStackSize()) {
-                return true;
+    /** Reserve every coproduct together; independent checks can reuse one empty slot. */
+    private ItemStack[] planOutputs(List<ItemStack> outputs) {
+        ItemStack[] planned = new ItemStack[4];
+        for (int slot = 0; slot < planned.length; slot++) planned[slot] = inventory.getStackInSlot(slot).copy();
+        for (ItemStack output : outputs) {
+            ItemStack remaining = output.copy();
+            for (int pass = 0; pass < 2 && !remaining.isEmpty(); pass++) for (int slot = 0; slot < planned.length && !remaining.isEmpty(); slot++) {
+                ItemStack existing = planned[slot];
+                if (pass == 0 && !existing.isEmpty() && ItemStack.isSameItemSameTags(existing, remaining)) {
+                    int moved = Math.min(remaining.getCount(), Math.max(0, existing.getMaxStackSize() - existing.getCount()));
+                    existing.grow(moved); remaining.shrink(moved);
+                } else if (pass == 1 && existing.isEmpty()) {
+                    int moved = Math.min(remaining.getCount(), remaining.getMaxStackSize());
+                    planned[slot] = remaining.copyWithCount(moved); remaining.shrink(moved);
+                }
             }
+            if (!remaining.isEmpty()) return null;
         }
-        return false;
+        return planned;
+    }
+    private void commitOutputs(ItemStack[] planned) {
+        for (int slot = 0; slot < planned.length; slot++) inventory.setStackInSlot(slot, planned[slot]);
     }
 
     private void enrich() {
         PseudoFluidType type = inputTank.getTankType();
+        ItemStack[] planned = planOutputs(type.getOutput());
+        if (planned == null) return;
         this.progress = 0;
         inputTank.setFill(inputTank.getFill() - type.getFluidConsumed());
         outputTank.setFill(outputTank.getFill() + type.getFluidProduced());
 
-        for (ItemStack stack : type.getOutput()) {
-            placeOutputAnySlot(stack.copy());
-        }
-    }
-
-    private void placeOutputAnySlot(ItemStack stack) {
-        if (stack.isEmpty()) return;
-        for (int slot = SLOT_OUTPUT_0; slot <= SLOT_OUTPUT_3; slot++) {
-            ItemStack existing = inventory.getStackInSlot(slot);
-            if (existing.isEmpty()) {
-                inventory.setStackInSlot(slot, stack);
-                return;
-            }
-            if (ItemStack.isSameItemSameTags(existing, stack)
-                    && existing.getCount() + stack.getCount() <= existing.getMaxStackSize()) {
-                existing.grow(stack.getCount());
-                return;
-            }
+        commitOutputs(planned);
+        if (type == PseudoFluidType.NUF6 || type == PseudoFluidType.PF6
+                || type == PseudoFluidType.LEUF6 || type == PseudoFluidType.MEUF6 || type == PseudoFluidType.HEUF6) {
+            IndustryAdvancements.enrichmentCycle(this);
+            for (var product : type.getOutput()) IndustryAdvancements.enrichmentProduced(this, product);
         }
     }
 
     /** Hands this centrifuge's outputTank pseudo-fluid to the next centrifuge in the cascade. */
     private boolean attemptTransferTo(MachineGasCentrifugeBlockEntity neighbor) {
+        if (neighbor.rawFluidRecovery) return false;
         if (neighbor.tank.getTankType() != this.tank.getTankType()) return false;
 
         PseudoFluidType outType = this.outputTank.getTankType();
+        if (outType == PseudoFluidType.NONE || this.outputTank.getFill() <= 0) return false;
         if (neighbor.inputTank.getTankType() != outType && outType != PseudoFluidType.NONE) {
+            if (neighbor.inputTank.getFill() > 0 || neighbor.outputTank.getFill() > 0 || neighbor.progress > 0) return false;
             neighbor.inputTank.setTankType(outType);
             PseudoFluidType next = outType.getOutputType();
             neighbor.outputTank.setTankType(next != null ? next : PseudoFluidType.NONE);
+        } else if (neighbor.outputTank.getTankType() != outType.getOutputType()) {
+            if (neighbor.outputTank.getFill() > 0) return false;
+            neighbor.outputTank.setTankType(outType.getOutputType());
         }
 
         if (neighbor.inputTank.getFill() >= neighbor.inputTank.getMaxFill() || this.outputTank.getFill() <= 0) {
@@ -310,7 +341,9 @@ public class MachineGasCentrifugeBlockEntity extends BaseMachineBlockEntity impl
     @Nullable
     private MachineGasCentrifugeBlockEntity findNeighborCentrifuge(Level level, BlockPos controllerPos, Direction facing) {
         for (int offset = 1; offset <= CASCADE_SEARCH_RANGE; offset++) {
-            BlockEntity be = level.getBlockEntity(controllerPos.relative(facing.getOpposite(), offset));
+            BlockPos candidate = controllerPos.relative(facing.getOpposite(), offset);
+            if (!level.hasChunkAt(candidate)) break;
+            BlockEntity be = level.getBlockEntity(candidate);
             if (be instanceof MachineGasCentrifugeBlockEntity other && other != this) {
                 return other;
             }
@@ -318,18 +351,22 @@ public class MachineGasCentrifugeBlockEntity extends BaseMachineBlockEntity impl
         return null;
     }
 
-    /** Legacy special case: fully-enriched LEUF6 that has nowhere further to cascade to is
-     *  converted directly into usable fuel nuggets once enough has accumulated. */
-    private void convertFinalUraniumOutput() {
-        if (outputTank.getFill() < 600) return;
-
-        ItemStack nugget = new ItemStack(ModItems.NUGGET_URANIUM_FUEL.get(), 6);
-        ItemStack fluorite = new ItemStack(ModItems.FLUORITE.get(), 1);
-        if (!canAcceptOutput(nugget) || !canAcceptOutput(fluorite)) return;
-
-        outputTank.setFill(outputTank.getFill() - 600);
-        placeOutputAnySlot(nugget);
-        placeOutputAnySlot(fluorite);
+    public static PseudoFluidType getUncascadedInputStage() { return PseudoFluidType.LEUF6; }
+    public static PseudoFluidType getUncascadedOutputStage() { return PseudoFluidType.MEUF6; }
+    public static int getUncascadedInputAmount() { return 600; }
+    public static List<ItemStack> getUncascadedOutputs() {
+        return List.of(new ItemStack(ModItems.NUGGET_URANIUM_FUEL.get(), 6), new ItemStack(ModItems.FLUORITE.get()));
+    }
+    /** The legacy fallback belongs to the LEUF6-processing (second) centrifuge:
+     * its OUTPUT is MEUF6, not the first centrifuge's LEUF6 output. */
+    private boolean convertFinalUraniumOutput() {
+        if (inputTank.getTankType() != getUncascadedInputStage() || outputTank.getTankType() != getUncascadedOutputStage()
+                || outputTank.getFill() < getUncascadedInputAmount()) return false;
+        ItemStack[] planned = planOutputs(getUncascadedOutputs());
+        if (planned == null) return false;
+        outputTank.setFill(outputTank.getFill() - getUncascadedInputAmount());
+        commitOutputs(planned);
+        return true;
     }
 
     public void drops() {
@@ -373,9 +410,62 @@ public class MachineGasCentrifugeBlockEntity extends BaseMachineBlockEntity impl
     protected void setupFluidCapability() {
     }
 
+    private boolean processStagesEmpty() { return inputTank.getFill() == 0 && outputTank.getFill() == 0 && progress == 0; }
+    public boolean canEnableRawFluidRecovery() { return processStagesEmpty(); }
+    public boolean isRawFluidRecovery() { return rawFluidRecovery; }
+    public boolean setRawFluidRecovery(boolean enabled) {
+        if (level == null || level.isClientSide || isRemoved() || enabled && !processStagesEmpty()) return false;
+        if (rawFluidRecovery == enabled) return true;
+        rawFluidRecovery = enabled;
+        if (!enabled && processStagesEmpty()) {
+            refreshTankTypeFromIdentifier();
+            PseudoFluidType base = PseudoFluidType.FLUID_CONVERSIONS.get(tank.getTankType());
+            if (base != null) { inputTank.setTankType(base); outputTank.setTankType(base.getOutputType()); }
+        }
+        setChanged(); sendUpdateToClient(); return true;
+    }
+    private boolean acceptsRawStage() {
+        if (rawFluidRecovery) return false;
+        PseudoFluidType stage = inputTank.getTankType();
+        return stage == PseudoFluidType.NONE ? processStagesEmpty() : PseudoFluidType.FLUID_CONVERSIONS.containsValue(stage);
+    }
+    @Override public <T> LazyOptional<T> getMachineCapability(Capability<T> cap, @Nullable Direction side) {
+        if (cap == ForgeCapabilities.FLUID_HANDLER) return fluidCapsActive && !isRemoved() ? rawFluids.cast() : LazyOptional.empty();
+        return super.getMachineCapability(cap, side);
+    }
+    @Override public void invalidateCaps() {
+        fluidCapsActive = false; fluidCapabilityGeneration++; rawFluids.invalidate(); super.invalidateCaps();
+    }
+    @Override public void reviveCaps() {
+        super.reviveCaps(); fluidCapsActive = true; fluidCapabilityGeneration++; rawFluids = LazyOptional.of(RawFluidHandler::new);
+    }
+    private final class RawFluidHandler implements IFluidHandler {
+        private final int generation = fluidCapabilityGeneration;
+        private boolean live() {
+            return fluidCapsActive && generation == fluidCapabilityGeneration && !isRemoved() && level != null
+                    && level.hasChunkAt(worldPosition) && level.getBlockEntity(worldPosition) == MachineGasCentrifugeBlockEntity.this;
+        }
+        private IFluidHandler storage() { return tank.getCapability().orElseThrow(IllegalStateException::new); }
+        @Override public int getTanks() { return 1; }
+        @Override public FluidStack getFluidInTank(int index) { return live() && index == 0 ? storage().getFluidInTank(0).copy() : FluidStack.EMPTY; }
+        @Override public int getTankCapacity(int index) { return live() && index == 0 ? tank.getMaxFill() : 0; }
+        @Override public boolean isFluidValid(int index, FluidStack fluid) {
+            return live() && index == 0 && !fluid.isEmpty() && acceptsRawStage() && tank.isFluidValid(fluid.getFluid());
+        }
+        @Override public int fill(FluidStack fluid, FluidAction action) { return isFluidValid(0, fluid) ? storage().fill(fluid, action) : 0; }
+        @Override public FluidStack drain(FluidStack fluid, FluidAction action) {
+            return live() && rawFluidRecovery && processStagesEmpty() ? storage().drain(fluid, action) : FluidStack.EMPTY;
+        }
+        @Override public FluidStack drain(int amount, FluidAction action) {
+            return live() && rawFluidRecovery && processStagesEmpty() ? storage().drain(amount, action) : FluidStack.EMPTY;
+        }
+    }
+
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
+        Milestones.rememberOperatorIfAbsent(this, player);
+        sendUpdateToClient();
         return new MachineGasCentrifugeMenu(containerId, playerInventory, this, data);
     }
 
@@ -396,7 +486,7 @@ public class MachineGasCentrifugeBlockEntity extends BaseMachineBlockEntity impl
 
     @Override
     public FluidTank[] getReceivingTanks() {
-        return new FluidTank[] { tank };
+        return acceptsRawStage() ? new FluidTank[] { tank } : new FluidTank[0];
     }
 
     @Override
@@ -406,12 +496,13 @@ public class MachineGasCentrifugeBlockEntity extends BaseMachineBlockEntity impl
 
     @Override
     public boolean isLoaded() {
-        return level != null && !isRemoved() && level.isLoaded(worldPosition);
+        return fluidCapsActive && level != null && !isRemoved() && level.hasChunkAt(worldPosition)
+                && level.getBlockEntity(worldPosition) == this;
     }
 
     @Override
     public boolean canConnect(Fluid fluid, Direction fromDir) {
-        return fromDir != null && PseudoFluidType.FLUID_CONVERSIONS.containsKey(fluid);
+        return fromDir != null && acceptsRawStage() && tank.isFluidValid(fluid);
     }
 
     @Override
@@ -419,6 +510,7 @@ public class MachineGasCentrifugeBlockEntity extends BaseMachineBlockEntity impl
         super.saveAdditional(tag);
         tag.putInt("progress", progress);
         tag.putBoolean("isProgressing", isProgressing);
+        tag.putBoolean("rawFluidRecovery", rawFluidRecovery);
         tag.putFloat("anim", anim);
         tag.putFloat("prevAnim", prevAnim);
         tank.writeToNBT(tag, "tank");
@@ -436,5 +528,6 @@ public class MachineGasCentrifugeBlockEntity extends BaseMachineBlockEntity impl
         tank.readFromNBT(tag, "tank");
         inputTank.readFromNBT(tag, "inputTank");
         outputTank.readFromNBT(tag, "outputTank");
+        rawFluidRecovery = tag.getBoolean("rawFluidRecovery") && processStagesEmpty();
     }
 }

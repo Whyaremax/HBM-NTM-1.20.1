@@ -70,7 +70,7 @@ public final class InstancedRenderFrame {
             OcclusionCullingHelper.captureBlockEntityPassFrustum(blockEntityFrustum);
             OcclusionCullingHelper.captureCpuFrustumFallback(projection, cameraPos);
         } else {
-            OcclusionCullingHelper.captureBlockEntityPassFrustum(null);
+            OcclusionCullingHelper.captureBlockEntityPassFrustum(blockEntityFrustum);
         }
     }
 
@@ -158,6 +158,8 @@ public final class InstancedRenderFrame {
     }
 
     private static void flushAllInstanced(Matrix4f projection) {
+        com.hbm_m.client.render.implementations.IndustrialTurbineRenderer.flushInstancedBatches(projection);
+        com.hbm_m.client.render.FacilityMeshBatch.flushAll(projection);
         MachineAdvancedAssemblerRenderer.flushInstancedBatches(projection);
         MachineHydraulicFrackiningTowerRenderer.flushInstancedBatches(projection);
         MachineAssemblerRenderer.flushInstancedBatches(projection);

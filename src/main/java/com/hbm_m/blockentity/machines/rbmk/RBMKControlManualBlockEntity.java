@@ -12,10 +12,13 @@ public class RBMKControlManualBlockEntity extends RBMKControlBlockEntity {
 
     public RBMKControlManualBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RBMK_CONTROL_BE.get(), pos, state);
+        moderated = state.getBlock() instanceof com.hbm_m.block.machines.rbmk.RBMKControlManualBlock block && block.moderated;
     }
 
     @Override
     public boolean isModerated() { return moderated; }
+
+    @Override public String getRenderTexturePrefix() { return moderated ? "rbmk_control_mod" : "rbmk_control"; }
 
     public static void tick(Level level, BlockPos pos, BlockState state, RBMKControlManualBlockEntity be) {
         baseTick(level, pos, state, be);
@@ -25,4 +28,3 @@ public class RBMKControlManualBlockEntity extends RBMKControlBlockEntity {
         }
     }
 }
-

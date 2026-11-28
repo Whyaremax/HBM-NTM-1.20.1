@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:iter"
+    },
+    "title": {
+      "text": "First Power from ITER"
+    },
+    "description": {
+      "text": "Charge an ITER, bring it online, and generate its first burst of electricity."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

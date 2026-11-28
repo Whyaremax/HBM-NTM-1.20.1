@@ -126,6 +126,16 @@ public class FluidBarrelItem extends Item {
 
     //? if forge {
     @Override
+    public boolean hasCraftingRemainingItem(ItemStack stack) {
+        return !getFluid(stack).isEmpty();
+    }
+
+    @Override
+    public ItemStack getCraftingRemainingItem(ItemStack stack) {
+        return hasCraftingRemainingItem(stack) ? new ItemStack(this) : ItemStack.EMPTY;
+    }
+
+    @Override
     public ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
         return new FluidBarrelCapabilityProvider(stack);
     }

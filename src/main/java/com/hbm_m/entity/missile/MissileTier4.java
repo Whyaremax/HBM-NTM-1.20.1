@@ -4,6 +4,7 @@ import api.hbm_m.entity.IRadarDetectable;
 import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.explosion.NuclearExplosionAPI;
 import com.hbm_m.explosion.NuclearExplosionConfig;
+import com.hbm_m.block.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
@@ -94,9 +95,9 @@ public abstract class MissileTier4 extends MissileBaseEntity {
             if (level().isClientSide) {
                 return;
             }
-            level().explode(this, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
-                    10.0F, Level.ExplosionInteraction.BLOCK);
-            // TODO: volcano warhead
+            // Legacy behavior creates a persistent magma source rather than a one-shot crater.
+            // The modern core performs a fixed mutation budget and never force-loads chunks.
+            level().setBlock(pos, ModBlocks.VOLCANO_CORE.get().defaultBlockState(), 3);
         }
     }
 

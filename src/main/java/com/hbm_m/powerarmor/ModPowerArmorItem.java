@@ -75,15 +75,16 @@ public class ModPowerArmorItem extends ModArmorFSBPowered {
         }
     }
 
-    // Отключаем ванильную защиту
+    // Physical plating remains usable without power and is reported consistently
+    // with ArmorItem's slot attributes (also consumed by First Aid).
     @Override
     public int getDefense() {
-        return 0; // Отключаем ванильные Armor Points
+        return super.getDefense();
     }
 
     @Override
     public float getToughness() {
-        return 0.0f; // Отключаем ванильную Toughness
+        return super.getToughness();
     }
 
     public PowerArmorSpecs getSpecs() {
@@ -126,6 +127,11 @@ public class ModPowerArmorItem extends ModArmorFSBPowered {
         if (itemPath.endsWith("_chestplate")) return itemPath.substring(0, itemPath.length() - "_chestplate".length());
         if (itemPath.endsWith("_leggings")) return itemPath.substring(0, itemPath.length() - "_leggings".length());
         if (itemPath.endsWith("_boots")) return itemPath.substring(0, itemPath.length() - "_boots".length());
+        // HEV kept its published 1.7.10-style registry suffixes.
+        if (itemPath.equals("hev_plate") || itemPath.equals("hev_legs")) return "hev";
+        if (itemPath.equals("envsuit_plate") || itemPath.equals("envsuit_legs")) return "envsuit";
+        if (itemPath.startsWith("fau_")) return "fau";
+        if (itemPath.equals("bj_plate") || itemPath.equals("bj_legs") || itemPath.equals("bj_plate_jetpack")) return "bj";
 
         // Fallback: treat the whole path as a "prefix" if it doesn't match a known armor naming scheme.
         return itemPath;

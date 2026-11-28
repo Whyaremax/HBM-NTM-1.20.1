@@ -5,6 +5,7 @@ import com.hbm_m.inventory.menu.MachineZirnoxMenu;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.network.ZirnoxControlPacket;
 import com.mojang.blaze3d.systems.RenderSystem;
+import java.util.Arrays;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
@@ -18,12 +19,41 @@ public class GUIMachineZirnox extends GuiInfoScreen<MachineZirnoxMenu> {
             ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/reactors/gui_zirnox.png");
 
     private final MachineZirnoxBlockEntity zirnox;
+    private float viewportScale = 1;
 
     public GUIMachineZirnox(MachineZirnoxMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
         this.zirnox = menu.getBlockEntity();
         this.imageWidth = 203;
         this.imageHeight = 256;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        // Fit this source-sized panel locally, including its sixteen-pixel
+        // information tabs. Never change the player's global GUI scale.
+        viewportScale = Math.min(1F, Math.min(Math.max(1, width - 8) / 219F, Math.max(1, height - 8) / 256F));
+        leftPos = Math.round((width - 219 * viewportScale) / 2 + 16 * viewportScale);
+        topPos = Math.round((height - imageHeight * viewportScale) / 2);
+    }
+
+    private double logicalX(double screenX) { return leftPos + (screenX - leftPos) / viewportScale; }
+    private double logicalY(double screenY) { return topPos + (screenY - topPos) / viewportScale; }
+    private double screenX(double logicalX) { return leftPos + (logicalX - leftPos) * viewportScale; }
+    private double screenY(double logicalY) { return topPos + (logicalY - topPos) * viewportScale; }
+    public double controlButtonX() { return screenX(leftPos + 151); }
+    public double controlButtonY() { return screenY(topPos + 42); }
+    public double slotCenterX(int slot) { return screenX(leftPos + menu.slots.get(slot).x + 8); }
+    public double slotCenterY(int slot) { return screenY(topPos + menu.slots.get(slot).y + 8); }
+    public float getViewportScale() { return viewportScale; }
+
+    public boolean fitsViewport() {
+        if (leftPos - 16 * viewportScale < 0 || topPos < 0 || leftPos + imageWidth * viewportScale > width
+                || topPos + imageHeight * viewportScale > height) return false;
+        for (var slot : menu.slots)
+            if (slot.x < 1 || slot.y < 1 || slot.x + 17 > imageWidth || slot.y + 17 > imageHeight) return false;
+        return true;
     }
 
     @Override
@@ -83,7 +113,18 @@ public class GUIMachineZirnox extends GuiInfoScreen<MachineZirnoxMenu> {
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         this.renderBackground(guiGraphics);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        int screenMouseX = mouseX, screenMouseY = mouseY;
+        mouseX = (int) Math.floor(logicalX(mouseX));
+        mouseY = (int) Math.floor(logicalY(mouseY));
+        guiGraphics.pose().pushPose();
+        try {
+            guiGraphics.pose().translate(leftPos, topPos, 0);
+            guiGraphics.pose().scale(viewportScale, viewportScale, 1);
+            guiGraphics.pose().translate(-leftPos, -topPos, 0);
+            super.render(guiGraphics, mouseX, mouseY, partialTick);
+        } finally {
+            guiGraphics.pose().popPose();
+        }
 
         drawCustomInfoStat(guiGraphics, mouseX, mouseY,
                 160, 33, 18, 17,
@@ -144,11 +185,22 @@ public class GUIMachineZirnox extends GuiInfoScreen<MachineZirnoxMenu> {
                     Component.literal("   Refill before continuing operation."));
         }
 
-        this.renderTooltip(guiGraphics, mouseX, mouseY);
+        // The container populated hoveredSlot in logical coordinates above.
+        // Tooltips use the real screen bounds, without a scaled clip boundary.
+        this.renderTooltip(guiGraphics, screenMouseX, screenMouseY);
+    }
+
+    @Override
+    protected void drawCustomInfoStat(GuiGraphics graphics, int mouseX, int mouseY,
+            int relX, int relY, int width, int height, int tooltipX, int tooltipY, Component... text) {
+        if (text != null && text.length > 0 && isPointInRect(relX, relY, width, height, mouseX, mouseY))
+            graphics.renderComponentTooltip(font, Arrays.asList(text), (int) screenX(tooltipX), (int) screenY(tooltipY));
     }
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
+        x = logicalX(x);
+        y = logicalY(y);
         if (this.leftPos + 144 <= x && this.leftPos + 158 > x && this.topPos + 35 < y && this.topPos + 49 >= y) {
             ZirnoxControlPacket.sendToServer(zirnox.getBlockPos(), ZirnoxControlPacket.ACTION_CONTROL);
             playClickSound();
@@ -163,4 +215,11 @@ public class GUIMachineZirnox extends GuiInfoScreen<MachineZirnoxMenu> {
 
         return super.mouseClicked(x, y, button);
     }
+
+    @Override public boolean mouseReleased(double x, double y, int button) { return super.mouseReleased(logicalX(x), logicalY(y), button); }
+    @Override public boolean mouseDragged(double x, double y, int button, double deltaX, double deltaY) {
+        return super.mouseDragged(logicalX(x), logicalY(y), button, deltaX / viewportScale, deltaY / viewportScale);
+    }
+    @Override public boolean mouseScrolled(double x, double y, double amount) { return super.mouseScrolled(logicalX(x), logicalY(y), amount); }
+    @Override public void mouseMoved(double x, double y) { super.mouseMoved(logicalX(x), logicalY(y)); }
 }

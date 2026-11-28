@@ -36,23 +36,32 @@ public class SatelliteHorizons extends Satellite {
     @Override
     public void onCoordAction(ServerLevel level, Player player, int x, int y, int z) {
         if (used) {
+            player.sendSystemMessage(Component.translatable("message.hbm_m.satellite.horizons_used")
+                    .withStyle(ChatFormatting.RED));
             return;
         }
-        used = true;
-        SatelliteManager.get(level).setDirty();
 
         TomEntity tom = ModEntities.TOM_METEOR.get().create(level);
         if (tom == null) {
             return;
         }
         tom.setPos(x + 0.5, 600, z + 0.5);
-        level.getChunkSource().addRegionTicket(
-                net.minecraft.server.level.TicketType.FORCED,
-                new net.minecraft.world.level.ChunkPos(x >> 4, z >> 4), 2,
-                net.minecraft.world.level.ChunkPos.ZERO);
-        level.addFreshEntity(tom);
+        // TomEntity owns a UUID-scoped moving ticket and releases it on every
+        // removal path. The old permanent FORCED ticket leaked the target chunk.
+        level.getChunk(x >> 4, z >> 4);
+        if (!level.addFreshEntity(tom)) return;
+
+        used = true;
+        markDirty(level);
 
         level.getServer().getPlayerList().broadcastSystemMessage(
                 Component.literal("Horizons has been activated.").withStyle(ChatFormatting.RED), false);
+    }
+
+    @Override
+    public Component status(ServerLevel level) {
+        return Component.translatable(used
+                ? "message.hbm_m.satellite.horizons_used"
+                : "message.hbm_m.satellite.horizons_ready");
     }
 }

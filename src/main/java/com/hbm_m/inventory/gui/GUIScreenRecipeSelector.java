@@ -10,10 +10,12 @@ import org.jetbrains.annotations.Nullable;
 import com.hbm_m.api.fluids.FluidLocalization;
 import com.hbm_m.blockentity.machines.MachineAdvancedAssemblerBlockEntity;
 import com.hbm_m.blockentity.machines.MachineChemicalPlantBlockEntity;
+import com.hbm_m.blockentity.machines.MachineChemicalFactoryBlockEntity;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.network.ModPacketHandler;
 import com.hbm_m.network.SetAssemblerRecipeC2SPacket;
 import com.hbm_m.network.SetChemPlantRecipeC2SPacket;
+import com.hbm_m.network.SetChemicalFactoryRecipeC2SPacket;
 import com.hbm_m.recipe.AssemblerRecipe;
 import com.hbm_m.recipe.ChemicalPlantRecipe;
 
@@ -54,15 +56,18 @@ public class GUIScreenRecipeSelector extends Screen {
     
     private final BlockPos machinePos;
     private final Screen parentScreen;
+    private final int factoryLane;
     private ItemStack lastFolderStack = ItemStack.EMPTY;
     
-    private ResourceLocation selectedRecipe = null;
+    private final RecipeSelectionIntent<ResourceLocation> selection;
+    private int submittedChangeCount;
 
     @Nullable
     private MachineAdvancedAssemblerBlockEntity assembler;
 
     @Nullable
     private MachineChemicalPlantBlockEntity chemicalPlant;
+    @Nullable private MachineChemicalFactoryBlockEntity chemicalFactory;
 
     private record RecipeEntry(ResourceLocation id, ItemStack icon, @Nullable net.minecraft.world.item.crafting.Recipe<?> recipe) {}
 
@@ -76,11 +81,17 @@ public class GUIScreenRecipeSelector extends Screen {
                 || rl.getNamespace().toLowerCase(Locale.ROOT).contains(lowerQuery));
     }
     
-    public GUIScreenRecipeSelector(BlockPos machinePos, ResourceLocation currentRecipe, Screen parentScreen) {
-        super(Component.translatable("gui.hbm_m.assembler_recipe_selector"));
+    public GUIScreenRecipeSelector(BlockPos machinePos, @Nullable ResourceLocation currentRecipe, Screen parentScreen) {
+        this(machinePos, currentRecipe, parentScreen, -1);
+    }
+
+    public GUIScreenRecipeSelector(BlockPos machinePos, @Nullable ResourceLocation currentRecipe, Screen parentScreen, int factoryLane) {
+        super(factoryLane >= 0 ? Component.translatable("gui.hbm_m.factory.recipe_selector", factoryLane + 1)
+                : Component.translatable("gui.hbm_m.assembler_recipe_selector"));
         this.machinePos = machinePos;
         this.parentScreen = parentScreen;
-        this.selectedRecipe = currentRecipe;
+        this.selection = new RecipeSelectionIntent<>(currentRecipe);
+        this.factoryLane = factoryLane;
     }
     
     @Override
@@ -161,7 +172,7 @@ public class GUIScreenRecipeSelector extends Screen {
             if (i >= filteredRecipes.size()) break;
             int ind = i - pageIndex * 8;
             RecipeEntry entry = filteredRecipes.get(i);
-            if (entry.id.equals(this.selectedRecipe)) {
+            if (entry.id.equals(this.selection.selected())) {
                 guiGraphics.blit(TEXTURE, this.guiLeft + 7 + 18 * (ind % 8),
                         this.guiTop + 17 + 18 * (ind / 8), 192, 0, 18, 18);
             }
@@ -180,9 +191,9 @@ public class GUIScreenRecipeSelector extends Screen {
             guiGraphics.renderItem(entry.icon, x, y);
         }
         
-        if (this.selectedRecipe != null) {
+        if (this.selection.selected() != null) {
             for (RecipeEntry entry : filteredRecipes) {
-                if (entry.id.equals(this.selectedRecipe)) {
+                if (entry.id.equals(this.selection.selected())) {
                     guiGraphics.renderItem(entry.icon, this.guiLeft + 152, this.guiTop + 72);
                     break;
                 }
@@ -212,8 +223,8 @@ public class GUIScreenRecipeSelector extends Screen {
         }
         
         // Тултип для выбранного рецепта
-        if (isHovering(mouseX, mouseY, 151, 71, 18, 18) && this.selectedRecipe != null) {
-            RecipeEntry entry = filteredRecipes.stream().filter(e -> e.id.equals(this.selectedRecipe)).findFirst().orElse(null);
+        if (isHovering(mouseX, mouseY, 151, 71, 18, 18) && this.selection.selected() != null) {
+            RecipeEntry entry = filteredRecipes.stream().filter(e -> e.id.equals(this.selection.selected())).findFirst().orElse(null);
             if (entry != null) {
                 List<Component> tooltip = new ArrayList<>();
                 tooltip.add(entry.icon.getHoverName());
@@ -265,19 +276,15 @@ public class GUIScreenRecipeSelector extends Screen {
             int iy = 17 + 18 * (ind / 8);
             if (isHovering((int)mouseX, (int)mouseY, ix, iy, 18, 18)) {
                 RecipeEntry entry = filteredRecipes.get(i);
-                if (!entry.id.equals(selectedRecipe)) {
-                    this.selectedRecipe = entry.id;
-                } else {
-                    this.selectedRecipe = null;
-                }
+                this.selection.toggle(entry.id);
                 playClickSound();
                 return true;
             }
         }
         
         if (isHovering((int)mouseX, (int)mouseY, 151, 71, 18, 18)) {
-            if (this.selectedRecipe != null) {
-                this.selectedRecipe = null;
+            if (this.selection.selected() != null) {
+                this.selection.select(null);
                 playClickSound();
                 return true;
             }
@@ -325,16 +332,37 @@ public class GUIScreenRecipeSelector extends Screen {
     }
     
     private void applySelection() {
-        if (assembler != null) {
-            ModPacketHandler.sendToServer(ModPacketHandler.SET_ASSEMBLER_RECIPE,
-                new SetAssemblerRecipeC2SPacket(machinePos, selectedRecipe));
-        } else if (chemicalPlant != null) {
-            ModPacketHandler.sendToServer(ModPacketHandler.SET_CHEM_RECIPE,
-                new SetChemPlantRecipeC2SPacket(machinePos, selectedRecipe));
-        }
+        // Closing/searching a snapshot must not overwrite a newer server recipe.
+        // Consume the explicit edit before dispatch; ESC followed by onClose is inert.
+        selection.commit(this::sendSelection);
         if (this.minecraft != null) {
             this.minecraft.setScreen(this.parentScreen);
         }
+    }
+
+    private void sendSelection(@Nullable ResourceLocation selectedRecipe) {
+        if (assembler != null) {
+            ModPacketHandler.sendToServer(ModPacketHandler.SET_ASSEMBLER_RECIPE,
+                new SetAssemblerRecipeC2SPacket(machinePos, selectedRecipe));
+            submittedChangeCount++;
+        } else if (chemicalPlant != null) {
+            ModPacketHandler.sendToServer(ModPacketHandler.SET_CHEM_RECIPE,
+                new SetChemPlantRecipeC2SPacket(machinePos, selectedRecipe));
+            submittedChangeCount++;
+        } else if (chemicalFactory != null && factoryLane >= 0 && factoryLane < 4) {
+            ModPacketHandler.sendToServer(ModPacketHandler.SET_CHEM_FACTORY_RECIPE,
+                    new SetChemicalFactoryRecipeC2SPacket(machinePos, factoryLane, selectedRecipe));
+            submittedChangeCount++;
+        }
+    }
+
+    /** Read-only observations of the actual selector, also used by client regression checks. */
+    public int getSubmittedChangeCount() { return submittedChangeCount; }
+    public int getGuiLeft() { return guiLeft; }
+    public int getGuiTop() { return guiTop; }
+    public int getVisibleRecipeCount() { return Math.max(0, Math.min(40, filteredRecipes.size() - pageIndex * 8)); }
+    public @Nullable ResourceLocation getVisibleRecipeId(int index) {
+        return index < 0 || index >= getVisibleRecipeCount() ? null : filteredRecipes.get(pageIndex * 8 + index).id;
     }
     
     @Override
@@ -372,6 +400,8 @@ public class GUIScreenRecipeSelector extends Screen {
                 currentFolder = assembler.getBlueprintFolder();
             } else if (chemicalPlant != null) {
                 currentFolder = chemicalPlant.getBlueprintFolder();
+            } else if (chemicalFactory != null && factoryLane >= 0 && factoryLane < 4) {
+                currentFolder = chemicalFactory.getBlueprintFolder(factoryLane);
             }
 
             if (!ItemStack.matches(lastFolderStack, currentFolder)) {
@@ -412,6 +442,12 @@ public class GUIScreenRecipeSelector extends Screen {
                     if (icon.isEmpty()) icon = new ItemStack(com.hbm_m.item.ModItems.TEMPLATE_FOLDER.get());
                     allRecipes.add(new RecipeEntry(recipe.getId(), icon, recipe));
                 }
+            } else if (chemicalFactory != null && factoryLane >= 0 && factoryLane < 4) {
+                for (ChemicalPlantRecipe recipe : chemicalFactory.getAvailableRecipes(factoryLane)) {
+                    ItemStack icon = recipe.getResultItem(this.minecraft.level.registryAccess());
+                    if (icon.isEmpty()) icon = new ItemStack(com.hbm_m.item.ModItems.TEMPLATE_FOLDER.get());
+                    allRecipes.add(new RecipeEntry(recipe.getId(), icon, recipe));
+                }
             }
 
             if (this.searchBox != null && !this.searchBox.getValue().isEmpty()) {
@@ -426,6 +462,7 @@ public class GUIScreenRecipeSelector extends Screen {
 
     private void bindMachineContext() {
         if (this.minecraft == null || this.minecraft.level == null) return;
+        this.chemicalFactory = null;
         BlockEntity be = this.minecraft.level.getBlockEntity(this.machinePos);
         if (be instanceof MachineAdvancedAssemblerBlockEntity a) {
             this.assembler = a;
@@ -433,13 +470,17 @@ public class GUIScreenRecipeSelector extends Screen {
         } else if (be instanceof MachineChemicalPlantBlockEntity c) {
             this.assembler = null;
             this.chemicalPlant = c;
+        } else if (be instanceof MachineChemicalFactoryBlockEntity factory) {
+            this.assembler = null;
+            this.chemicalPlant = null;
+            this.chemicalFactory = factory;
         } else {
             this.assembler = null;
             this.chemicalPlant = null;
         }
     }
 
-    private static void appendRecipeTooltipLines(@Nullable net.minecraft.world.item.crafting.Recipe<?> recipe, List<Component> tooltip) {
+    public static void appendRecipeTooltipLines(@Nullable net.minecraft.world.item.crafting.Recipe<?> recipe, List<Component> tooltip) {
         if (recipe == null) return;
 
         if (recipe instanceof AssemblerRecipe assemblerRecipe) {
@@ -474,6 +515,7 @@ public class GUIScreenRecipeSelector extends Screen {
             tooltip.add(Component.translatable("gui.recipe.consumption").append(": ")
                     .append(Component.literal(chemicalRecipe.getPowerConsumption() + "HE/t"))
                     .withStyle(ChatFormatting.RED));
+            ChemicalPlantRecipeTooltips.appendElectricalHeating(tooltip, chemicalRecipe);
 
             tooltip.add(Component.empty());
             tooltip.add(Component.translatable("gui.recipe.input").withStyle(ChatFormatting.BOLD));

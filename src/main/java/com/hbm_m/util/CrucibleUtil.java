@@ -22,6 +22,7 @@ public class CrucibleUtil {
     public static @Nullable BlockPos getPouringTarget(Level level, BlockPos startPos, int range) {
         for (int i = 0; i <= range; i++) {
             BlockPos pos = startPos.below(i);
+            if (level.isOutsideBuildHeight(pos) || !level.hasChunkAt(pos)) return null;
             if (level.getBlockState(pos).isAir()) continue;
             BlockEntity be = level.getBlockEntity(pos);
             return be instanceof ICrucibleAcceptor ? pos : null;

@@ -1,128 +1,114 @@
 package com.hbm_m.client.gui;
 
-import java.util.Locale;
-
-import org.jetbrains.annotations.Nullable;
-
-import com.hbm_m.main.MainRegistry;
-import com.hbm_m.api.fluids.HbmFluidRegistry;
-
-import dev.architectury.fluid.FluidStack;
+import com.hbm_m.inventory.fluid.ModFluids;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.material.Fluid;
+import net.minecraft.util.Mth;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.minecraftforge.fluids.FluidStack;
+import java.util.function.Consumer;
+import org.joml.Matrix4f;
 
-/**
- * Утилиты для отрисовки жидкости в GUI так же, как в 1.7.10 {@code FluidType} /
- * {@code FluidTank.renderTank}: отдельный PNG под {@code textures/gui/fluids/}, тайлинг 16×16.
- *
- * <p>В оригинале путь задаётся как
- * {@code new ResourceLocation(RefStrings.MODID + ":textures/gui/fluids/" + name.toLowerCase(Locale.US) + ".png");}
- * либо для кастомных — {@code texName} без изменения регистра
- * ({@code RefStrings.MODID + ":textures/gui/fluids/" + texName + ".png"}).
- *
- * <p>Для Forge 1.20 {@link IClientFluidTypeExtensions#getStillTexture(FluidStack)} возвращает id вида
- * {@code hbm_m:gui/fluids/water}; соответствующий файл — {@code assets/hbm_m/textures/gui/fluids/water.png}.
- * Используйте {@link #texturePngFromStillSpriteId(ResourceLocation)} или {@link #guiTexturePngForStack(FluidStack)}.
- */
+/** Shared tank and recipe swatches, using the owning mod's Forge fluid appearance. */
 public final class FluidGuiRendering {
-
-    /** Как в 1.7.10: одна ячейка иконки для тайлинга в баке. */
-    public static final int FLUID_GUI_TILE_SIZE = 16;
+    private static final int TILE_SIZE = 16;
+    private static final ResourceLocation FALLBACK_SPRITE = ResourceLocation.withDefaultNamespace("block/water_still");
 
     private FluidGuiRendering() {}
 
-    /**
-     * Эквивалент конструктора {@code FluidType(String name, ...)}:
-     * {@code MODID:textures/gui/fluids/}{@code fluidTextureBaseName.toLowerCase(Locale.US)}{@code .png}.
-     */
-    public static ResourceLocation hbmGuiFluidPng(String fluidTextureBaseName) {
-        String safe = fluidTextureBaseName == null ? "" : fluidTextureBaseName.toLowerCase(Locale.US);
-        //? if fabric && < 1.21.1 {
-        /*return new ResourceLocation(
-                MainRegistry.MOD_ID,
-                "textures/gui/fluids/" + safe + ".png");
-        *///?} else {
-                return ResourceLocation.fromNamespaceAndPath(
-                MainRegistry.MOD_ID,
-                "textures/gui/fluids/" + safe + ".png");
-        //?}
-
+    public static TextureAtlasSprite getFluidSprite(FluidStack stack) {
+        // Look it up on demand so resource reloads and animated sprites work without a stale cache.
+        var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
+        var extension = IClientFluidTypeExtensions.of(stack.getFluid());
+        ResourceLocation still = extension.getStillTexture(stack);
+        if (still != null) {
+            TextureAtlasSprite sprite = atlas.apply(still);
+            if (!sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation())) return sprite;
+        }
+        // Some fluids used in tanks have no client sprite at all. Show a tinted swatch
+        // instead of a checkerboard without changing the actual fluid stored.
+        return atlas.apply(FALLBACK_SPRITE);
     }
 
-    /**
-     * Эквивалент {@code FluidType.setupCustom(..., String texName, ...)}:
-     * {@code MODID:textures/gui/fluids/}{@code textureFileBaseName}{@code .png} без изменения регистра.
-     */
-    public static ResourceLocation hbmGuiFluidPngCustom(String textureFileBaseName) {
-        String name = textureFileBaseName == null ? "" : textureFileBaseName;
-        //? if fabric && < 1.21.1 {
-        /*return new ResourceLocation(
-                MainRegistry.MOD_ID,
-                "textures/gui/fluids/" + name + ".png");
-        *///?} else {
-                return ResourceLocation.fromNamespaceAndPath(
-                MainRegistry.MOD_ID,
-                "textures/gui/fluids/" + name + ".png");
-        //?}
-
+    /** Tiles from the bottom up, clipping partial tiles to the tank's visible fill. */
+    public static void renderFluid(GuiGraphics graphics, FluidStack stack, int x, int y, int width, int height) {
+        if (!canDraw(stack, width, height)) return;
+        drawBatch(graphics, batch -> batch.add(stack, x, y, width, height));
     }
 
-    /**
-     * Id стоячей текстуры Forge ({@code namespace:path} без {@code textures/} и без {@code .png})
-     * → полный {@link ResourceLocation} PNG для {@link GuiGraphics#blit(ResourceLocation, int, int, int, int, int, int, int, int)}.
-     */
-    public static ResourceLocation texturePngFromStillSpriteId(ResourceLocation stillId) {
-        //? if fabric && < 1.21.1 {
-        /*return new ResourceLocation(
-                stillId.getNamespace(),
-                "textures/" + stillId.getPath() + ".png");
-        *///?} else {
-                return ResourceLocation.fromNamespaceAndPath(
-                stillId.getNamespace(),
-                "textures/" + stillId.getPath() + ".png");
-        //?}
-
+    private static boolean canDraw(FluidStack stack, int width, int height) {
+        return !stack.isEmpty() && stack.getFluid() != ModFluids.NONE.getSource() && width > 0 && height > 0;
     }
 
-    @Nullable
-    public static ResourceLocation guiTexturePngForStack(FluidStack stack) {
-        if (stack.isEmpty()) return null;
-        return guiTexturePngForFluid(stack.getFluid(), stack);
-    }
-
-    @Nullable
-    public static ResourceLocation guiTexturePngForFluid(Fluid fluid, FluidStack stackForStillTexture) {
-        // Loader-agnostic fallback: use our legacy GUI fluid textures by name.
-        // This keeps common code free of Forge-only client extensions.
-        String name = HbmFluidRegistry.getFluidName(fluid);
-        if (name == null || name.isBlank() || "none".equals(name) || "empty".equals(name)) return null;
-        return hbmGuiFluidPng(name);
-    }
-
-    /**
-     * Тайлинг снизу вверх (заполнение снизу) и слева направо, как {@code FluidTank.renderTank} в 1.7.10.
-     * Цвет и blend выставляет вызывающий (например {@link com.mojang.blaze3d.systems.RenderSystem#setShaderColor}).
-     */
-    public static void renderTiledFluid(GuiGraphics guiGraphics, ResourceLocation fluidPng, int x, int y, int width, int height) {
-        if (width <= 0 || height <= 0) return;
-
-        int tex = FLUID_GUI_TILE_SIZE;
-
-        for (int drawX = 0; drawX < width; drawX += tex) {
-            int currentWidth = Math.min(tex, width - drawX);
-
-            for (int drawY = 0; drawY < height; drawY += tex) {
-                int currentHeight = Math.min(tex, height - drawY);
-                int yOffset = height - drawY - currentHeight;
-                int quadX = x + drawX;
-                int quadY = y + yOffset;
-
-                int texU = 0;
-                int texV = (currentHeight == tex) ? 0 : (tex - currentHeight);
-
-                guiGraphics.blit(fluidPng, quadX, quadY, texU, texV, currentWidth, currentHeight, tex, tex);
+    /** Draws a run of tank tiles or JEI entries with one isolated atlas render pass. */
+    public static void drawBatch(GuiGraphics graphics, Consumer<Batch> submit) {
+        graphics.flush();
+        var quads = Tesselator.getInstance().getBuilder();
+        quads.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_TEX);
+        try {
+            submit.accept(new Batch(quads, graphics.pose().last().pose()));
+        } finally {
+            var oldColor = RenderSystem.getShaderColor().clone();
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            try {
+                FluidRenderLayer.TYPE.end(quads, RenderSystem.getVertexSorting());
+            } finally {
+                RenderSystem.setShaderColor(oldColor[0], oldColor[1], oldColor[2], oldColor[3]);
             }
+        }
+    }
+
+    public record Batch(BufferBuilder quads, Matrix4f pose) {
+        public void add(FluidStack stack, int x, int y, int width, int height) {
+            if (!canDraw(stack, width, height)) return;
+
+            TextureAtlasSprite sprite = getFluidSprite(stack);
+            int tint = IClientFluidTypeExtensions.of(stack.getFluid()).getTintColor(stack);
+            float u0 = sprite.getU0(), v1 = sprite.getV1();
+            for (int tileX = 0; tileX < width; tileX += TILE_SIZE) {
+                int x0 = x + tileX;
+                int tileWidth = Math.min(TILE_SIZE, width - tileX);
+                int x1 = x0 + tileWidth;
+                float u1 = Mth.lerp(tileWidth / (float) TILE_SIZE, u0, sprite.getU1());
+                for (int tileY = 0; tileY < height; tileY += TILE_SIZE) {
+                    int y1 = y + height - tileY;
+                    int tileHeight = Math.min(TILE_SIZE, height - tileY);
+                    int y0 = y1 - tileHeight;
+                    float v0 = Mth.lerp(tileHeight / (float) TILE_SIZE, v1, sprite.getV0());
+                    quads.vertex(pose, x0, y0, 0).color(tint).uv(u0, v0).endVertex();
+                    quads.vertex(pose, x0, y1, 0).color(tint).uv(u0, v1).endVertex();
+                    quads.vertex(pose, x1, y1, 0).color(tint).uv(u1, v1).endVertex();
+                    quads.vertex(pose, x1, y0, 0).color(tint).uv(u1, v0).endVertex();
+                }
+            }
+        }
+    }
+
+    private abstract static class FluidRenderLayer extends RenderType {
+        // Match vanilla's tinted GuiGraphics.blit layout. Binding the
+        // atlas through the render layer prevents reliance on a previous
+        // ingredient's global shader or texture state.
+        private static final RenderType TYPE = create("hbm_gui_fluid", DefaultVertexFormat.POSITION_COLOR_TEX,
+                VertexFormat.Mode.QUADS, 1536, false, false, CompositeState.builder()
+                        .setShaderState(POSITION_COLOR_TEX_SHADER)
+                        .setTextureState(new TextureStateShard(InventoryMenu.BLOCK_ATLAS, false, false))
+                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                        .setCullState(NO_CULL)
+                        .createCompositeState(false));
+
+        private FluidRenderLayer() {
+            super("hbm_gui_fluid", DefaultVertexFormat.POSITION_COLOR_TEX, VertexFormat.Mode.QUADS,
+                    1536, false, false, () -> {}, () -> {});
         }
     }
 }

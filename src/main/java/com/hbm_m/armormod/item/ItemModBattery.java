@@ -18,7 +18,7 @@ import net.minecraft.world.level.Level;
  */
 public class ItemModBattery extends ItemArmorMod {
 
-    public double mod;
+    public final double mod;
 
     public ItemModBattery(double mod) {
         super(new Item.Properties(), ArmorModificationHelper.battery);

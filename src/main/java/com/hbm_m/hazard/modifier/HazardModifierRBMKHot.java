@@ -8,6 +8,8 @@ public class HazardModifierRBMKHot extends HazardModifier {
 
     @Override
     public float modify(ItemStack stack, LivingEntity holder, float level) {
-        return 0;
+        if (!(stack.getItem() instanceof com.hbm_m.item.rbmk.RBMKRodItem)) return 0;
+        double heat = com.hbm_m.item.rbmk.RBMKRodItem.getHullHeat(stack);
+        return heat <= 200 ? 0 : (float) Math.min(10, (heat - 200) / 100) * level;
     }
 }

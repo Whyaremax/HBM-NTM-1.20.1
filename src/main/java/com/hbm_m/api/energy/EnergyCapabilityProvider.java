@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Провайдер capability для ItemStack (батарейки).
  * Предоставляет IEnergyProvider и IEnergyReceiver для предметов.
- * Совместим с Forge Energy через LongEnergyWrapper.
+ * Совместим с Forge Energy через стандартное int-окно LongEnergyWrapper.
  */
 
 //? if forge {
@@ -41,7 +41,7 @@ public class EnergyCapabilityProvider implements ICapabilityProvider {
             return storage.cast();
         }
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY) {
-            return storage.lazyMap(s -> new LongEnergyWrapper(s, LongEnergyWrapper.BitMode.LOW)).cast();
+            return storage.lazyMap(s -> new LongEnergyWrapper(s, side)).cast();
         }
 
         return LazyOptional.empty();

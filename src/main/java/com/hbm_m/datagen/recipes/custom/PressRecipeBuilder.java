@@ -77,8 +77,12 @@ public class PressRecipeBuilder implements RecipeBuilder {
     }
 
     public PressRecipeBuilder material(ItemLike item) {
-        this.materialJson = itemJson(Objects.requireNonNull(
-                BuiltInRegistries.ITEM.getKey(item.asItem()), "Item is not registered"));
+        this.materialJson = ForgeMaterialCompat.tagLocation(Objects.requireNonNull(
+                        BuiltInRegistries.ITEM.getKey(item.asItem()), "Item is not registered"))
+                .map(ForgeMaterialCompat::itemTag)
+                .map(PressRecipeBuilder::tagJson)
+                .orElseGet(() -> itemJson(Objects.requireNonNull(
+                        BuiltInRegistries.ITEM.getKey(item.asItem()), "Item is not registered")));
         return this;
     }
 

@@ -19,6 +19,7 @@ import org.slf4j.Logger;
 import com.hbm_m.capability.ModCapabilities;
 //?}
 import com.hbm_m.interfaces.IEnergyModeHolder;
+import com.hbm_m.interfaces.IEnergyConnector;
 import com.hbm_m.interfaces.IEnergyProvider;
 import com.hbm_m.interfaces.IEnergyReceiver;
 import com.mojang.logging.LogUtils;
@@ -63,13 +64,11 @@ public class EnergyNetwork {
         // ШАГ 1: Классификация участников (С ЗАЩИТОЙ ОТ ДУБЛИКАТОВ)
         // ====================================================================
 
-        // Используем Set, чтобы один и тот же генератор не попал в список дважды
-        // (IdentityHashMap важна, чтобы различать разные инстансы capability)
-        Set<IEnergyProvider> uniqueGenerators = Collections.newSetFromMap(new IdentityHashMap<>());
-
-        // Для машин и батарей тоже используем мапы для дедупликации по Capability
-        Map<IEnergyReceiver, IEnergyReceiver> uniqueMachines = new IdentityHashMap<>();
-        Map<IEnergyReceiver, BatteryInfo> uniqueBatteries = new IdentityHashMap<>();
+        // Different lifetime-guarded port views may own one physical store.
+        // Deduplicate the stable owner, not the wrapper instance.
+        Map<Object, IEnergyProvider> uniqueGenerators = new IdentityHashMap<>();
+        Map<Object, IEnergyReceiver> uniqueMachines = new IdentityHashMap<>();
+        Map<Object, BatteryInfo> uniqueBatteries = new IdentityHashMap<>();
 
         for (EnergyNode node : nodes) {
             if (!level.isLoaded(node.getPos())) continue;
@@ -107,34 +106,34 @@ public class EnergyNetwork {
                 if (mode == 2) {
                     // OUTPUT ONLY -> Чистый генератор
                     if (prov.canExtract()) {
-                        uniqueGenerators.add(prov); // Set сам отсеет дубли
+                        uniqueGenerators.putIfAbsent(storageIdentity(prov),prov);
                     }
                 } else {
                     // BOTH или INPUT -> Сохраняем (перезаписываем, если уже есть такой receiver)
-                    uniqueBatteries.put(rec, info);
+                    uniqueBatteries.putIfAbsent(storageIdentity(rec),info);
                 }
             } else if (isProvider) {
                 // ГЕНЕРАТОР
                 IEnergyProvider prov = providerCap.get();
                 if (prov.canExtract()) {
-                    uniqueGenerators.add(prov);
+                    uniqueGenerators.putIfAbsent(storageIdentity(prov),prov);
                 }
             } else if (isReceiver) {
                 // МАШИНА
                 IEnergyReceiver rec = receiverCap.get();
                 if (rec.canReceive()) {
-                    uniqueMachines.put(rec, rec);
+                    uniqueMachines.putIfAbsent(storageIdentity(rec),rec);
                 }
             }
         }
 
         // Превращаем уникальные коллекции в списки для работы алгоритма
-        List<IEnergyProvider> pureGenerators = new ArrayList<>(uniqueGenerators);
+        List<IEnergyProvider> pureGenerators = new ArrayList<>(uniqueGenerators.values());
 
         // Группируем машины по приоритетам
         Map<IEnergyReceiver.Priority, List<IEnergyReceiver>> machinesByPriority = new EnumMap<>(IEnergyReceiver.Priority.class);
         for (IEnergyReceiver.Priority p : IEnergyReceiver.Priority.values()) machinesByPriority.put(p, new ArrayList<>());
-        for (IEnergyReceiver r : uniqueMachines.keySet()) machinesByPriority.get(r.getPriority()).add(r);
+        for (IEnergyReceiver r : uniqueMachines.values()) machinesByPriority.get(r.getPriority()).add(r);
 
         // Группируем батареи по приоритетам
         Map<IEnergyReceiver.Priority, List<BatteryInfo>> batteriesByPriority = new EnumMap<>(IEnergyReceiver.Priority.class);
@@ -308,23 +307,28 @@ public class EnergyNetwork {
             energyForThis = Math.min(energyForThis, amount);
 
             if (energyForThis > 0) {
-                long accepted = consumer.receiveEnergy(energyForThis, false);
-                if (accepted > 0) {
-                    extractFromProviders(accepted, providers);
-                    totalEnergyGiven += accepted;
-                    amount -= accepted; // Уменьшаем реальный остаток
-                    consumerDemand.put(consumer, demand - accepted);
-                }
+                long simulated = Math.max(0, Math.min(energyForThis, consumer.receiveEnergy(energyForThis, true)));
+                var debits = new IdentityHashMap<IEnergyProvider, Long>();
+                long paid = extractFromProviders(simulated, providers, debits);
+                if (paid <= 0) continue;
+                long accepted = Math.max(0, Math.min(paid, consumer.receiveEnergy(paid, false)));
+                long refund = refundUnused(paid - accepted, debits, providers);
+                // A disappearing foreign endpoint may make a refund impossible,
+                // but it can never create energy by being credited before debit.
+                long spent = paid - refund;
+                totalEnergyGiven += spent;
+                amount -= spent;
+                consumerDemand.put(consumer, demand - accepted);
             }
         }
         return totalEnergyGiven;
     }
 
-    private void extractFromProviders(long amount, Map<IEnergyProvider, Long> providers) {
+    private long extractFromProviders(long amount, Map<IEnergyProvider, Long> providers,Map<IEnergyProvider,Long> debits) {
         // Та же реализация, что и раньше
-        if (amount <= 0 || providers.isEmpty()) return;
+        if (amount <= 0 || providers.isEmpty()) return 0;
         long totalCapacity = providers.values().stream().mapToLong(Long::longValue).sum();
-        if (totalCapacity <= 0) return;
+        if (totalCapacity <= 0) return 0;
 
         long remaining = amount;
         List<Map.Entry<IEnergyProvider, Long>> providerList = new ArrayList<>(providers.entrySet());
@@ -341,7 +345,8 @@ public class EnergyNetwork {
             toExtract = Math.min(remaining, Math.min(capacity, toExtract));
 
             if (toExtract > 0) {
-                long extracted = provider.extractEnergy(toExtract, false);
+                long extracted = Math.max(0,Math.min(toExtract,provider.extractEnergy(toExtract, false)));
+                debits.merge(provider,extracted,Long::sum);
                 remaining -= extracted;
                 entry.setValue(capacity - extracted);
             }
@@ -355,12 +360,36 @@ public class EnergyNetwork {
                 long capacity = entry.getValue();
                 if (capacity > 0) {
                     long toExtract = Math.min(remaining, capacity);
-                    long extracted = entry.getKey().extractEnergy(toExtract, false);
+                    long extracted = Math.max(0,Math.min(toExtract,entry.getKey().extractEnergy(toExtract, false)));
+                    debits.merge(entry.getKey(),extracted,Long::sum);
                     remaining -= extracted;
                     entry.setValue(capacity - extracted);
                 }
             }
         }
+        return amount-remaining;
+    }
+
+    private static Object storageIdentity(IEnergyConnector connector) {
+        var identity = connector.energyStorageIdentity();
+        return identity == null ? connector : identity;
+    }
+
+    private static long refundUnused(long amount, Map<IEnergyProvider, Long> debits, Map<IEnergyProvider, Long> providers) {
+        long refunded = 0;
+        for (var debit : debits.entrySet()) {
+            if (refunded >= amount) break;
+            var provider = debit.getKey();
+            long before = provider.getEnergyStored();
+            long room = Math.max(0, provider.getMaxEnergyStored() - before);
+            long restore = Math.min(amount - refunded, Math.min(debit.getValue(), room));
+            if (restore <= 0) continue;
+            provider.setEnergyStored(before + restore);
+            long actual = Math.max(0, Math.min(restore, provider.getEnergyStored() - before));
+            refunded += actual;
+            providers.merge(provider, actual, Long::sum);
+        }
+        return refunded;
     }
 
     /**

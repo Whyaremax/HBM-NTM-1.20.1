@@ -63,6 +63,9 @@ public class ChunkRadiationManager {
 
         // 1. Старт тика сервера (updateSystem) — заменяет ServerTickEvent.Phase.START
         TickEvent.SERVER_PRE.register(server -> {
+            if (server.getTickCount() % 20 == 0) {
+                for (var level : server.getAllLevels()) LocalRadiation.prune(level);
+            }
             if (!ModClothConfig.get().enableRadiation || !ModClothConfig.get().enableChunkRads) return;
             tickCounter++;
             if (tickCounter >= 20) {
@@ -97,6 +100,7 @@ public class ChunkRadiationManager {
         });
 
         LifecycleEvent.SERVER_LEVEL_UNLOAD.register(level -> {
+            LocalRadiation.clear(level);
             if (ModClothConfig.get().enableChunkRads) {
                 if (ModClothConfig.get().enableDebugLogging) {
                     MainRegistry.LOGGER.debug("World unload event received for {}", level.dimension().location());

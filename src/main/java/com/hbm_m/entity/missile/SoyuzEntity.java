@@ -1,42 +1,57 @@
 package com.hbm_m.entity.missile;
 
 import java.util.List;
+import java.util.Comparator;
+import java.util.UUID;
 
 import com.hbm_m.damagesource.ModDamageSources;
 import com.hbm_m.entity.ModEntities;
 import com.hbm_m.item.ModItems;
 import com.hbm_m.particle.ModParticleTypes;
+import com.hbm_m.satellite.SatelliteManager;
+import com.hbm_m.main.MainRegistry;
+import com.hbm_m.server.soyuz.SoyuzFlightSavedData;
+import com.hbm_m.sound.ModSounds;
 
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Port of legacy {@code com.hbm.entity.missile.EntitySoyuz}: accelerates straight up,
- * damages/ignites anything caught underneath, and at altitude either "deploys" its
- * satellite payload (mode 0 - no orbital simulation exists in this port, see plan
- * notes on SoyuzLauncherBlockEntity) or spawns a {@link SoyuzCapsuleEntity} carrying
- * cargo down to the designated target (mode 1).
+ * damages/ignites anything caught underneath, and at altitude either deploys its
+ * satellite payload into the persistent orbital registry (mode 0) or spawns a
+ * {@link SoyuzCapsuleEntity} carrying cargo down to the designated target (mode 1).
  */
 public class SoyuzEntity extends Entity {
 
     private static final double DEPLOY_HEIGHT = 600.0D;
+    private static final int CHUNK_TICKET_RADIUS = 2;
+    private static final TicketType<UUID> CHUNK_TICKET = TicketType.create(
+            "hbm_m_soyuz", Comparator.comparing(UUID::toString));
 
     public int mode;
     public int targetX;
     public int targetZ;
+    private int originX;
+    private int originZ;
     private double acceleration = 0.0D;
-    private boolean firedOnce = false;
+    private boolean killAnthemPlayed = false;
 
     private final NonNullList<ItemStack> payload = NonNullList.withSize(18, ItemStack.EMPTY);
+    private ChunkPos loadedChunk;
 
     public SoyuzEntity(EntityType<? extends SoyuzEntity> type, Level level) {
         super(type, level);
@@ -46,6 +61,8 @@ public class SoyuzEntity extends Entity {
 
     public void initLaunch(double x, double y, double z, int mode) {
         this.setPos(x, y, z);
+        this.originX = (int) Math.floor(x);
+        this.originZ = (int) Math.floor(z);
         this.mode = mode;
         // Small instant kick so the rocket is visibly already moving the moment the
         // takeoff sound fires, instead of creeping up imperceptibly for the first
@@ -75,14 +92,29 @@ public class SoyuzEntity extends Entity {
         move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
 
         if (!level().isClientSide) {
+            ServerLevel server = (ServerLevel) level();
+            SoyuzFlightSavedData flights = SoyuzFlightSavedData.get(server.getServer());
+            flights.ensureAscent(server, this);
+            if (!flights.permits(getUUID(), getUUID(), SoyuzFlightSavedData.Phase.ASCENT)) {
+                releaseChunkTicket();
+                discard();
+                return;
+            }
+            updateChunkTicket();
             AABB exhaustZone = new AABB(getX() - 5, getY() - 15, getZ() - 5, getX() + 5, getY(), getZ() + 5);
             List<Entity> caught = level().getEntities(this, exhaustZone);
             for (Entity e : caught) {
                 e.setSecondsOnFire(15);
                 DamageSource exhaust = ModDamageSources.exhaust(level());
+                boolean wasAlive = e.isAlive();
                 e.hurt(exhaust, 100.0F);
-                firedOnce = true;
+                if (!killAnthemPlayed && e instanceof Player && wasAlive && !e.isAlive()) {
+                    killAnthemPlayed = true;
+                    level().playSound(null, blockPosition(), ModSounds.SOYUZ_ALARM.get(),
+                            SoundSource.RECORDS, 100.0F, 1.0F);
+                }
             }
+            if ((tickCount % 20) == 0) flights.snapshot(server, getUUID(), this);
         } else {
             spawnExhaust(getX(), getY(), getZ());
             spawnExhaust(getX() + 2.75, getY(), getZ());
@@ -119,36 +151,80 @@ public class SoyuzEntity extends Entity {
     }
 
     private void deployPayload() {
-        if (level().isClientSide) {
-            this.discard();
-            return;
-        }
+        if (level().isClientSide) return;
 
         if (mode == 0) {
-            // Satellite mode: consume whatever chip was placed in the satellite slot.
             ItemStack chip = payload.isEmpty() ? ItemStack.EMPTY : payload.get(0);
             if (!chip.isEmpty() && chip.is(ModItems.FLAME_PONY.get()) && level() instanceof ServerLevel server) {
                 for (var player : server.players()) {
                     server.sendParticles(net.minecraft.core.particles.ParticleTypes.FIREWORK,
                             getX(), getY(), getZ(), 40, 1.0, 1.0, 1.0, 0.1);
                 }
+                // This payload is retained only for compatibility with rockets
+                // already present in old modernized worlds. It still has to
+                // close the durable flight record before the entity disappears.
+                SoyuzFlightSavedData.get(server.getServer()).complete(server, getUUID());
             } else if (!chip.isEmpty() && chip.getItem() instanceof com.hbm_m.item.ISatChip
                     && level() instanceof ServerLevel server) {
-                com.hbm_m.satellite.SatelliteManager.get(server).orbit(
-                        server, com.hbm_m.item.ISatChip.getFreqS(chip), chip.getItem(), getX(), getY(), getZ());
+                SoyuzFlightSavedData flights = SoyuzFlightSavedData.get(server.getServer());
+                SatelliteManager.OrbitResult result = SatelliteManager.get(server).orbit(
+                        server, com.hbm_m.item.ISatChip.getFreqS(chip), chip.getItem(), getUUID(),
+                        getX(), getY(), getZ());
+                if (result == SatelliteManager.OrbitResult.FREQUENCY_OCCUPIED
+                        || result == SatelliteManager.OrbitResult.INVALID_FREQUENCY
+                        || result == SatelliteManager.OrbitResult.INVALID_PAYLOAD) {
+                    // A frequency can be claimed during the ascent. Return the
+                    // payload to the launch site in a normal cargo capsule.
+                    SoyuzCapsuleEntity capsule = spawnCapsule(
+                            server, originX, originZ, java.util.List.of(chip.copy()));
+                    if (capsule == null) return;
+                    flights.transitionToCapsule(server, getUUID(), capsule);
+                    MainRegistry.LOGGER.warn("Soyuz {} could not orbit payload: {}; returning it by capsule",
+                            getUUID(), result);
+                } else {
+                    if (!flights.claimDeployment(server, getUUID(), getUUID())) return;
+                    flights.complete(server, getUUID());
+                }
             }
         } else if (mode == 1 && level() instanceof ServerLevel server) {
-            SoyuzCapsuleEntity capsule = ModEntities.SOYUZ_CAPSULE.get().create(server);
-            if (capsule != null) {
-                capsule.setPayload(payload);
-                capsule.setPos(targetX + 0.5, DEPLOY_HEIGHT, targetZ + 0.5);
-                server.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.FORCED,
-                        new net.minecraft.world.level.ChunkPos(targetX >> 4, targetZ >> 4), 2, net.minecraft.world.level.ChunkPos.ZERO);
-                server.addFreshEntity(capsule);
-            }
+            SoyuzCapsuleEntity capsule = spawnCapsule(server, targetX, targetZ, payload);
+            if (capsule == null) return;
+            SoyuzFlightSavedData.get(server.getServer()).transitionToCapsule(server, getUUID(), capsule);
         }
 
+        releaseChunkTicket();
         this.discard();
+    }
+
+    private SoyuzCapsuleEntity spawnCapsule(ServerLevel server, int x, int z, List<ItemStack> items) {
+        SoyuzCapsuleEntity capsule = ModEntities.SOYUZ_CAPSULE.get().create(server);
+        if (capsule == null) return null;
+        capsule.setFlightId(getUUID());
+        capsule.setPayload(items);
+        capsule.setPos(x + 0.5, DEPLOY_HEIGHT, z + 0.5);
+        server.getChunk(x >> 4, z >> 4);
+        return server.addFreshEntity(capsule) ? capsule : null;
+    }
+
+    private void updateChunkTicket() {
+        if (!(level() instanceof ServerLevel server)) return;
+        ChunkPos current = chunkPosition();
+        if (current.equals(loadedChunk)) return;
+        if (loadedChunk != null) {
+            server.getChunkSource().removeRegionTicket(
+                    CHUNK_TICKET, loadedChunk, CHUNK_TICKET_RADIUS, getUUID());
+        }
+        loadedChunk = current;
+        server.getChunkSource().addRegionTicket(
+                CHUNK_TICKET, loadedChunk, CHUNK_TICKET_RADIUS, getUUID());
+    }
+
+    private void releaseChunkTicket() {
+        if (loadedChunk != null && level() instanceof ServerLevel server) {
+            server.getChunkSource().removeRegionTicket(
+                    CHUNK_TICKET, loadedChunk, CHUNK_TICKET_RADIUS, getUUID());
+            loadedChunk = null;
+        }
     }
 
     @Override
@@ -157,11 +233,31 @@ public class SoyuzEntity extends Entity {
     }
 
     @Override
+    public void onAddedToWorld() {
+        super.onAddedToWorld();
+        if (level() instanceof ServerLevel server) {
+            SoyuzFlightSavedData flights = SoyuzFlightSavedData.get(server.getServer());
+            flights.ensureAscent(server, this);
+            if (!flights.permits(getUUID(), getUUID(), SoyuzFlightSavedData.Phase.ASCENT)) {
+                discard();
+                return;
+            }
+            // A recovered rocket may be inserted into a temporarily loaded
+            // chunk that is not entity-ticking. Take ownership immediately;
+            // waiting for the first tick lets the chunk unload again.
+            updateChunkTicket();
+        }
+    }
+
+    @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         this.mode = tag.getInt("mode");
         this.targetX = tag.getInt("targetX");
         this.targetZ = tag.getInt("targetZ");
+        this.originX = tag.getInt("originX");
+        this.originZ = tag.getInt("originZ");
         this.acceleration = tag.getDouble("acceleration");
+        this.killAnthemPlayed = tag.getBoolean("killAnthemPlayed");
 
         ListTag list = tag.getList("payload", 10);
         for (int i = 0; i < list.size(); i++) {
@@ -178,7 +274,10 @@ public class SoyuzEntity extends Entity {
         tag.putInt("mode", mode);
         tag.putInt("targetX", targetX);
         tag.putInt("targetZ", targetZ);
+        tag.putInt("originX", originX);
+        tag.putInt("originZ", originZ);
         tag.putDouble("acceleration", acceleration);
+        tag.putBoolean("killAnthemPlayed", killAnthemPlayed);
 
         ListTag list = new ListTag();
         for (int i = 0; i < payload.size(); i++) {
@@ -198,6 +297,11 @@ public class SoyuzEntity extends Entity {
         return distance < 500_000.0D * 500_000.0D;
     }
 
+    /** Exposed for regression tests; the gag must fire at most once per Soyuz flight. */
+    public boolean hasPlayedKillAnthem() {
+        return killAnthemPlayed;
+    }
+
     @Override
     public boolean fireImmune() {
         return true;
@@ -211,5 +315,11 @@ public class SoyuzEntity extends Entity {
     @Override
     public boolean isPickable() {
         return false;
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        releaseChunkTicket();
+        super.remove(reason);
     }
 }

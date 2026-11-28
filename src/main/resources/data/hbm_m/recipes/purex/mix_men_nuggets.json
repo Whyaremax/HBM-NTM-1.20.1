@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "hbm_m:nuclear_fuel_mixing",
+  "ingredients": [
+    {
+      "tag": "forge:nuggets/neptunium"
+    },
+    {
+      "tag": "forge:nuggets/neptunium"
+    },
+    {
+      "tag": "forge:nuggets/u238"
+    },
+    {
+      "tag": "forge:nuggets/u238"
+    },
+    {
+      "tag": "forge:nuggets/u238"
+    },
+    {
+      "tag": "forge:nuggets/u238"
+    }
+  ],
+  "result": {
+    "item": "hbm_m:billet_neptunium_fuel",
+    "count": 1
+  }
+}
+

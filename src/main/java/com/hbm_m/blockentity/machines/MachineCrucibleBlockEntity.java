@@ -1,7 +1,10 @@
 package com.hbm_m.blockentity.machines;
 
+import com.hbm_m.blockentity.ExternalMachineBlockEntity;
+
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.capability.ModCapabilities;
+import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.interfaces.IEnergyProvider;
 import com.hbm_m.inventory.material.MaterialStack;
 import com.hbm_m.inventory.material.MaterialType;
@@ -22,13 +25,14 @@ import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class MachineCrucibleBlockEntity extends BlockEntity {
+public class MachineCrucibleBlockEntity extends ExternalMachineBlockEntity {
 
     public static final int INPUT_SLOTS    = 9;
     public static final int LIQUID_CAPACITY = 18_000;
@@ -39,12 +43,50 @@ public class MachineCrucibleBlockEntity extends BlockEntity {
     private final ModItemStackHandler itemHandler = new ModItemStackHandler(INPUT_SLOTS) {
         @Override protected void onContentsChanged(int slot) { setChanged(); }
     };
-    private final LazyOptional<IItemHandler> itemHandlerOpt = LazyOptional.of(() -> itemHandler);
+    private LazyOptional<IItemHandler> itemHandlerOpt = LazyOptional.of(() -> itemHandler);
+    // One FE becomes one unit of the existing heat buffer, as with HBM heaters.
+    // No extraction: this is a heater, not a generator or a battery.
+    private boolean heaterCapsLive = true;
+    private int heaterGeneration;
+    private IEnergyStorage forgeHeater = createForgeHeater();
+    private IEnergyStorage createForgeHeater() { return new IEnergyStorage() {
+        private final int born = heaterGeneration;
+        private boolean live() {
+            return heaterCapsLive && born == heaterGeneration && !isRemoved()
+                    && level != null && level.hasChunkAt(worldPosition) && level.getBlockEntity(worldPosition) == MachineCrucibleBlockEntity.this;
+        }
+        @Override public int receiveEnergy(int amount, boolean simulate) {
+            if (!canReceive() || amount <= 0) return 0;
+            int accepted = (int) Math.min(Math.min(amount, Math.max(0, maxHeat - heat)),
+                    Math.min(TU_PER_TICK, Math.max(1L, ModClothConfig.get().externalEnergyTransferLimit)));
+            if (!simulate && accepted > 0) { heat += accepted; setChanged(); }
+            return accepted;
+        }
+        @Override public int extractEnergy(int amount, boolean simulate) { return 0; }
+        @Override public int getEnergyStored() { return live() ? heat : 0; }
+        @Override public int getMaxEnergyStored() { return live() ? maxHeat : 0; }
+        @Override public boolean canExtract() { return false; }
+        @Override public boolean canReceive() { return live() && ModClothConfig.get().enableExternalEnergy; }
+    }; }
+    private LazyOptional<IEnergyStorage> forgeHeaterOpt = LazyOptional.of(() -> forgeHeater);
 
     public  int   heat        = 0;
     private int   maxHeat     = MAX_HEAT;
     private int   progress    = 0;
     private int   processTime = PROCESS_TIME;
+    /** Less than one mB per material, never pooled into a different element. */
+    private final java.util.EnumMap<MaterialType, Integer> meltNinths = new java.util.EnumMap<>(MaterialType.class);
+    public int getFractionalMeltNinths(MaterialType type) { return meltNinths.getOrDefault(type, 0); }
+    private int fractionalTotal() { int total = 0; for (int value : meltNinths.values()) total += value; return total; }
+    private boolean canMelt(CrucibleSmeltingRecipes.SmeltingEntry entry) {
+        return (long) totalMoltenAmount() * 9 + fractionalTotal() + entry.amountNinths() <= (long) LIQUID_CAPACITY * 9;
+    }
+    private void meltOne(CrucibleSmeltingRecipes.SmeltingEntry entry) {
+        long total = entry.amountNinths() + getFractionalMeltNinths(entry.output());
+        int whole = (int) (total / 9), remainder = (int) (total % 9);
+        if (whole > 0) addMaterial(new MaterialStack(entry.output(), whole));
+        if (remainder == 0) meltNinths.remove(entry.output()); else meltNinths.put(entry.output(), remainder);
+    }
 
     /**
      * Molten material pool. Unlike a single-material tank, the crucible can hold
@@ -92,9 +134,9 @@ public class MachineCrucibleBlockEntity extends BlockEntity {
     public List<MaterialStack> getMoltenPool() { return molten; }
 
     private int totalMoltenAmount() {
-        int total = 0;
-        for (MaterialStack ms : molten) total += ms.amount;
-        return total;
+        long total = 0;
+        for (MaterialStack ms : molten) total += Math.max(0, ms.amount);
+        return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, MachineCrucibleBlockEntity be) {
@@ -113,14 +155,13 @@ public class MachineCrucibleBlockEntity extends BlockEntity {
         boolean canSmelt = slot >= 0 && be.heat > 0;
         if (canSmelt) {
             ItemStack in = be.itemHandler.getStackInSlot(slot);
-            // smelt() scales with stack size, but only ONE item is consumed per cycle
-            MaterialStack ms = CrucibleSmeltingRecipes.smelt(in.copyWithCount(1));
-            if (ms != null && be.canAccept(ms)) {
+            var entry = CrucibleSmeltingRecipes.resolve(in);
+            if (entry != null && be.canMelt(entry)) {
                 be.progress++;
                 be.heat = Math.max(0, be.heat - 1);
                 if (be.progress >= be.processTime) {
                     in.shrink(1);
-                    be.addMaterial(ms);
+                    be.meltOne(entry);
                     be.progress = 0;
                 }
             } else {
@@ -146,7 +187,7 @@ public class MachineCrucibleBlockEntity extends BlockEntity {
 
     private boolean canAccept(@Nullable MaterialStack ms) {
         if (ms == null) return false;
-        return totalMoltenAmount() + ms.amount <= LIQUID_CAPACITY;
+        return ms.amount >= 0 && (long) totalMoltenAmount() * 9 + fractionalTotal() + (long) ms.amount * 9 <= (long) LIQUID_CAPACITY * 9;
     }
 
     private void addMaterial(MaterialStack ms) {
@@ -160,8 +201,16 @@ public class MachineCrucibleBlockEntity extends BlockEntity {
     }
 
     private int poolAmount(MaterialType type) {
-        for (MaterialStack ms : molten) if (ms.type == type) return ms.amount;
-        return 0;
+        long total=0;for(MaterialStack ms:molten)if(ms.type==type)total+=Math.max(0,ms.amount);return (int)Math.min(Integer.MAX_VALUE,total);
+    }
+
+    public long getMaterialNinths(MaterialType type){return (long)poolAmount(type)*9+getFractionalMeltNinths(type);}
+    private void setMaterialNinths(MaterialType type,long amount){
+        if(amount<0||amount>(long)LIQUID_CAPACITY*9)throw new IllegalArgumentException("Invalid molten pool amount");
+        molten.removeIf(stack->stack.type==type);
+        int whole=(int)(amount/9),fraction=(int)(amount%9);
+        if(whole>0)molten.add(new MaterialStack(type,whole));
+        if(fraction>0)meltNinths.put(type,fraction);else meltNinths.remove(type);
     }
 
     private boolean poolHasAll(MaterialStack[] required) {
@@ -190,17 +239,13 @@ public class MachineCrucibleBlockEntity extends BlockEntity {
         long time = level.getGameTime();
         for (MoltenAlloyRecipe recipe : MoltenAlloyRecipes.getRecipes()) {
             if (recipe.frequency > 0 && time % recipe.frequency != 0) continue;
-            if (!poolHasAll(recipe.inputs)) continue;
-
-            int outputTotal = 0;
-            for (MaterialStack out : recipe.outputs) outputTotal += out.amount;
-            int inputTotal = 0;
-            for (MaterialStack in : recipe.inputs) inputTotal += in.amount;
+            if(recipe.inputNinths().entrySet().stream().anyMatch(entry->getMaterialNinths(entry.getKey())<entry.getValue()))continue;
+            long outputTotal=recipe.outputNinths().values().stream().mapToLong(Long::longValue).sum();
+            long inputTotal=recipe.inputNinths().values().stream().mapToLong(Long::longValue).sum();
             // don't let the reaction overflow the tank
-            if (totalMoltenAmount() - inputTotal + outputTotal > LIQUID_CAPACITY) continue;
-
-            for (MaterialStack in : recipe.inputs) poolConsume(in);
-            for (MaterialStack out : recipe.outputs) addMaterial(out.copy());
+            if ((long) totalMoltenAmount()*9+fractionalTotal()-inputTotal+outputTotal > (long) LIQUID_CAPACITY*9) continue;
+            recipe.inputNinths().forEach((material,amount)->setMaterialNinths(material,getMaterialNinths(material)-amount));
+            recipe.outputNinths().forEach((material,amount)->setMaterialNinths(material,getMaterialNinths(material)+amount));
         }
     }
 
@@ -208,9 +253,8 @@ public class MachineCrucibleBlockEntity extends BlockEntity {
         for (int i = 0; i < INPUT_SLOTS; i++) {
             ItemStack s = itemHandler.getStackInSlot(i);
             if (s.isEmpty()) continue;
-            // only one item is smelted per cycle, so check a single-item copy
-            MaterialStack ms = CrucibleSmeltingRecipes.smelt(s.copyWithCount(1));
-            if (ms != null && canAccept(ms)) return i;
+            var entry = CrucibleSmeltingRecipes.resolve(s);
+            if (entry != null && canMelt(entry)) return i;
         }
         return -1;
     }
@@ -271,21 +315,42 @@ public class MachineCrucibleBlockEntity extends BlockEntity {
     }
 
     private static long tryPull(Level level, BlockPos src, MachineCrucibleBlockEntity be) {
+        if (level.isOutsideBuildHeight(src) || !level.hasChunkAt(src)) return 0L;
         BlockEntity te = level.getBlockEntity(src);
         if (te == null) return 0L;
-        return te.getCapability(ModCapabilities.HBM_ENERGY_PROVIDER, Direction.UP)
+        long pulled = te.getCapability(ModCapabilities.HBM_ENERGY_PROVIDER, Direction.UP)
                 .map(p -> pullEnergy(p, be))
                 .orElseGet(() -> te.getCapability(ModCapabilities.HBM_ENERGY_PROVIDER)
                         .map(p -> pullEnergy(p, be)).orElse(0L));
+        if (pulled > 0 || !be.forgeHeater.canReceive()) return pulled;
+        // FE-only blocks below the crucible may supply heat too. Never debit both
+        // capabilities of a dual HBM/FE source for the same transfer.
+        return te.getCapability(ForgeCapabilities.ENERGY, Direction.UP).map(source -> {
+            int request = be.forgeHeater.receiveEnergy(TU_PER_TICK, true);
+            if (!source.canExtract() || request <= 0) return 0L;
+            int received = source.extractEnergy(request, false);
+            return (long) be.forgeHeater.receiveEnergy(received, false);
+        }).orElse(0L);
     }
 
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+    public @NotNull <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.ITEM_HANDLER) return itemHandlerOpt.cast();
-        return super.getCapability(cap, side);
+        if (cap == ForgeCapabilities.ENERGY) return forgeHeaterOpt.cast();
+        return super.getMachineCapability(cap, side);
     }
 
-    @Override public void invalidateCaps() { super.invalidateCaps(); itemHandlerOpt.invalidate(); }
+    @Override public void invalidateCaps() {
+        heaterCapsLive = false; heaterGeneration++;
+        super.invalidateCaps(); itemHandlerOpt.invalidate(); forgeHeaterOpt.invalidate();
+    }
+
+    @Override public void reviveCaps() {
+        super.reviveCaps();
+        itemHandlerOpt = LazyOptional.of(() -> itemHandler);
+        heaterCapsLive = true; heaterGeneration++; forgeHeater = createForgeHeater();
+        forgeHeaterOpt = LazyOptional.of(() -> forgeHeater);
+    }
 
     @Override
     protected void saveAdditional(CompoundTag tag) {
@@ -301,16 +366,30 @@ public class MachineCrucibleBlockEntity extends BlockEntity {
             list.add(entry);
         }
         tag.put("molten", list);
+        var fractions = new ListTag();
+        meltNinths.forEach((material, ninths) -> {
+            var entry = new CompoundTag(); entry.putInt("material", material.id); entry.putInt("ninths", ninths); fractions.add(entry);
+        });
+        tag.put("melt_ninths", fractions);
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
         if (tag.contains("inventory")) itemHandler.deserializeNBT(tag.getCompound("inventory"));
-        heat = tag.getInt("heat"); progress = tag.getInt("progress");
+        heat = Math.max(0, Math.min(maxHeat, tag.getInt("heat"))); progress = Math.max(0, Math.min(PROCESS_TIME - 1, tag.getInt("progress")));
         fillLevel = tag.getFloat("fillLevel"); fillColor = tag.getInt("fillColor");
 
         molten.clear();
+        meltNinths.clear();
+        // Old saves have no carry. Invalid/duplicate entries never print mass.
+        var fractional = tag.getList("melt_ninths", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        var seenMaterials = java.util.EnumSet.noneOf(MaterialType.class);
+        for (int index = 0; index < fractional.size(); index++) {
+            var entry = fractional.getCompound(index); var material = MaterialType.byId(entry.getInt("material")); int ninths = entry.getInt("ninths");
+            if (material != null && seenMaterials.add(material) && entry.contains("ninths", net.minecraft.nbt.Tag.TAG_INT) && ninths > 0 && ninths < 9)
+                meltNinths.put(material, ninths);
+        }
         if (tag.contains("molten")) {
             ListTag list = tag.getList("molten", net.minecraft.nbt.Tag.TAG_COMPOUND);
             for (int i = 0; i < list.size(); i++) {

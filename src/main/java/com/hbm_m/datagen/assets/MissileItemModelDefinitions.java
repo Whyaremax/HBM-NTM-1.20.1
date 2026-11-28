@@ -34,6 +34,7 @@ public final class MissileItemModelDefinitions {
         return List.of(
                 def(ModItems.MISSILE_TEST, MissileFormFactorModels.MICRO, MissileTextures.MISSILE_MICRO),
                 def(ModItems.MISSILE_ABM, MissileFormFactorModels.ABM, MissileTextures.MISSILE_ABM),
+                def(ModItems.MISSILE_ANTI_BALLISTIC, MissileFormFactorModels.ABM, MissileTextures.MISSILE_ABM),
                 def(ModItems.MISSILE_MICRO, MissileFormFactorModels.MICRO, MissileTextures.MISSILE_MICRO),
                 def(ModItems.MISSILE_SCHRABIDIUM, MissileFormFactorModels.MICRO, MissileTextures.MISSILE_MICRO_SCHRAB),
                 def(ModItems.MISSILE_BHOLE, MissileFormFactorModels.MICRO, MissileTextures.MISSILE_MICRO_BHOLE),
@@ -41,6 +42,7 @@ public final class MissileItemModelDefinitions {
                 def(ModItems.MISSILE_EMP, MissileFormFactorModels.MICRO, MissileTextures.MISSILE_MICRO_EMP),
 
                 def(ModItems.MISSILE_GENERIC, MissileFormFactorModels.V2, MissileTextures.MISSILE_V2),
+                def(ModItems.MISSILE_CUSTOM, MissileFormFactorModels.V2, MissileTextures.MISSILE_V2),
                 def(ModItems.MISSILE_INCENDIARY, MissileFormFactorModels.V2, MissileTextures.MISSILE_V2_INC),
                 def(ModItems.MISSILE_CLUSTER, MissileFormFactorModels.V2, MissileTextures.MISSILE_V2_CL),
                 def(ModItems.MISSILE_BUSTER, MissileFormFactorModels.V2, MissileTextures.MISSILE_V2_BU),

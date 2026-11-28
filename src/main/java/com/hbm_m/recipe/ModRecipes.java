@@ -4,6 +4,7 @@ import com.hbm_m.lib.RefStrings;
 
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import dev.architectury.registry.registries.DeferredRegister;
 import net.minecraft.core.registries.Registries;
 import dev.architectury.registry.registries.RegistrySupplier;
@@ -17,11 +18,36 @@ public class ModRecipes {
     public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES =
             DeferredRegister.create(RefStrings.MODID, Registries.RECIPE_TYPE);
 
+    public static final RegistrySupplier<RecipeSerializer<ShapelessRecipe>> AJRO_RECOLOR_SERIALIZER =
+            SERIALIZERS.register("ajro_recolor", AjroRecolorRecipe.Serializer::new);
+
+    public static final RegistrySupplier<RecipeType<BoxcarsRecipe>> BOXCARS_TYPE =
+            RECIPE_TYPES.register("boxcars", () -> new RecipeType<>() {});
+    public static final RegistrySupplier<RecipeSerializer<BoxcarsRecipe>> BOXCARS_SERIALIZER =
+            SERIALIZERS.register("boxcars", BoxcarsRecipe.Serializer::new);
+
+    public static final RegistrySupplier<RecipeSerializer<RBMKIrradiationRecipe>> RBMK_IRRADIATION_SERIALIZER =
+            SERIALIZERS.register("rbmk_irradiation", () -> RBMKIrradiationRecipe.Serializer.INSTANCE);
+    public static final RegistrySupplier<RecipeSerializer<RBMKFuelCycleRecipe>> RBMK_FUEL_CYCLE_SERIALIZER =
+            SERIALIZERS.register("rbmk_fuel_cycle", () -> RBMKFuelCycleRecipe.Serializer.INSTANCE);
+    public static final RegistrySupplier<RecipeType<RBMKIrradiationRecipe>> RBMK_IRRADIATION_TYPE =
+            RECIPE_TYPES.register("rbmk_irradiation", () -> RBMKIrradiationRecipe.Type.INSTANCE);
+
 
 
 
     public static final RegistrySupplier<RecipeSerializer<AssemblerRecipe>> ASSEMBLER_SERIALIZER =
             SERIALIZERS.register("assembler", () -> AssemblerRecipe.Serializer.INSTANCE);
+
+    public static final RegistrySupplier<RecipeSerializer<PurexRecipe>> PUREX_SERIALIZER =
+            SERIALIZERS.register("purex", () -> PurexRecipe.Serializer.INSTANCE);
+    public static final RegistrySupplier<RecipeType<PurexRecipe>> PUREX_TYPE =
+            RECIPE_TYPES.register("purex", () -> PurexRecipe.Type.INSTANCE);
+
+    public static final RegistrySupplier<RecipeSerializer<SilexRecipe>> SILEX_SERIALIZER =
+            SERIALIZERS.register("silex", () -> SilexRecipe.Serializer.INSTANCE);
+    public static final RegistrySupplier<RecipeType<SilexRecipe>> SILEX_TYPE =
+            RECIPE_TYPES.register("silex", () -> SilexRecipe.Type.INSTANCE);
 
     public static final RegistrySupplier<RecipeType<AssemblerRecipe>> ASSEMBLER_TYPE =
             RECIPE_TYPES.register("assembler", () -> AssemblerRecipe.Type.INSTANCE);

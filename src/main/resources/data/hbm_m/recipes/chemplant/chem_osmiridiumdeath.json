@@ -1,0 +1,7 @@
+{
+  "type":"hbm_m:chemical_plant", "duration":240, "power":1000,
+  "icon_fluid":"hbm_m:death",
+  "item_inputs":[{"item":"hbm_m:paleogenite_powder","count":1},{"item":"hbm_m:fluorite","count":8},{"tag":"forge:nuggets/bismuth","count":4}],
+  "fluid_inputs":[{"fluid":"hbm_m:peroxide","amount":1000,"pressure":5}],
+  "fluid_outputs":[{"fluid":"hbm_m:death","amount":1000}]
+}

@@ -45,8 +45,6 @@ import com.hbm_m.client.loader.MachineFluidTankModelLoader;
 import com.hbm_m.client.loader.MachineHydraulicFrackiningTowerModelLoader;
 import com.hbm_m.client.loader.MachineRadarModelLoader;
 import com.hbm_m.client.loader.MissileModelLoader;
-import com.hbm_m.client.render.missile.MissileRenderHelper;
-import com.hbm_m.datagen.assets.MissileItemModelDefinitions;
 import com.hbm_m.client.loader.PressModelLoader;
 import com.hbm_m.client.loader.TemplateModelLoader;
 import com.hbm_m.client.model.ConnectedDecoBlockBakedModel;
@@ -131,6 +129,8 @@ import com.hbm_m.inventory.gui.GUIMachineRbmkConsole;
 import com.hbm_m.inventory.gui.GUIRBMKRod;
 import com.hbm_m.inventory.gui.GUIRBMKControl;
 import com.hbm_m.inventory.gui.GUIRBMKBoiler;
+import com.hbm_m.inventory.gui.GUIRBMKCooler;
+import com.hbm_m.inventory.gui.GUIRBMKHeater;
 import com.hbm_m.inventory.gui.GUIRBMKStorage;
 import com.hbm_m.inventory.gui.GUIRBMKOutgasser;
 import com.hbm_m.inventory.gui.GUIMachineSilex;
@@ -208,6 +208,7 @@ import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
@@ -245,6 +246,7 @@ public class ClientSetup {
         // но на некоторых таргетах удобно иметь fallback в одном месте.
         ModConfigKeybindHandler.init();
         ClientModEvents.init();
+        com.hbm_m.gametest.ClientSmokeTest.init();
         com.hbm_m.client.missile.track.MissileTrackClientEvents.register();
         CameraShakeHandler.initClient();
         PowerArmorHardLandingCameraShakeClient.initClient();
@@ -446,6 +448,19 @@ public class ClientSetup {
 
     //? if forge {
     @SubscribeEvent
+    public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
+        event.register(ModConfigKeybindHandler.OPEN_CONFIG);
+        event.register(ModConfigKeybindHandler.POWER_ARMOR_DASH);
+        event.register(ModConfigKeybindHandler.POWER_ARMOR_VATS);
+        event.register(ModConfigKeybindHandler.POWER_ARMOR_THERMAL);
+        event.register(ModConfigKeybindHandler.TOGGLE_LUNAR_JETPACK);
+        event.register(ModConfigKeybindHandler.TOGGLE_MINING_LAMP);
+        event.register(ModConfigKeybindHandler.TOGGLE_HELMET_OPTICS);
+        event.register(ModConfigKeybindHandler.TOGGLE_ARMOR_MAGNET);
+        event.register(ModConfigKeybindHandler.OPEN_MULTI_DETONATOR);
+    }
+
+    @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         MainRegistry.LOGGER.info("FMLClientSetupEvent fired. Initializing client.");
         initClient();
@@ -460,6 +475,7 @@ public class ClientSetup {
 
         event.enqueueWork(ClientSetup::registerRadAbsorberItemProperties);
         event.enqueueWork(ClientSetup::registerRenderLayers);
+        event.enqueueWork(com.hbm_m.client.compat.EmbeddiumCompatBootstrap::init);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::registerDebugClientCommands);
     }
 
@@ -480,6 +496,10 @@ public class ClientSetup {
     private static void registerRenderLayers() {
         net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
                 ModBlocks.TRANSITION_SEAL.get(), RenderType.cutout());
+        net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
+                ModBlocks.GAS_ASBESTOS.get(), RenderType.cutout());
+        net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(com.hbm_m.inventory.fluid.ModFluids.WATZ.getSource(),RenderType.translucent());
+        net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(com.hbm_m.inventory.fluid.ModFluids.WATZ.getFlowing(),RenderType.translucent());
     }
 
     private static void registerRadAbsorberItemProperties() {
@@ -492,8 +512,16 @@ public class ClientSetup {
     //?}
 
     private static void registerScreens() {
+        MenuScreens.register(ModMenuTypes.RESEARCH_REACTOR_MENU.get(), com.hbm_m.inventory.gui.GUIResearchReactor::new);
+        MenuScreens.register(ModMenuTypes.PWR_MENU.get(), com.hbm_m.inventory.gui.GUIPWR::new);
+        MenuScreens.register(ModMenuTypes.HEATEX_MENU.get(), com.hbm_m.inventory.gui.GUIHeatEx::new);
+        MenuScreens.register(ModMenuTypes.PUREX_MENU.get(), com.hbm_m.inventory.gui.GUIMachinePurex::new);
+        MenuScreens.register(ModMenuTypes.STORAGE_DRUM_MENU.get(), com.hbm_m.inventory.gui.GUIStorageDrum::new);
+        MenuScreens.register(ModMenuTypes.SPENT_FUEL_POOL.get(), com.hbm_m.inventory.gui.GUISpentFuelPool::new);
+        MenuScreens.register(ModMenuTypes.INDUSTRIAL_BOILER_MENU.get(), com.hbm_m.inventory.gui.GUIIndustrialBoiler::new);
         MenuScreens.register(ModMenuTypes.CRYSTALLIZER_MENU.get(), com.hbm_m.inventory.gui.GUIMachineCrystallizer::new);
         MenuScreens.register(ModMenuTypes.BREEDER_MENU.get(), GUIMachineBreeder::new);
+        MenuScreens.register(ModMenuTypes.BOXCARS_MENU.get(), com.hbm_m.inventory.gui.GUIBoxcars::new);
         MenuScreens.register(ModMenuTypes.LARGE_PYLON_MENU.get(), GUIMachineLargePylon::new);
         MenuScreens.register(ModMenuTypes.CYCLOTRON_MENU.get(), GUIMachineCyclotron::new);
         MenuScreens.register(ModMenuTypes.ZIRNOX_MENU.get(), GUIMachineZirnox::new);
@@ -504,20 +532,31 @@ public class ClientSetup {
         MenuScreens.register(ModMenuTypes.RBMK_CONSOLE_MENU.get(), GUIMachineRbmkConsole::new);
         MenuScreens.register(ModMenuTypes.RBMK_ROD_MENU.get(), GUIRBMKRod::new);
         MenuScreens.register(ModMenuTypes.RBMK_CONTROL_MENU.get(), GUIRBMKControl::new);
+        MenuScreens.register(ModMenuTypes.RADIO_INSTRUMENT_MENU.get(), com.hbm_m.inventory.gui.GUIRadioInstrument::new);
         MenuScreens.register(ModMenuTypes.RBMK_BOILER_MENU.get(), GUIRBMKBoiler::new);
+        MenuScreens.register(ModMenuTypes.RBMK_COOLER_MENU.get(), GUIRBMKCooler::new);
+        MenuScreens.register(ModMenuTypes.RBMK_HEATER_MENU.get(), GUIRBMKHeater::new);
         MenuScreens.register(ModMenuTypes.RBMK_STORAGE_MENU.get(), GUIRBMKStorage::new);
+        MenuScreens.register(ModMenuTypes.RBMK_CRANE_MENU.get(), com.hbm_m.inventory.gui.GUIRBMKCrane::new);
         MenuScreens.register(ModMenuTypes.RBMK_OUTGASSER_MENU.get(), GUIRBMKOutgasser::new);
         MenuScreens.register(ModMenuTypes.FLARE_STACK_MENU.get(), GUIMachineFlareStack::new);
         MenuScreens.register(ModMenuTypes.PUMPJACK_MENU.get(), GUIMachinePumpjack::new);
         MenuScreens.register(ModMenuTypes.RADAR_MENU.get(), GUIMachineRadarNT::new);
         MenuScreens.register(ModMenuTypes.RADAR_SLOTS_MENU.get(), GUIMachineRadarNTSlots::new);
         MenuScreens.register(ModMenuTypes.CRACKING_TOWER_MENU.get(), GUIMachineCrackingTower::new);
+        MenuScreens.register(ModMenuTypes.CATALYTIC_REFORMER_MENU.get(),com.hbm_m.inventory.gui.GUIMachineCatalyticReformer::new);
+        MenuScreens.register(ModMenuTypes.COKER_MENU.get(),com.hbm_m.inventory.gui.GUIMachineCoker::new);
+        MenuScreens.register(ModMenuTypes.VACUUM_DISTILL_MENU.get(),com.hbm_m.inventory.gui.GUIMachineVacuumDistill::new);
+        MenuScreens.register(ModMenuTypes.HYDROTREATER_MENU.get(),com.hbm_m.inventory.gui.GUIMachineHydrotreater::new);
         MenuScreens.register(ModMenuTypes.FRACTION_TOWER_MENU.get(), GUIMachineFractionTower::new);
         MenuScreens.register(ModMenuTypes.MINING_DRILL_MENU.get(), GUIMachineMiningDrill::new);
         MenuScreens.register(ModMenuTypes.FEL_MENU.get(), GUIMachineFel::new);
         MenuScreens.register(ModMenuTypes.SILEX_MENU.get(), GUIMachineSilex::new);
         MenuScreens.register(ModMenuTypes.GAS_CENTRIFUGE_MENU.get(), GUIMachineGasCentrifuge::new);
         MenuScreens.register(ModMenuTypes.TURBINE_MENU.get(), GUIMachineTurbine::new);
+        MenuScreens.register(ModMenuTypes.LARGE_TURBINE_MENU.get(), com.hbm_m.inventory.gui.GUIMachineLargeTurbine::new);
+        MenuScreens.register(ModMenuTypes.WATZ_MENU.get(), com.hbm_m.inventory.gui.GUIWatz::new);
+        MenuScreens.register(ModMenuTypes.ROTARY_FURNACE_MENU.get(), com.hbm_m.inventory.gui.GUIMachineRotaryFurnace::new);
         MenuScreens.register(ModMenuTypes.STEAM_TURBINE_MENU.get(), GUIMachineSteamTurbine::new);
         MenuScreens.register(ModMenuTypes.SUBSTATION_MENU.get(), GUIMachineSubstation::new);
         MenuScreens.register(ModMenuTypes.CRUCIBLE_MENU.get(), GUIMachineCrucible::new);
@@ -531,6 +570,19 @@ public class ClientSetup {
         MenuScreens.register(ModMenuTypes.PRESS_MENU.get(), GUIMachinePress::new);
         MenuScreens.register(ModMenuTypes.SHREDDER_MENU.get(), GUIMachineShredder::new);
         MenuScreens.register(ModMenuTypes.ORE_SLOPPER_MENU.get(), GUIMachineOreSlopper::new);
+        MenuScreens.register(ModMenuTypes.COMPRESSOR_MENU.get(), com.hbm_m.inventory.gui.GUIMachineCompressor::new);
+        MenuScreens.register(ModMenuTypes.FUSION_TORUS_MENU.get(), com.hbm_m.inventory.gui.GUIFusionTorus::new);
+        MenuScreens.register(ModMenuTypes.FUSION_KLYSTRON_MENU.get(), com.hbm_m.inventory.gui.GUIFusionKlystron::new);
+        MenuScreens.register(ModMenuTypes.FUSION_BREEDER_MENU.get(), com.hbm_m.inventory.gui.GUIFusionBreeder::new);
+        MenuScreens.register(ModMenuTypes.FUSION_PLASMA_FORGE_MENU.get(), com.hbm_m.inventory.gui.GUIFusionPlasmaForge::new);
+        MenuScreens.register(ModMenuTypes.DARK_FUSION_MENU.get(), com.hbm_m.inventory.gui.GUIDarkFusion::new);
+        MenuScreens.register(ModMenuTypes.ICF_MENU.get(), com.hbm_m.inventory.gui.GUIIcf::new);
+        MenuScreens.register(ModMenuTypes.ASHPIT_MENU.get(),com.hbm_m.inventory.gui.GUIAshpit::new);
+        MenuScreens.register(ModMenuTypes.SOLIDIFIER_MENU.get(),com.hbm_m.inventory.gui.GUISolidifier::new);
+        MenuScreens.register(ModMenuTypes.PARTICLE_ACCELERATOR_MENU.get(), com.hbm_m.inventory.gui.ParticleAcceleratorScreen::new);
+        MenuScreens.register(ModMenuTypes.EXPOSURE_CHAMBER_MENU.get(), com.hbm_m.inventory.gui.ExposureChamberScreen::new);
+        MenuScreens.register(ModMenuTypes.ICF_PRESS_MENU.get(), com.hbm_m.inventory.gui.GUIIcfPress::new);
+        MenuScreens.register(ModMenuTypes.PYROOVEN_MENU.get(), com.hbm_m.inventory.gui.GUIMachinePyroOven::new);
         MenuScreens.register(ModMenuTypes.COMBINATION_OVEN_MENU.get(), GUIMachineCombinationOven::new);
         MenuScreens.register(ModMenuTypes.ARC_FURNACE_MENU.get(), GUIMachineArcFurnace::new);
         MenuScreens.register(ModMenuTypes.WOOD_BURNER_MENU.get(), GUIMachineWoodBurner::new);
@@ -548,14 +600,18 @@ public class ClientSetup {
         MenuScreens.register(ModMenuTypes.BARREL_IRON_MENU.get(), com.hbm_m.inventory.gui.GUIBarrelIron::new);
         MenuScreens.register(ModMenuTypes.BARREL_STEEL_MENU.get(), com.hbm_m.inventory.gui.GUIBarrelSteel::new);
         MenuScreens.register(ModMenuTypes.CHEMICAL_PLANT_MENU.get(), GUIMachineChemicalPlant::new);
+        MenuScreens.register(ModMenuTypes.CHEMICAL_FACTORY_MENU.get(), com.hbm_m.inventory.gui.GUIMachineChemicalFactory::new);
         MenuScreens.register(ModMenuTypes.SOYUZ_LAUNCHER_MENU.get(), com.hbm_m.inventory.gui.GUISoyuzLauncher::new);
         MenuScreens.register(ModMenuTypes.MACHINE_SATLINKER_MENU.get(), com.hbm_m.inventory.gui.GUIMachineSatLinker::new);
+        MenuScreens.register(ModMenuTypes.SAT_DOCK_MENU.get(), com.hbm_m.inventory.gui.GUISatDock::new);
+        MenuScreens.register(ModMenuTypes.SOYUZ_CAPSULE_MENU.get(), com.hbm_m.inventory.gui.GUISoyuzCapsule::new);
         MenuScreens.register(ModMenuTypes.FRACTURING_TOWER_MENU.get(), GUIMachineFrackingTower::new);
         MenuScreens.register(ModMenuTypes.REFINERY_MENU.get(), GUIMachineRefinery::new);
         MenuScreens.register(ModMenuTypes.LAUNCH_PAD_LARGE_MENU.get(), GUILaunchPadLarge::new);
         MenuScreens.register(ModMenuTypes.LAUNCH_PAD_RUSTED_MENU.get(), GUILaunchPadRusted::new);
         MenuScreens.register(ModMenuTypes.NUKE_FAT_MAN_MENU.get(), com.hbm_m.inventory.gui.GUINukeFatMan::new);
         MenuScreens.register(ModMenuTypes.NUKE_PROTOTYPE_MENU.get(), com.hbm_m.inventory.gui.GUINukePrototype::new);
+        MenuScreens.register(ModMenuTypes.DATA_DRIVEN_BOMB_MENU.get(), com.hbm_m.inventory.gui.GUIDataDrivenBomb::new);
     }
 
     private static void registerRenderersCommon() {
@@ -577,6 +633,7 @@ public class ClientSetup {
         ModEntities.GRENADE_IF_PROJECTILE.ifPresent(entityType -> EntityRenderers.register(entityType, ThrownItemRenderer::new));
         ModEntities.MISSILE_TEST.ifPresent(entityType -> EntityRenderers.register(entityType, MissileEntityRenderer::new));
         ModEntities.MISSILE_ABM.ifPresent(entityType -> EntityRenderers.register(entityType, MissileEntityRenderer::new));
+        ModEntities.MISSILE_CUSTOM.ifPresent(entityType -> EntityRenderers.register(entityType, MissileEntityRenderer::new));
         ModEntities.MISSILE_MICRO.ifPresent(entityType -> EntityRenderers.register(entityType, MissileEntityRenderer::new));
         ModEntities.MISSILE_SCHRABIDIUM.ifPresent(entityType -> EntityRenderers.register(entityType, MissileEntityRenderer::new));
         ModEntities.MISSILE_BHOLE.ifPresent(entityType -> EntityRenderers.register(entityType, MissileEntityRenderer::new));
@@ -617,13 +674,40 @@ public class ClientSetup {
         BlockEntityRenderers.register(ModBlockEntities.DOOR_ENTITY.get(), DoorRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.TRANSITION_SEAL_BE.get(), TransitionSealRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.PRESS_BE.get(), MachinePressRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.PEDESTAL.get(), com.hbm_m.client.render.implementations.PedestalRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.CHEMICAL_PLANT_BE.get(), MachineChemicalPlantRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.EXPOSURE_CHAMBER.get(), com.hbm_m.client.render.implementations.ExposureChamberRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.CHEMICAL_FACTORY_BE.get(), com.hbm_m.client.render.implementations.MachineChemicalFactoryRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.HEATEX_BE.get(), com.hbm_m.client.render.implementations.HeatExRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.ELECTRIC_HEATER_BE.get(), com.hbm_m.client.render.implementations.HeaterElectricRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.PUREX_BE.get(), com.hbm_m.client.render.implementations.MachinePurexRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.FRACTION_TOWER_BE.get(), com.hbm_m.client.render.implementations.FractionTowerRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.CRACKING_TOWER_BE.get(), com.hbm_m.client.render.implementations.CrackingTowerRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.CATALYTIC_REFORMER_BE.get(),com.hbm_m.client.render.implementations.CatalyticReformerRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.COKER_BE.get(),com.hbm_m.client.render.implementations.CokerRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.COMBINATION_OVEN_BE.get(),com.hbm_m.client.render.implementations.CombinationOvenRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.VACUUM_DISTILL_BE.get(),com.hbm_m.client.render.implementations.VacuumDistillRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.HYDROTREATER_BE.get(),com.hbm_m.client.render.implementations.HydrotreaterRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.FEL_BE.get(), com.hbm_m.client.render.implementations.FelRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.SILEX_BE.get(), com.hbm_m.client.render.implementations.SilexRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.INTAKE_BE.get(), com.hbm_m.client.render.implementations.IntakeRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.STORAGE_DRUM_BE.get(), com.hbm_m.client.render.implementations.StorageDrumRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.HYDRAULIC_FRACKINING_TOWER_BE.get(), MachineHydraulicFrackiningTowerRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.SOYUZ_LAUNCHER_BE.get(), SoyuzLauncherRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.DECO_SOYUZ_ROCKET_BE.get(), com.hbm_m.client.render.implementations.SoyuzRocketRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.HEATING_OVEN_BE.get(), HeatingOvenRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.FIREBOX_BE.get(), com.hbm_m.client.render.implementations.FireboxRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.CRYSTALLIZER.get(), MachineCrystallizerRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.INDUSTRIAL_TURBINE_BE.get(), IndustrialTurbineRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.POWERED_CONDENSER_BE.get(), com.hbm_m.client.render.implementations.PoweredCondenserRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.LARGE_TURBINE_BE.get(), com.hbm_m.client.render.implementations.LargeTurbineRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.MACHINE_CHUNGUS_BE.get(), com.hbm_m.client.render.implementations.LeviathanRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.SOLAR_BOILER_BE.get(), com.hbm_m.client.render.implementations.SolarBoilerRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.SOLAR_MIRRORS_BE.get(), com.hbm_m.client.render.implementations.SolarMirrorRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.WATZ_POWERPLANT_BE.get(), com.hbm_m.client.render.implementations.WatzRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.WATZ_PUMP_BE.get(), com.hbm_m.client.render.implementations.WatzPumpRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.STRUCT_WATZ_CORE_BE.get(), com.hbm_m.client.render.implementations.WatzStructurePreviewRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.ROTARY_FURNACE_BE.get(), com.hbm_m.client.render.implementations.RotaryFurnaceRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.BATTERY_SOCKET_BE.get(), BatterySocketCreativeRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.FLUID_TANK_BE.get(), MachineFluidTankRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.BAT9000_BE.get(), MachineFluidTankRenderer::new);
@@ -633,6 +717,25 @@ public class ClientSetup {
         BlockEntityRenderers.register(ModBlockEntities.GAS_CENTRIFUGE_BE.get(), GasCentrifugeRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.MINING_DRILL_BE.get(), com.hbm_m.client.render.implementations.MachineMiningDrillRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.ORE_SLOPPER_BE.get(), com.hbm_m.client.render.implementations.MachineOreSlopperRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.COMPRESSOR_BE.get(), com.hbm_m.client.render.implementations.MachineCompressorRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.TORUS_BE.get(), com.hbm_m.client.render.implementations.FusionTorusRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.ITER_BE.get(), com.hbm_m.client.render.implementations.IterRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.KLYSTRON_BE.get(), com.hbm_m.client.render.implementations.FusionKlystronRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.STRUCT_TORUS_CORE_BE.get(), com.hbm_m.client.render.implementations.FusionTorusCoreRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.COLLECTOR_BE.get(), com.hbm_m.client.render.implementations.FusionAttachmentRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.FUSION_BOILER_BE.get(), com.hbm_m.client.render.implementations.FusionAttachmentRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.COUPLER_BE.get(), com.hbm_m.client.render.implementations.FusionAttachmentRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.MHDT_BE.get(),com.hbm_m.client.render.implementations.FusionMhdtRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.FUSION_BREEDER_BE.get(),com.hbm_m.client.render.implementations.FusionBreederRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.PLASMA_FORGE_BE.get(),com.hbm_m.client.render.implementations.FusionPlasmaForgeRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.DARK_FUSION_BE.get(), com.hbm_m.client.render.implementations.DarkFusionRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.ICF_BE.get(),com.hbm_m.client.render.implementations.IcfRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.ASHPIT_BE.get(),com.hbm_m.client.render.implementations.AshpitRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.SOLIDIFIER_BE.get(),com.hbm_m.client.render.implementations.SolidifierRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.CHIMNEY_INDUSTRIAL_BE.get(),com.hbm_m.client.render.implementations.IndustrialChimneyRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.ICF_CORE_BE.get(),com.hbm_m.client.render.implementations.IcfCoreRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.ICF_CONTROLLER_BE.get(),com.hbm_m.client.render.implementations.IcfLaserRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.PYROOVEN_BE.get(),com.hbm_m.client.render.implementations.PyroOvenRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.ARC_FURNACE_BE.get(), com.hbm_m.client.render.implementations.MachineArcFurnaceRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.TURRET_SENTRY_BE.get(), com.hbm_m.client.render.implementations.MachineTurretRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.TURRET_CHEKHOV_BE.get(), com.hbm_m.client.render.implementations.MachineTurretRenderer::new);
@@ -647,6 +750,7 @@ public class ClientSetup {
         BlockEntityRenderers.register(ModBlockEntities.TURRET_HIMARS_BE.get(), com.hbm_m.client.render.implementations.MachineTurretRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.RADAR_BE.get(), MachineRadarRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.RADAR_SCREEN_BE.get(), com.hbm_m.client.render.implementations.MachineRadarScreenRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.RESEARCH_REACTOR_BE.get(), com.hbm_m.client.render.implementations.ResearchReactorRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.CRUCIBLE_BE.get(), CrucibleRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.FOUNDRY_BASIN_BE.get(), com.hbm_m.client.render.implementations.FoundryBasinRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.FOUNDRY_CHANNEL_BE.get(), com.hbm_m.client.render.implementations.FoundryChannelRenderer::new);
@@ -667,8 +771,8 @@ public class ClientSetup {
         BlockEntityRenderers.register(ModBlockEntities.RBMK_CONTROL_AUTO_BE.get(), RBMKColumnRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.RBMK_LOADER_BE.get(),        RBMKColumnRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.RBMK_AUTOLOADER_BE.get(),    RBMKColumnRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.RBMK_CRANE_CONSOLE_BE.get(), RBMKColumnRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.RBMK_PANEL_BE.get(),         RBMKColumnRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.RBMK_CRANE_CONSOLE_BE.get(), com.hbm_m.client.render.implementations.RBMKCraneRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.RBMK_PANEL_BE.get(), com.hbm_m.client.render.implementations.RBMKWallDisplayRenderer::new);
         // Steam inlet/outlet are floor blocks (not columns) — rendered via MODEL + JSON
         //?}
 
@@ -700,6 +804,8 @@ public class ClientSetup {
         ModEntities.MISSILE_TEST.ifPresent(entityType ->
                 EntityRendererRegistry.register(entityType, MissileEntityRenderer::new));
         ModEntities.MISSILE_ABM.ifPresent(entityType ->
+                EntityRendererRegistry.register(entityType, MissileEntityRenderer::new));
+        ModEntities.MISSILE_CUSTOM.ifPresent(entityType ->
                 EntityRendererRegistry.register(entityType, MissileEntityRenderer::new));
         ModEntities.MISSILE_MICRO.ifPresent(entityType ->
                 EntityRendererRegistry.register(entityType, MissileEntityRenderer::new));
@@ -819,6 +925,25 @@ public class ClientSetup {
         register(ModBlockEntities.GAS_CENTRIFUGE_BE.get(), GasCentrifugeRenderer::new);
         register(ModBlockEntities.MINING_DRILL_BE.get(), com.hbm_m.client.render.implementations.MachineMiningDrillRenderer::new);
         register(ModBlockEntities.ORE_SLOPPER_BE.get(), com.hbm_m.client.render.implementations.MachineOreSlopperRenderer::new);
+        register(ModBlockEntities.COMPRESSOR_BE.get(), com.hbm_m.client.render.implementations.MachineCompressorRenderer::new);
+        register(ModBlockEntities.TORUS_BE.get(), com.hbm_m.client.render.implementations.FusionTorusRenderer::new);
+        register(ModBlockEntities.ITER_BE.get(), com.hbm_m.client.render.implementations.IterRenderer::new);
+        register(ModBlockEntities.KLYSTRON_BE.get(), com.hbm_m.client.render.implementations.FusionKlystronRenderer::new);
+        register(ModBlockEntities.STRUCT_TORUS_CORE_BE.get(), com.hbm_m.client.render.implementations.FusionTorusCoreRenderer::new);
+        register(ModBlockEntities.COLLECTOR_BE.get(), com.hbm_m.client.render.implementations.FusionAttachmentRenderer::new);
+        register(ModBlockEntities.FUSION_BOILER_BE.get(), com.hbm_m.client.render.implementations.FusionAttachmentRenderer::new);
+        register(ModBlockEntities.COUPLER_BE.get(), com.hbm_m.client.render.implementations.FusionAttachmentRenderer::new);
+        register(ModBlockEntities.MHDT_BE.get(),com.hbm_m.client.render.implementations.FusionMhdtRenderer::new);
+        register(ModBlockEntities.FUSION_BREEDER_BE.get(),com.hbm_m.client.render.implementations.FusionBreederRenderer::new);
+        register(ModBlockEntities.PLASMA_FORGE_BE.get(),com.hbm_m.client.render.implementations.FusionPlasmaForgeRenderer::new);
+        register(ModBlockEntities.DARK_FUSION_BE.get(), com.hbm_m.client.render.implementations.DarkFusionRenderer::new);
+        register(ModBlockEntities.ICF_BE.get(),com.hbm_m.client.render.implementations.IcfRenderer::new);
+        register(ModBlockEntities.ASHPIT_BE.get(),com.hbm_m.client.render.implementations.AshpitRenderer::new);
+        register(ModBlockEntities.SOLIDIFIER_BE.get(),com.hbm_m.client.render.implementations.SolidifierRenderer::new);
+        register(ModBlockEntities.CHIMNEY_INDUSTRIAL_BE.get(),com.hbm_m.client.render.implementations.IndustrialChimneyRenderer::new);
+        register(ModBlockEntities.ICF_CORE_BE.get(),com.hbm_m.client.render.implementations.IcfCoreRenderer::new);
+        register(ModBlockEntities.ICF_CONTROLLER_BE.get(),com.hbm_m.client.render.implementations.IcfLaserRenderer::new);
+        register(ModBlockEntities.PYROOVEN_BE.get(),com.hbm_m.client.render.implementations.PyroOvenRenderer::new);
         register(ModBlockEntities.ARC_FURNACE_BE.get(), com.hbm_m.client.render.implementations.MachineArcFurnaceRenderer::new);
         register(ModBlockEntities.TURRET_SENTRY_BE.get(), com.hbm_m.client.render.implementations.MachineTurretRenderer::new);
         register(ModBlockEntities.TURRET_CHEKHOV_BE.get(), com.hbm_m.client.render.implementations.MachineTurretRenderer::new);
@@ -980,6 +1105,8 @@ public class ClientSetup {
             MachinePressRenderer.clearCaches();
             MachineChemicalPlantRenderer.clearCaches();
             MachineCrystallizerRenderer.clearCaches();
+            IndustrialTurbineRenderer.clearCaches();
+            com.hbm_m.client.render.FacilityMeshBatch.clearAll();
             MachineRadarRenderer.clearCaches();
             MeshRenderCache.clearAll();
             com.hbm_m.client.render.MdiGeometryAtlas.resetForResourceLifecycle();
@@ -1113,6 +1240,7 @@ public class ClientSetup {
         }
 
         wrapConnectedDecoCtTerrainModels(models);
+        wrapIcfLaserCtModels(models);
         com.hbm_m.client.compat.ItemTransformHelperCompat.installDisplayTransformGuards(models);
     }
 
@@ -1144,11 +1272,22 @@ public class ClientSetup {
             models.put(loc, new ConnectedDecoBlockBakedModel(baked, full, ct));
         }
     }
+    private static void wrapIcfLaserCtModels(Map<ResourceLocation,BakedModel> models){
+        for(var state:ModBlocks.ICF_BLOCK.get().getStateDefinition().getPossibleStates()){
+            var id=net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);var model=models.get(id);
+            if(model!=null&&!(model instanceof com.hbm_m.client.model.IcfLaserProxyBakedModel))models.put(id,new com.hbm_m.client.model.IcfLaserProxyBakedModel(model,state.getValue(com.hbm_m.block.machines.icf.IcfLaserPartBlock.PORT)));
+        }
+    }
 
     
 
     @SubscribeEvent
     public static void onModelRegisterAdditional(ModelEvent.RegisterAdditional event) {
+        event.register(com.hbm_m.client.render.implementations.IterRenderer.MODEL);
+        event.register(com.hbm_m.client.render.implementations.RBMKCraneRenderer.GANTRY);
+        event.register(com.hbm_m.client.render.projectile.NcrRocketRenderer.MODEL);
+        event.register(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "block/machines/research_base"));
+        event.register(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "block/machines/research_rods"));
         // Регистрируем модели вариантов дверей, чтобы они загружались в ModelManager
         // round_airlock_door
         //? if fabric && < 1.21.1 {
@@ -1496,16 +1635,6 @@ public class ClientSetup {
         //?}
 
 
-        for (MissileItemModelDefinitions.Definition definition : MissileItemModelDefinitions.all()) {
-            ResourceLocation meshId = MissileRenderHelper.meshModelId(
-                    ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, definition.itemPath()));
-            //? if fabric && < 1.21.1 {
-            /*event.register(meshId);
-            *///?} else {
-            event.register(meshId);
-            //?}
-        }
-
         MainRegistry.LOGGER.debug("Registered door variant models for loading");
     }
 
@@ -1516,6 +1645,23 @@ public class ClientSetup {
 
         event.register("advanced_assembly_machine_loader", new MachineAdvancedAssemblerModelLoader());
         event.register("chemical_plant_loader", new MachineChemicalPlantModelLoader());
+        event.register("chemical_factory_loader", new com.hbm_m.client.loader.MachineChemicalFactoryModelLoader());
+        event.register("heatex_loader", new com.hbm_m.client.loader.HeatExModelLoader());
+        event.register("purex_loader", new com.hbm_m.client.loader.MachinePurexModelLoader());
+        event.register("fraction_tower_loader", new com.hbm_m.client.loader.FractionTowerModelLoader());
+        event.register("fel_loader", new com.hbm_m.client.loader.FelModelLoader());
+        event.register("silex_loader", new com.hbm_m.client.loader.SilexModelLoader());
+        event.register("intake_loader", new com.hbm_m.client.loader.IntakeModelLoader());
+        event.register("storage_drum_loader", new com.hbm_m.client.loader.StorageDrumModelLoader());
+        event.register("steam_facility_loader", new com.hbm_m.client.loader.SteamFacilityModelLoader());
+        event.register("ashpit_loader",new com.hbm_m.client.loader.AshpitModelLoader());
+        event.register("solidifier_loader",new com.hbm_m.client.loader.SolidifierModelLoader());
+        event.register("solar_facility_loader", new com.hbm_m.client.loader.SolarFacilityModelLoader());
+        event.register("watz_loader", new com.hbm_m.client.loader.WatzModelLoader());
+        event.register("ore_slopper_loader", new com.hbm_m.client.loader.OreSlopperModelLoader());
+        event.register("compressor_loader", new com.hbm_m.client.loader.CompressorModelLoader());
+        event.register("fusion_machine_loader", new com.hbm_m.client.loader.FusionMachineModelLoader());
+        event.register("plasma_forge_loader", new com.hbm_m.client.loader.PlasmaForgeModelLoader());
         event.register("machine_assembler_loader", new MachineAssemblerModelLoader());
         event.register("hydraulic_frackining_tower_loader", new MachineHydraulicFrackiningTowerModelLoader());
         event.register("fluid_tank_loader", new MachineFluidTankModelLoader());
@@ -1527,9 +1673,11 @@ public class ClientSetup {
         event.register("press_loader", new PressModelLoader());
         event.register("missile_loader", new MissileModelLoader());
         event.register("heating_oven_loader", new HeatingOvenModelLoader());
+        event.register("firebox_loader", new com.hbm_m.client.loader.FireboxModelLoader());
         event.register("cooling_tower_loader", new MachineCoolingTowerModelLoader());
         event.register("radar_loader", new MachineRadarModelLoader());
         event.register("soyuz_launcher_loader", new com.hbm_m.client.loader.SoyuzLauncherModelLoader());
+        event.register("soyuz_rail_pad_loader", new com.hbm_m.client.loader.SoyuzRailPadModelLoader());
         event.register("soyuz_rocket_loader", new com.hbm_m.client.loader.SoyuzRocketModelLoader());
 
         MainRegistry.LOGGER.info("Registered geometry loaders: advanced_assembly_machine_loader, chemical_plant_loader, machine_assembler_loader, hydraulic_frackining_tower_loader, template_loader, door, press_loader, heating_oven_loader, cooling_tower_loader, radar_loader, soyuz_launcher_loader");
@@ -1539,6 +1687,7 @@ public class ClientSetup {
 
     @SubscribeEvent
     public static void onRegisterItemColors(RegisterColorHandlersEvent.Item event) {
+        event.register((stack,index)->index==0?com.hbm_m.item.industrial.IcfPelletItem.fuelColor(stack):0xffffff,ModItems.ICF_PELLET.get());
         event.register((stack, tintIndex) -> {
             if (tintIndex == 0) return 0xFFFFFF;
             return com.hbm_m.item.liquids.FluidIdentifierItem.getTintColor(stack);
@@ -1561,6 +1710,13 @@ public class ClientSetup {
         }, ModItems.PIPE_IRON.get(), ModItems.PIPE_COPPER.get(), ModItems.PIPE_GOLD.get(),
            ModItems.PIPE_LEAD.get(), ModItems.PIPE_STEEL.get(), ModItems.PIPE_TUNGSTEN.get(),
            ModItems.PIPE_TITANIUM.get(), ModItems.PIPE_ALUMINUM.get(), ModItems.PIPE_DURA_STEEL.get());
+    }
+
+    @SubscribeEvent
+    public static void onRegisterWatzPaletteLoader(net.minecraftforge.client.event.RegisterTextureAtlasSpriteLoadersEvent event) {
+        event.register("watz_palette",new com.hbm_m.client.texture.WatzPelletSpriteLoader());
+        event.register("bedrock_fragment_palette",new com.hbm_m.client.texture.BedrockFragmentSpriteLoader());
+        event.register("fusion_material_palette",new com.hbm_m.client.texture.FusionMaterialSpriteLoader());
     }
 
     @SubscribeEvent
@@ -1597,6 +1753,9 @@ public class ClientSetup {
 
     @SubscribeEvent
     public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.MASK_MAN.get(), com.hbm_m.client.render.mob.MaskManRenderer::new);
+        event.registerEntityRenderer(ModEntities.BALLS_O_TRON_PRIME.get(), com.hbm_m.client.render.mob.BallsOTronRenderer::new);
+        event.registerEntityRenderer(ModEntities.BOSS_SHOT.get(), ctx -> new EmptyEntityRenderer<>(ctx));
         event.registerEntityRenderer(ModEntities.AIRNUKEBOMB_PROJECTILE.get(),
                 AirNukeBombProjectileEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.AIRBOMB_PROJECTILE.get(),
@@ -1613,6 +1772,7 @@ public class ClientSetup {
         event.registerEntityRenderer(ModEntities.FALLING_SELLAFIT_ENTITY_TYPE.get(), FallingBlockRenderer::new);
         event.registerEntityRenderer(ModEntities.MISSILE_TEST.get(), MissileEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.MISSILE_ABM.get(), MissileEntityRenderer::new);
+        event.registerEntityRenderer(ModEntities.MISSILE_CUSTOM.get(), MissileEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.MISSILE_MICRO.get(), MissileEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.MISSILE_SCHRABIDIUM.get(), MissileEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.MISSILE_BHOLE.get(), MissileEntityRenderer::new);
@@ -1640,6 +1800,7 @@ public class ClientSetup {
         event.registerEntityRenderer(ModEntities.MISSILE_DOOMSDAY.get(), MissileEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.MISSILE_DOOMSDAY_RUSTED.get(), MissileEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.CLUSTER_ROCKET.get(), com.hbm_m.client.render.projectile.ClusterRocketEntityRenderer::new);
+        event.registerEntityRenderer(ModEntities.NCR_ROCKET.get(), com.hbm_m.client.render.projectile.NcrRocketRenderer::new);
         event.registerEntityRenderer(ModEntities.EMP_PULSE.get(), ctx -> new EmptyEntityRenderer<>(ctx));
         event.registerEntityRenderer(ModEntities.BLACK_HOLE.get(), RenderBlackHole::new);
         event.registerEntityRenderer(ModEntities.VORTEX.get(), RenderBlackHole::new);
@@ -1653,6 +1814,8 @@ public class ClientSetup {
         event.registerEntityRenderer(ModEntities.ENTITY_MIST.get(), ctx -> new EmptyEntityRenderer<>(ctx));
         event.registerEntityRenderer(ModEntities.ENTITY_MOB_GOLD_CREEPER.get(), RenderCreeperUniversal::goldCreeper);
         event.registerEntityRenderer(ModEntities.ENTITY_MOB_NUCLEAR_CREEPER.get(), RenderCreeperUniversal::nuclear);
+        event.registerEntityRenderer(ModEntities.CYBER_CRAB.get(), com.hbm_m.client.render.entity.CyberCrabRenderer::new);
+        event.registerEntityRenderer(ModEntities.NATURAL_METEOR.get(), com.hbm_m.client.render.projectile.NaturalMeteorRenderer::new);
     }
 
     @SubscribeEvent
@@ -1680,6 +1843,9 @@ public class ClientSetup {
                         MachinePressRenderer.clearCaches();
                         MachineChemicalPlantRenderer.clearCaches();
                         MachineCrystallizerRenderer.clearCaches();
+                        RBMKColumnRenderer.clearCaches();
+                        IndustrialTurbineRenderer.clearCaches();
+                        com.hbm_m.client.render.FacilityMeshBatch.clearAll();
                         MachineRadarRenderer.clearCaches();
                         MeshRenderCache.clearAll();
                         com.hbm_m.client.render.MdiGeometryAtlas.resetForResourceLifecycle();
@@ -1701,6 +1867,8 @@ public class ClientSetup {
     public static void onRegisterParticleProviders(RegisterParticleProvidersEvent event) {
         // Связываем наш ТИП частицы с ее ФАБРИКОЙ.
         event.registerSpriteSet(ModParticleTypes.TOWNAURA.get(), TownauraParticle.Provider::new);
+        event.registerSpriteSet(com.hbm_m.particle.ModExplosionParticles.INDUSTRIAL_VENT.get(),com.hbm_m.particle.custom.IndustrialVentParticle.Provider::new);
+        event.registerSpriteSet(com.hbm_m.particle.ModExplosionParticles.COKER_SMOKE.get(),com.hbm_m.particle.custom.CokerSmokeParticle.Provider::new);
         event.registerSpriteSet(ModParticleTypes.SCHRABFOG.get(), SchrabfogParticle.Provider::new);
         event.registerSpriteSet(ModParticleTypes.RAD_FOG_PARTICLE.get(), RadFogParticle.Provider::new);
         MainRegistry.LOGGER.info("Registered custom particle providers.");
@@ -1714,10 +1882,15 @@ public class ClientSetup {
         // Мы говорим: "Нарисуй оверлей с ID 'geiger_counter_hud' НАД хотбаром,
         // используя логику из объекта GeigerOverlay.GEIGER_HUD_OVERLAY".
         event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "geiger_counter_hud", OverlayGeiger.GEIGER_HUD_OVERLAY);
+        event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "suit_dash", com.hbm_m.client.overlay.SuitDashOverlay.OVERLAY);
+        event.registerAbove(VanillaGuiOverlay.PLAYER_HEALTH.id(), "life_extender", com.hbm_m.client.overlay.LifeExtenderOverlay.OVERLAY);
 
         event.registerAbove(VanillaGuiOverlay.ARMOR_LEVEL.id(), "power_armor_hud", OverlayPowerArmor.POWER_ARMOR_OVERLAY);
 
-        event.registerAboveAll("thermal_overlay", com.hbm_m.powerarmor.ModEventHandlerClient.THERMAL_OVERLAY);
+        event.registerAbove(VanillaGuiOverlay.HELMET.id(), "ash_haze", com.hbm_m.client.overlay.AshHazeOverlay.OVERLAY);
+        event.registerAbove(com.hbm_m.lib.RefStrings.resourceLocation("ash_haze"), "respirator_visor",
+                com.hbm_m.client.overlay.RespiratorOverlay.OVERLAY);
+
 
         event.registerAbove(VanillaGuiOverlay.PORTAL.id(), "radiation_pixels", OverlayRadiationVisuals.RADIATION_PIXELS_OVERLAY);
 
@@ -1734,6 +1907,7 @@ public class ClientSetup {
     @SubscribeEvent
     public static void onRegisterShaders(RegisterShadersEvent event) throws IOException {
         MainRegistry.LOGGER.info("Registering optimized shaders...");
+        com.hbm_m.client.gui.JeiFluidShader.register(event);
 
         // Simple variant: no per-instance attributes, no USE_INSTANCING define.
         VertexFormat blockLitSimpleFormat = new VertexFormat(
@@ -1979,6 +2153,8 @@ public class ClientSetup {
     public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         // Generic dummy armor model for all power armor items.
         event.registerLayerDefinition(ModModelLayers.POWER_ARMOR, PowerArmorEmptyModel::createBodyLayer);
+        event.registerLayerDefinition(com.hbm_m.client.render.entity.CyberCrabRenderer.LAYER,
+                com.hbm_m.client.render.entity.CyberCrabRenderer::layer);
     }
     //?}
 }

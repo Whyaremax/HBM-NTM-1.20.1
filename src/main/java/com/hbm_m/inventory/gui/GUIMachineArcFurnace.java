@@ -99,6 +99,9 @@ public class GUIMachineArcFurnace extends GuiInfoScreen<MachineArcFurnaceMenu> {
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         guiGraphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, 4210752, false);
         guiGraphics.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 4210752, false);
+        var be = menu.getBlockEntity();
+        guiGraphics.drawString(this.font, be.getEnergyStored() + " / " + be.getMaxEnergyStored() + " HE",
+                8, 76, be.getEnergyStored() < MachineArcFurnaceBlockEntity.ENERGY_PER_TICK ? 0xAA2222 : 4210752, false);
     }
 
     private void renderCustomTooltips(GuiGraphics guiGraphics, int mouseX, int mouseY) {

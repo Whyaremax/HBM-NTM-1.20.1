@@ -77,10 +77,10 @@ public class CrucibleCastingJeiCategory implements IRecipeCategory<CrucibleCasti
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, CrucibleCastingJeiRecipe recipe, IFocusGroup focuses) {
-        builder.addSlot(RecipeIngredientRole.INPUT, SLOT_INPUT_X, SLOT_INPUT_Y)
-                .addItemStack(recipe.getInput());
+        var input=builder.addSlot(RecipeIngredientRole.INPUT, SLOT_INPUT_X, SLOT_INPUT_Y);
+        if(recipe.getMolten()!=null)input.addIngredient(MoltenMaterialJeiIngredient.TYPE,recipe.getMolten());else input.addItemStack(recipe.getInput());
 
-        builder.addSlot(RecipeIngredientRole.INPUT, SLOT_MOLD_X, SLOT_MOLD_Y)
+        builder.addSlot(RecipeIngredientRole.CATALYST, SLOT_MOLD_X, SLOT_MOLD_Y)
                 .addItemStack(recipe.getMold());
 
         // Foundry basin is always present as a machine catalyst

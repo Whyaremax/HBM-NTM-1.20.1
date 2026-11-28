@@ -206,14 +206,17 @@ public final class ConfigField {
                 case BOOLEAN -> Boolean.parseBoolean(raw);
                 case INT -> Integer.parseInt(raw);
                 case LONG -> Long.parseLong(raw);
-                case FLOAT -> Float.parseFloat(raw);
-                case DOUBLE -> Double.parseDouble(raw);
+                case FLOAT -> finiteFloat(raw);
+                case DOUBLE -> finiteDouble(raw);
                 case ENUM -> parseEnum(raw);
             };
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Некорректное значение '" + raw + "' для поля " + key + " (тип " + type + ")");
         }
     }
+
+    private static double finiteDouble(String raw){double value=Double.parseDouble(raw);if(!Double.isFinite(value))throw new IllegalArgumentException("Non-finite number");return value;}
+    private static float finiteFloat(String raw){float value=Float.parseFloat(raw);if(!Float.isFinite(value))throw new IllegalArgumentException("Non-finite number");return value;}
 
     /** Возвращает реальный тип объекта для GSON (чтобы не было кавычек) */
     public Object getForSerialization(ModClothConfig cfg) {
@@ -264,6 +267,7 @@ public final class ConfigField {
             return value;
         }
         double d = n.doubleValue();
+        if(!Double.isFinite(d))throw new IllegalArgumentException("Non-finite numeric config value: "+key);
         if (min != null && max != null) {
             d = Mth.clamp(d, Math.min(min, max), Math.max(min, max));
         }

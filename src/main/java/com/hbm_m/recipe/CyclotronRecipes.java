@@ -74,10 +74,10 @@ public final class CyclotronRecipes {
 
         int coA = 15;
         addLegacyTag("part_copper", "beryllium", coA, "quartz_powder", "powder_quartz");
-        addLegacyTag("part_copper", "coal", coA, "bromine_powder", "powder_bromine");
+        addLegacyTag("part_copper", "coal", coA, "bromide_powder");
         addLegacyTag("part_copper", "titanium", coA, "strontium_powder", "powder_strontium");
         addLegacyTag("part_copper", "iron", coA, "niobium_powder", "powder_niobium");
-        addLegacyItem("part_copper", "bromine_powder", coA, "iodine_powder", "powder_iodine");
+        addLegacyItem("part_copper", "bromide_powder", coA, "iodine_powder", "powder_iodine");
         addLegacyItem("part_copper", "strontium_powder", coA, "neodymium_powder", "powder_neodymium");
         addLegacyItem("part_copper", "niobium_powder", coA, "caesium_powder", "powder_caesium");
         addLegacyItem("part_copper", "iodine_powder", coA, "polonium_powder", "powder_polonium");
@@ -88,7 +88,10 @@ public final class CyclotronRecipes {
         addLegacyTag("part_plutonium", "phosphorus", plA, "tennessine_powder", "powder_tennessine");
         addLegacyTag("part_plutonium", "plutonium", plA, "tennessine_powder", "powder_tennessine");
         addLegacyItem("part_plutonium", "tennessine_powder", plA, "australium_powder", "powder_australium");
+        // Restore the genuine original coproduct from the operating Torus.
         addLegacyItem("part_plutonium", "pellet_charged", 1000, "nugget_schrabidium");
+        // Retain the published modern substitute for existing-world recipes.
+        addLegacyItem("part_plutonium", "particle_sparkticle", 1000, "nugget_schrabidium");
     }
 
     public static void addItemRecipe(Item target, Item input, ItemStack output, int amatProduced) {

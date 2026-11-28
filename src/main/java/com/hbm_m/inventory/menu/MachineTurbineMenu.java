@@ -9,6 +9,8 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -20,22 +22,28 @@ public class MachineTurbineMenu extends AbstractContainerMenu {
 
     private final MachineTurbineBlockEntity blockEntity;
     private final ModItemStackHandlerContainer machineContainer;
+    private final ContainerData data;
 
     public MachineTurbineMenu(int id, Inventory inventory, FriendlyByteBuf extraData) {
-        this(id, inventory, getBlockEntity(inventory, extraData));
+        this(id, inventory, getBlockEntity(inventory, extraData), new SimpleContainerData(8));
     }
 
     public MachineTurbineMenu(int id, Inventory inventory, MachineTurbineBlockEntity blockEntity) {
+        this(id, inventory, blockEntity, blockEntity.getContainerData());
+    }
+
+    public MachineTurbineMenu(int id, Inventory inventory, MachineTurbineBlockEntity blockEntity, ContainerData data) {
         super(ModMenuTypes.TURBINE_MENU.get(), id);
+        checkContainerDataCount(data, 8); this.data = data; addDataSlots(data);
         this.blockEntity = blockEntity;
         this.machineContainer = new ModItemStackHandlerContainer(blockEntity.getInventory(), blockEntity::setChanged);
 
-        this.addSlot(new Slot(machineContainer, MachineTurbineBlockEntity.SLOT_FLUID_ID_IN,   8,  17));
+        this.addSlot(inputSlot(MachineTurbineBlockEntity.SLOT_FLUID_ID_IN,   8,  17));
         this.addSlot(new TakeOnlySlot(machineContainer, MachineTurbineBlockEntity.SLOT_FLUID_ID_OUT,  8,  53));
-        this.addSlot(new Slot(machineContainer, MachineTurbineBlockEntity.SLOT_INPUT_IO_IN,  44,  17));
+        this.addSlot(inputSlot(MachineTurbineBlockEntity.SLOT_INPUT_IO_IN,  44,  17));
         this.addSlot(new TakeOnlySlot(machineContainer, MachineTurbineBlockEntity.SLOT_INPUT_IO_OUT, 44,  53));
-        this.addSlot(new Slot(machineContainer, MachineTurbineBlockEntity.SLOT_BATTERY,      98,  53));
-        this.addSlot(new Slot(machineContainer, MachineTurbineBlockEntity.SLOT_OUTPUT_IO_IN, 152, 17));
+        this.addSlot(inputSlot(MachineTurbineBlockEntity.SLOT_BATTERY,      98,  53));
+        this.addSlot(inputSlot(MachineTurbineBlockEntity.SLOT_OUTPUT_IO_IN, 152, 17));
         this.addSlot(new TakeOnlySlot(machineContainer, MachineTurbineBlockEntity.SLOT_OUTPUT_IO_OUT, 152, 53));
 
         for (int row = 0; row < 3; row++) {
@@ -66,17 +74,23 @@ public class MachineTurbineMenu extends AbstractContainerMenu {
         return blockEntity;
     }
 
+    public long getEnergyStored() { return ContainerDataCodec.readLong(data, 0); }
+    public long getMaxEnergyStored() { return ContainerDataCodec.readLong(data, 4); }
+    public int getPowerScaled(int height) { long max = getMaxEnergyStored(); return max <= 0 ? 0 : (int) Math.max(0, Math.min(height, getEnergyStored() * (double) height / max)); }
+
     @Override
     public boolean stillValid(Player player) {
         if (blockEntity == null || blockEntity.getLevel() != player.level()) {
             return false;
         }
         BlockPos pos = blockEntity.getBlockPos();
-        return player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 64.0D;
+        return !blockEntity.isRemoved() && player.level().hasChunkAt(pos) && player.level().getBlockEntity(pos) == blockEntity
+                && player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 64.0D;
     }
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        if (index < 0 || index >= slots.size()) return ItemStack.EMPTY;
         ItemStack result = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
 
@@ -105,6 +119,12 @@ public class MachineTurbineMenu extends AbstractContainerMenu {
         }
 
         return result;
+    }
+
+    private Slot inputSlot(int slot, int x, int y) {
+        return new Slot(machineContainer, slot, x, y) {
+            @Override public boolean mayPlace(ItemStack stack) { return blockEntity.getInventory().isItemValid(slot, stack); }
+        };
     }
 
     private static final class TakeOnlySlot extends Slot {

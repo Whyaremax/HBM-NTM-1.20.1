@@ -15,7 +15,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -158,6 +157,12 @@ public class MachineGasCentrifugeMenu extends AbstractContainerMenu implements I
     }
 
     @Override
+    public boolean clickMenuButton(Player player, int id) {
+        return id == 0 && !level.isClientSide && player.containerMenu == this && stillValid(player)
+                && blockEntity.setRawFluidRecovery(!blockEntity.isRawFluidRecovery());
+    }
+
+    @Override
     public void setEnergy(long energy, long maxEnergy, long delta) {
         this.clientEnergy = energy;
         this.clientMaxEnergy = maxEnergy;
@@ -263,6 +268,9 @@ public class MachineGasCentrifugeMenu extends AbstractContainerMenu implements I
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(ContainerLevelAccess.create(level, blockEntity.getBlockPos()), player, ModBlocks.GAS_CENTRIFUGE.get());
+        var pos = blockEntity.getBlockPos();
+        return !blockEntity.isRemoved() && level.hasChunkAt(pos) && level.getBlockEntity(pos) == blockEntity
+                && level.getBlockState(pos).is(ModBlocks.GAS_CENTRIFUGE.get())
+                && player.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) <= 64;
     }
 }

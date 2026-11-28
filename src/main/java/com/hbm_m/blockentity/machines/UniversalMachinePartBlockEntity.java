@@ -1,5 +1,7 @@
 package com.hbm_m.blockentity.machines;
 
+import com.hbm_m.blockentity.ExternalMachineBlockEntity;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,7 +59,7 @@ import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 *///?}
 
 @SuppressWarnings("UnstableApiUsage")
-public class UniversalMachinePartBlockEntity extends BlockEntity implements IMultiblockPart, IEnergyConnector, IFluidConnectorMK2 {
+public class UniversalMachinePartBlockEntity extends ExternalMachineBlockEntity implements IMultiblockPart, IEnergyConnector, IFluidConnectorMK2 {
 
     // Виртуальные узлы жидкостной сети на позиции коннектора, по одному на тип жидкости контроллера.
     // Используется для "коннектор-к-коннектору" без труб: переносы делает FluidNet,
@@ -70,6 +72,9 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
 
     private BlockPos controllerPos;
     private PartRole role = PartRole.DEFAULT;
+    /** Lifetime generation for retained raw machine-specific capability views. */
+    private int capabilityGeneration;
+    public int getCapabilityGeneration() { return capabilityGeneration; }
     private java.util.Set<Direction> allowedClimbSides = java.util.EnumSet.noneOf(Direction.class);
     /** Мировые стороны энергоподключения; пусто = не задано (для коннектора - все стороны). */
     private java.util.Set<Direction> allowedEnergySides = java.util.EnumSet.noneOf(Direction.class);
@@ -91,8 +96,9 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
     //?}
 
     public UniversalMachinePartBlockEntity(BlockPos pPos, BlockState pBlockState) {
-        super(ModBlockEntities.UNIVERSAL_MACHINE_PART_BE.get(), pPos, pBlockState);
+        this(ModBlockEntities.UNIVERSAL_MACHINE_PART_BE.get(),pPos,pBlockState);
     }
+    protected UniversalMachinePartBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type,BlockPos pos,BlockState state){super(type,pos,state);}
 
     @Override
     public void setRemoved() {
@@ -108,6 +114,9 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
     public boolean canConnect(Fluid fluid, Direction fromDir) {
         if (fromDir == null) return false;
         if (!isFluidConnector(this.role)) return false;
+        if(level!=null&&controllerPos!=null&&level.hasChunkAt(controllerPos)&&level.getBlockEntity(controllerPos) instanceof SolidFuelHeaterBlockEntity heater)return fromDir!=Direction.DOWN&&heater.isValidFluidPart(this);
+        if(level!=null&&controllerPos!=null&&level.hasChunkAt(controllerPos)&&level.getBlockEntity(controllerPos) instanceof HeaterElectricBlockEntity)return false;
+        if(level!=null&&controllerPos!=null&&level.hasChunkAt(controllerPos)&&level.getBlockEntity(controllerPos) instanceof MachineCombinationOvenBlockEntity combination&&!combination.isValidFluidPart(this))return false;
         // Если grid-side ограничен у коннектора, проверяем разрешённые стороны.
         if (allowedFluidSides != null && !allowedFluidSides.isEmpty() && !allowedFluidSides.contains(fromDir)) {
             return false;
@@ -117,6 +126,7 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
 
     @Override
     public synchronized void setControllerPos(BlockPos pos) {
+        if (!java.util.Objects.equals(this.controllerPos, pos)) capabilityGeneration++;
         this.controllerPos = pos;
         setChanged();
         if (level != null && !level.isClientSide()) {
@@ -127,6 +137,7 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
     @Override
     public void setPartRole(PartRole role) {
         if (this.role != role) {
+            capabilityGeneration++;
             boolean wasEnergy = this.role.canReceiveEnergy() || this.role.canSendEnergy();
             boolean isEnergy = role.canReceiveEnergy() || role.canSendEnergy();
             boolean wasFluid = isFluidConnector(this.role);
@@ -155,7 +166,7 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
         // Энергия: роль-коннектор должна быть узлом EnergyNetworkManager,
         // чтобы коннектор-к-коннектору работал точно как через кабели.
         if (level instanceof ServerLevel serverLevel
-                && (be.role.canReceiveEnergy() || be.role.canSendEnergy())) {
+                && (be.role.canReceiveEnergy() || be.role.canSendEnergy()) && be.canConnectEnergy(null)) {
             EnergyNetworkManager manager = EnergyNetworkManager.get(serverLevel);
             if (!manager.hasNode(pos)) {
                 manager.addNode(pos);
@@ -188,8 +199,42 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
      * {@code tryProvide}. У нас контроллер скрыт за мультиблоком; роль "посредника" играет коннектор.
      */
     private void tickFluidConnector(ServerLevel serverLevel) {
+        if (!serverLevel.hasChunkAt(controllerPos)) {
+            destroyAllFluidNodes(serverLevel);
+            return;
+        }
         BlockEntity controller = serverLevel.getBlockEntity(controllerPos);
         if (controller == null || controller.isRemoved()) {
+            destroyAllFluidNodes(serverLevel);
+            return;
+        }
+        // Combination furnaces own their exact33-face/20epoch provision. The
+        // generic proxy's six-side every-tick forwarding would bypass it.
+        if(controller instanceof MachineCombinationOvenBlockEntity || controller instanceof HeaterElectricBlockEntity || controller instanceof SolidFuelHeaterBlockEntity){destroyAllFluidNodes(serverLevel);return;}
+        // The source cracker has eight actual outward ports. A stale owner
+        // link or a forged connector role on ordinary casing is not a native
+        // network endpoint, even before Forge capability delegation is used.
+        if (controller instanceof MachineCrackingTowerBlockEntity cracker && !cracker.isValidFluidPart(this)) {
+            destroyAllFluidNodes(serverLevel);
+            return;
+        }
+        if (controller instanceof MachineCatalyticReformerBlockEntity reformer && !reformer.isValidFluidPart(this)) {
+            destroyAllFluidNodes(serverLevel);
+            return;
+        }
+        if (controller instanceof MachineCokerBlockEntity coker && !coker.isValidFluidPart(this)) {
+            destroyAllFluidNodes(serverLevel);
+            return;
+        }
+        if (controller instanceof MachineZirnoxBlockEntity zirnox && !zirnox.isValidFluidPart(this)) {
+            destroyAllFluidNodes(serverLevel);
+            return;
+        }
+        if (controller instanceof MachineVacuumDistillBlockEntity vacuum && !vacuum.isValidFluidPart(this)) {
+            destroyAllFluidNodes(serverLevel);
+            return;
+        }
+        if (controller instanceof MachineHydrotreaterBlockEntity hydro && !hydro.isValidFluidPart(this)) {
             destroyAllFluidNodes(serverLevel);
             return;
         }
@@ -225,10 +270,14 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
             fluidNodes.put(type, node);
         }
 
+        // The Chemical Factory has independent coolant/lane endpoints. Do not
+        // expose recipe-water demand through its physically separate coolant line.
+        Object fluidEndpoint = controller instanceof MachineChemicalFactoryBlockEntity factory
+                ? factory.getFluidEndpointForPart(worldPosition) : controller;
         // 4) Подписать контроллер в каждой сети (per fluid type).
-        boolean ctrlMk2 = controller instanceof IFluidUserMK2;
-        boolean ctrlSender = controller instanceof IFluidStandardSenderMK2;
-        boolean ctrlReceiver = controller instanceof IFluidStandardReceiverMK2;
+        boolean ctrlMk2 = fluidEndpoint instanceof IFluidUserMK2;
+        boolean ctrlSender = fluidEndpoint instanceof IFluidStandardSenderMK2;
+        boolean ctrlReceiver = fluidEndpoint instanceof IFluidStandardReceiverMK2;
 
         for (Fluid type : activeTypes) {
             var nodeRef = UniNodespace.getNode(serverLevel, worldPosition, FluidNetProvider.forFluid(type));
@@ -237,8 +286,8 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
             if (ctrlMk2) {
                 // Нативный MK2: регистрируем контроллер прямо в сети.
                 // FluidNet.update() сам разруливает (type, pressure) через get*Tanks().
-                if (controller instanceof IFluidProviderMK2 prov) fn.net.addProvider(prov);
-                if (controller instanceof IFluidReceiverMK2 rec)  fn.net.addReceiver(rec);
+                if (fluidEndpoint instanceof IFluidProviderMK2 prov) fn.net.addProvider(prov);
+                if (fluidEndpoint instanceof IFluidReceiverMK2 rec)  fn.net.addReceiver(rec);
             } else {
                 // Совместимость: оборачиваем в Forge-адаптер (pressure=0).
                 ForgeFluidHandlerAdapter adapter = new ForgeFluidHandlerAdapter(serverLevel, worldPosition, null, type);
@@ -256,6 +305,7 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
                     continue;
                 }
                 BlockPos pipePos = worldPosition.relative(dir);
+                if (!serverLevel.hasChunkAt(pipePos)) continue;
                 BlockEntity pipeBe = serverLevel.getBlockEntity(pipePos);
                 // Подписываемся только в IFluidConnectorMK2 (трубы/коннекторы).
                 // Прочие соседи (обычные машины) — не цель: для них всё ещё работает legacy-путь
@@ -263,7 +313,7 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
                 if (!(pipeBe instanceof IFluidConnectorMK2)) continue;
 
                 if (ctrlReceiver) {
-                    IFluidStandardReceiverMK2 rec = (IFluidStandardReceiverMK2) controller;
+                    IFluidStandardReceiverMK2 rec = (IFluidStandardReceiverMK2) fluidEndpoint;
                     for (FluidTank t : rec.getReceivingTanks()) {
                         Fluid type = t.getTankType();
                         if (type == null || type == Fluids.EMPTY) continue;
@@ -272,7 +322,7 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
                     }
                 }
                 if (ctrlSender) {
-                    IFluidStandardSenderMK2 snd = (IFluidStandardSenderMK2) controller;
+                    IFluidStandardSenderMK2 snd = (IFluidStandardSenderMK2) fluidEndpoint;
                     for (FluidTank t : snd.getSendingTanks()) {
                         if (t.getFill() <= 0) continue;
                         snd.tryProvide(t, serverLevel, pipePos, dir);
@@ -289,7 +339,17 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
      */
     private java.util.Set<Fluid> collectControllerFluidTypes(BlockEntity controller) {
         java.util.Set<Fluid> result = new java.util.LinkedHashSet<>();
-        if (controller instanceof IFluidUserMK2 mk2) {
+        // A stack is a finite, direct receiver, not an invented storage tank.
+        // Advertise its three explicit owned smoke channels even when empty.
+        if(controller instanceof MachineChimneyIndustrialBlockEntity){
+            result.add(com.hbm_m.inventory.fluid.ModFluids.SMOKE.getSource());
+            result.add(com.hbm_m.inventory.fluid.ModFluids.SMOKE_LEADED.getSource());
+            result.add(com.hbm_m.inventory.fluid.ModFluids.SMOKE_POISON.getSource());
+            return result;
+        }
+        Object fluidEndpoint = controller instanceof MachineChemicalFactoryBlockEntity factory
+                ? factory.getFluidEndpointForPart(worldPosition) : controller;
+        if (fluidEndpoint instanceof IFluidUserMK2 mk2) {
             for (FluidTank tank : mk2.getAllTanks()) {
                 Fluid type = tank.getTankType();
                 if (type != null && type != Fluids.EMPTY
@@ -376,7 +436,7 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
 
     @Override
     public void setAllowedClimbSides(java.util.Set<Direction> sides) {
-        this.allowedClimbSides = java.util.EnumSet.copyOf(sides);
+        this.allowedClimbSides = sides.isEmpty() ? java.util.EnumSet.noneOf(Direction.class) : java.util.EnumSet.copyOf(sides);
         this.setChanged();
         if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -390,7 +450,7 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
 
     @Override
     public void setAllowedEnergySides(java.util.Set<Direction> sides) {
-        this.allowedEnergySides = java.util.EnumSet.copyOf(sides);
+        this.allowedEnergySides = sides.isEmpty() ? java.util.EnumSet.noneOf(Direction.class) : java.util.EnumSet.copyOf(sides);
         this.setChanged();
         if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -405,7 +465,7 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
 
     @Override
     public void setAllowedFluidSides(java.util.Set<Direction> sides) {
-        this.allowedFluidSides = java.util.EnumSet.copyOf(sides);
+        this.allowedFluidSides = sides.isEmpty() ? java.util.EnumSet.noneOf(Direction.class) : java.util.EnumSet.copyOf(sides);
         this.setChanged();
         if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -426,6 +486,24 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
     public boolean canConnectEnergy(@Nullable Direction side) {
         if (!this.role.canReceiveEnergy() && !this.role.canSendEnergy()) {
             return false;
+        }
+        // A saved/forged connector role cannot turn ordinary Reformer casing
+        // into a seventh port. Do not load its owner chunk to answer a cable.
+        if (controllerPos != null && level != null) {
+            if (!level.hasChunkAt(controllerPos)) return false;
+            if (level.getBlockEntity(controllerPos) instanceof ExposureChamberBlockEntity chamber)
+                return chamber.acceptsPort(this, side);
+            if (level.getBlockEntity(controllerPos) instanceof MachineCokerBlockEntity) return false;
+            if (level.getBlockEntity(controllerPos) instanceof MachineCombinationOvenBlockEntity) return false;
+            if (level.getBlockEntity(controllerPos) instanceof SolidFuelHeaterBlockEntity) return false;
+            if (level.getBlockEntity(controllerPos) instanceof HeaterElectricBlockEntity heater)
+                return heater.isValidEnergyPart(this) && (side == null || side == heater.getPowerConnection().side());
+            if (level.getBlockEntity(controllerPos) instanceof MachineCatalyticReformerBlockEntity reformer
+                    && !reformer.isValidEnergyPart(this)) return false;
+            if (level.getBlockEntity(controllerPos) instanceof MachineVacuumDistillBlockEntity vacuum
+                    && !vacuum.isValidEnergyPart(this)) return false;
+            if (level.getBlockEntity(controllerPos) instanceof MachineHydrotreaterBlockEntity hydro
+                    && !hydro.isValidEnergyPart(this)) return false;
         }
         if (side == null) {
             return true;
@@ -501,6 +579,9 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
 
     @Override
     public void onChunkUnloaded() {
+        if (controllerPos != null && level != null && level.hasChunkAt(controllerPos)
+                && level.getBlockEntity(controllerPos) instanceof MachineZirnoxBlockEntity zirnox)
+            zirnox.invalidateFluidPart(this);
         super.onChunkUnloaded();
         if (this.level instanceof ServerLevel sl) {
             destroyAllFluidNodes(sl);
@@ -511,15 +592,85 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
 
     @NotNull
     @Override
-    public <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+    public <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         var level = this.level;
-        if (this.controllerPos == null || level == null) {
-            return super.getCapability(cap, side);
+        if (this.controllerPos == null || level == null || !level.hasChunkAt(this.controllerPos)) {
+            return super.getMachineCapability(cap, side);
         }
 
         BlockEntity controllerBE = level.getBlockEntity(this.controllerPos);
         if (controllerBE == null) {
-            return super.getCapability(cap, side);
+            return super.getMachineCapability(cap, side);
+        }
+
+        if(controllerBE instanceof com.hbm_m.blockentity.machines.fusion.FusionMachineBlockEntity fusion)
+            return fusion.getCapabilityForPart(this,cap,side);
+        if(controllerBE instanceof com.hbm_m.blockentity.machines.icf.MachineIcfBlockEntity icf)
+            return icf.getCapabilityForPart(this,cap,side);
+        if(controllerBE instanceof MachinePyroOvenBlockEntity pyro)
+            return pyro.getCapabilityForPart(this,cap,side);
+        if(controllerBE instanceof AshFacilityBlockEntity ash)
+            return ash.getCapabilityForPart(this,cap,side);
+        if(controllerBE instanceof MachineSolidifierBlockEntity solidifier)
+            return solidifier.getCapabilityForPart(this,cap,side);
+        if (controllerBE instanceof ParticleAcceleratorBlockEntity accelerator)
+            return accelerator.getCapabilityForPart(this, cap, side);
+        if (controllerBE instanceof ExposureChamberBlockEntity chamber)
+            return chamber.getCapabilityForPart(this, cap, side);
+        if(controllerBE instanceof MachineCrackingTowerBlockEntity cracker)
+            return cracker.getCapabilityForPart(this,cap,side);
+        if(controllerBE instanceof MachineCatalyticReformerBlockEntity reformer)
+            return reformer.getCapabilityForPart(this,cap,side);
+        if(controllerBE instanceof MachineCokerBlockEntity coker)
+            return coker.getCapabilityForPart(this,cap,side);
+        if(controllerBE instanceof MachineZirnoxBlockEntity zirnox
+                && (cap == ForgeCapabilities.FLUID_HANDLER || cap == ForgeCapabilities.ITEM_HANDLER))
+            return zirnox.getCapabilityForPart(this,cap,side);
+        if(controllerBE instanceof MachineCombinationOvenBlockEntity combination)
+            return combination.getCapabilityForPart(this,cap,side);
+        if(controllerBE instanceof HeaterElectricBlockEntity heater)
+            return heater.getCapabilityForPart(this,cap,side);
+        if(controllerBE instanceof SolidFuelHeaterBlockEntity heater)
+            return heater.getCapabilityForPart(this,cap,side);
+        if(controllerBE instanceof MachineVacuumDistillBlockEntity vacuum)
+            return vacuum.getCapabilityForPart(this,cap,side);
+        if(controllerBE instanceof MachineHydrotreaterBlockEntity hydro)
+            return hydro.getCapabilityForPart(this,cap,side);
+        if(controllerBE instanceof MachineSolderingStationBlockEntity solderer)
+            return solderer.getCapabilityForPart(this,cap,side);
+        if(controllerBE instanceof MachineMixerBlockEntity mixer)
+            return mixer.getCapabilityForPart(this,cap,side);
+        if (controllerBE instanceof MachineCompressorBlockEntity compressor
+                && (cap == ForgeCapabilities.ITEM_HANDLER || cap == ForgeCapabilities.FLUID_HANDLER
+                || cap == ForgeCapabilities.ENERGY || cap == ModCapabilities.HBM_ENERGY_CONNECTOR
+                || cap == ModCapabilities.HBM_ENERGY_RECEIVER || cap == ModCapabilities.HBM_ENERGY_PROVIDER))
+            return compressor.getCapabilityForPart(this, cap, side);
+
+        if (controllerBE instanceof MachineOreSlopperBlockEntity slopper
+                && (cap == ForgeCapabilities.ITEM_HANDLER || cap == ForgeCapabilities.FLUID_HANDLER
+                || cap == ForgeCapabilities.ENERGY || cap == ModCapabilities.HBM_ENERGY_CONNECTOR
+                || cap == ModCapabilities.HBM_ENERGY_RECEIVER || cap == ModCapabilities.HBM_ENERGY_PROVIDER))
+            return slopper.getCapabilityForPart(this, cap, side);
+
+        if (controllerBE instanceof MachinePurexBlockEntity purex
+                && this.role == PartRole.UNIVERSAL_CONNECTOR && cap == ForgeCapabilities.ITEM_HANDLER)
+            return machineCapability(purex, cap, side);
+        if (controllerBE instanceof MachineSilexBlockEntity silex
+                && this.role == PartRole.UNIVERSAL_CONNECTOR && cap == ForgeCapabilities.ITEM_HANDLER)
+            return machineCapability(silex, cap, side);
+        if (controllerBE instanceof MachineChemicalFactoryBlockEntity factory
+                && (this.role == PartRole.UNIVERSAL_CONNECTOR || this.role == PartRole.ITEM_INPUT || this.role == PartRole.ITEM_OUTPUT)) {
+            if (cap == ForgeCapabilities.ITEM_HANDLER) return factory.getItemCapabilityForPart(worldPosition).cast();
+            if (cap == ForgeCapabilities.FLUID_HANDLER && (side == null || allowedFluidSides.isEmpty() || allowedFluidSides.contains(side)))
+                return factory.getFluidCapabilityForPart(worldPosition).cast();
+        }
+
+        // Inspection overlays query the hit block without a side. Acidizer casing reports
+        // the controller's buffer through a read-only view, leaving transfer to the base ports.
+        if (side == null && cap == ForgeCapabilities.ENERGY && !isRemoved()
+                && !role.canReceiveEnergy() && !role.canSendEnergy()
+                && controllerBE instanceof MachineCrystallizerBlockEntity acidizer) {
+            return acidizer.getInspectionEnergy().cast();
         }
 
         // === ДЕЛЕГИРОВАНИЕ ЭНЕРГИИ ===
@@ -529,7 +680,7 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
                     || allowedEnergySides.isEmpty()
                     || allowedEnergySides.contains(side);
             if (!energySideOk) {
-                return super.getCapability(cap, side);
+                return super.getMachineCapability(cap, side);
             }
 
             // HBM API (Provider, Receiver, Connector)
@@ -537,12 +688,12 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
                     cap == ModCapabilities.HBM_ENERGY_RECEIVER ||
                     cap == ModCapabilities.HBM_ENERGY_CONNECTOR)
             {
-                return controllerBE.getCapability(cap, side);
+                return machineCapability(controllerBE, cap, side);
             }
 
             // Forge Energy API (как и было)
             if (cap == ForgeCapabilities.ENERGY) {
-                return controllerBE.getCapability(cap, side);
+                return machineCapability(controllerBE, cap, side);
             }
         }
 
@@ -563,7 +714,7 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
             }
 
             // Для других машин (если появятся) можно делегировать напрямую
-            return controllerBE.getCapability(cap, side);
+            return machineCapability(controllerBE, cap, side);
         }
 
         // === ДЕЛЕГИРОВАНИЕ ЖИДКОСТЕЙ ===
@@ -572,18 +723,19 @@ public class UniversalMachinePartBlockEntity extends BlockEntity implements IMul
                     || allowedFluidSides.isEmpty()
                     || allowedFluidSides.contains(side);
             if (!fluidSideOk) {
-                return super.getCapability(cap, side);
+                return super.getMachineCapability(cap, side);
             }
             // Всегда делегируем в контроллер как "внутренний" доступ (side == null),
             // чтобы настройки сторон контроллера не блокировали подключение через коннектор.
-            return controllerBE.getCapability(cap, null);
+            return machineCapability(controllerBE, cap, null);
         }
 
-        return super.getCapability(cap, side);
+        return super.getMachineCapability(cap, side);
     }
 
     @Override
     public void invalidateCaps() {
+        capabilityGeneration++;
         super.invalidateCaps();
         selfEnergyConnector.invalidate();
     }

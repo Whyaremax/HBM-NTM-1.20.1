@@ -1,0 +1,9 @@
+{
+  "type": "hbm_m:shredding",
+  "ingredient": {
+    "item": "minecraft:packed_ice"
+  },
+  "result": {
+    "item": "hbm_m:ice_powder"
+  }
+}

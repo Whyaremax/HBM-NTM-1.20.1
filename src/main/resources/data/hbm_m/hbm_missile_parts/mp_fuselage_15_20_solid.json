@@ -1,0 +1,11 @@
+{
+  "format_version": 1,
+  "type": "fuselage",
+  "top": "15",
+  "bottom": "20",
+  "health": 70.0,
+  "rarity": "common",
+  "legacy_field": "mp_fuselage_15_20_solid",
+  "fuel": "solid",
+  "capacity": 20000.0
+}

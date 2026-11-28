@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:industry/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:machine_converter_he_rf"
+    },
+    "title": {
+      "text": "Auto translated!"
+    },
+    "description": {
+      "text": "Move power, fluid, or items through a connection between an HBM machine and a non-HBM block. Exclusive to HBM Modernized!"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "hbm_m:external_connection_used"
+    }
+  }
+}

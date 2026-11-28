@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:rbmk_element"
+    },
+    "title": {
+      "text": "Unit 4"
+    },
+    "description": {
+      "text": "Cause a fueled RBMK reactor column to melt down."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

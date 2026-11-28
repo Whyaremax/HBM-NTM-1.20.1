@@ -1,5 +1,7 @@
 package com.hbm_m.explosion;
 
+import com.hbm_m.advancement.Milestones;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
@@ -95,7 +97,10 @@ public class ExplosionFleija {
             dist = (int) Math.sqrt(dist);
             for (int y = (int) (dist / this.explosionCoefficient2); y > -dist / this.explosionCoefficient; y--) {
                 if (this.posY + y > level.getMinBuildHeight()) {
-                    level.setBlock(new BlockPos(this.posX + x, this.posY + y, this.posZ + z), Blocks.AIR.defaultBlockState(), 3);
+                    var at = new BlockPos(this.posX + x, this.posY + y, this.posZ + z);
+                    var reactor = Milestones.fusionBlastTarget(level, at, level.getBlockState(at));
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                    if (reactor != null) Milestones.fusionBlownUp(reactor, null);
                 }
             }
         }

@@ -17,6 +17,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.util.LazyOptional;
 //?}
 //? if fabric {
@@ -35,10 +36,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -57,6 +56,7 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
     private static final int PROGRESS_AT_MAX = 25;
     private static final int MAX_PRESS = 200;
     private static final int FUEL_PER_OPERATION = 200;
+    public static final int MENU_DATA_COUNT = 10;
     
     // Переменные состояния
     private int speed = 0; // 0-400, как в 1.7.10
@@ -78,32 +78,24 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
             return switch (index) {
                 case 0 -> press;
                 case 1 -> MAX_PRESS;
-                case 2 -> burnTime;
-                case 3 -> FUEL_PER_OPERATION;
-                case 4 -> speed;
-                case 5 -> MAX_SPEED;
-                case 6 -> heatState;
-                case 7 -> pressPosition;
-                case 8 -> isRetracting ? 1 : 0;
+                case 2 -> burnTime & 0xffff;
+                case 3 -> burnTime >>> 16;
+                case 4 -> FUEL_PER_OPERATION;
+                case 5 -> speed;
+                case 6 -> MAX_SPEED;
+                case 7 -> heatState;
+                case 8 -> pressPosition;
+                case 9 -> isRetracting ? 1 : 0;
                 default -> 0;
             };
         }
         
         @Override
-        public void set(int index, int value) {
-            switch (index) {
-                case 0 -> press = value;
-                case 2 -> burnTime = value;
-                case 4 -> speed = value;
-                case 6 -> heatState = value;
-                case 7 -> pressPosition = value;
-                case 8 -> isRetracting = value == 1;
-            }
-        }
+        public void set(int index, int value) {} // Authoritative snapshot; clients have separate menu data.
         
         @Override
         public int getCount() {
-            return 9;
+            return MENU_DATA_COUNT;
         }
     };
 
@@ -121,7 +113,7 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
 
     //? if forge {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+    public @NotNull <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         // Пресс НЕ является частью энергетической сети и не должен цепляться проводами/заряжаться.
         if (cap == ModCapabilities.HBM_ENERGY_PROVIDER
                 || cap == ModCapabilities.HBM_ENERGY_RECEIVER
@@ -129,7 +121,7 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
                 || cap == ForgeCapabilities.ENERGY) {
             return LazyOptional.empty();
         }
-        return super.getCapability(cap, side);
+        return super.getMachineCapability(cap, side);
     }
     //?}
 
@@ -148,7 +140,7 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         return switch (slot) {
-            case FUEL_SLOT -> getBurnTime(stack.getItem()) > 0;
+            case FUEL_SLOT -> fuelTicks(stack) > 0;
             case STAMP_SLOT -> true; // Проверка на stamp type может быть добавлена
             case MATERIAL_SLOT -> true;
             case OUTPUT_SLOT -> false; // Выходной слот только для результатов
@@ -188,10 +180,10 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
         // Добавление топлива (как у генератора)
         ItemStack fuelStack = inventory.getStackInSlot(FUEL_SLOT);
         if (!fuelStack.isEmpty() && burnTime < FUEL_PER_OPERATION) {
-            int fuelValue = getBurnTime(fuelStack.getItem());
+            int fuelValue = fuelTicks(fuelStack);
             if (fuelValue > 0) {
-                burnTime += fuelValue * 20; // Конвертируем секунды в тики
-                fuelStack.shrink(1);
+                burnTime = (int) Math.min(Integer.MAX_VALUE, (long) burnTime + fuelValue);
+                consumeFuel(fuelStack);
                 needsSync = true;
             }
         }
@@ -377,10 +369,30 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
     
     // ==================== UTILITY ====================
     
-    public int getBurnTime(Item item) {
-        int vanillaBurnTimeTicks = AbstractFurnaceBlockEntity.getFuel().getOrDefault(item, 0);
-        if (vanillaBurnTimeTicks <= 0) return 0;
-        return vanillaBurnTimeTicks / 20;
+    /** Exact furnace burn ticks, including stack-dependent mod fuels and Forge fuel events. */
+    public static int fuelTicks(ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        //? if forge {
+        return Math.max(0, ForgeHooks.getBurnTime(stack, RecipeType.SMELTING));
+        //?} else {
+        /*return net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.getFuel().getOrDefault(stack.getItem(), 0);
+        *///?}
+    }
+
+    private void consumeFuel(ItemStack fuel) {
+        //? if forge {
+        ItemStack remainder = fuel.copyWithCount(1).getCraftingRemainingItem();
+        //?} else {
+        /*var remainderItem = fuel.getItem().getCraftingRemainingItem();
+        ItemStack remainder = remainderItem == null ? ItemStack.EMPTY : new ItemStack(remainderItem);
+        *///?}
+        ItemStack left = fuel.copy();
+        left.shrink(1);
+        inventory.setStackInSlot(FUEL_SLOT, left.isEmpty() ? remainder : left);
+        if (!left.isEmpty() && !remainder.isEmpty()) {
+            // A stackable container fuel must not overwrite the unburned stack.
+            Containers.dropItemStack(level, worldPosition.getX() + .5, worldPosition.getY() + 1, worldPosition.getZ() + .5, remainder);
+        }
     }
     
     public int getHeatState() {
@@ -428,7 +440,7 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
     public void load(CompoundTag tag) {
         super.load(tag);
         press = tag.getInt("press");
-        burnTime = tag.getInt("burnTime");
+        burnTime = Math.max(0, tag.getInt("burnTime"));
         speed = tag.getInt("speed");
         isRetracting = tag.getBoolean("isRetracting");
         delay = tag.getInt("delay");

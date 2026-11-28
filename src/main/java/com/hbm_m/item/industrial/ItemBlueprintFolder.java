@@ -8,6 +8,8 @@ import org.jetbrains.annotations.Nullable;
 import com.hbm_m.platform.PlatformHooks;
 import com.hbm_m.recipe.AssemblerRecipe;
 import com.hbm_m.recipe.ChemicalPlantRecipe;
+import com.hbm_m.recipe.PlasmaForgeRecipes;
+import net.minecraft.resources.ResourceLocation;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -36,6 +38,12 @@ public class ItemBlueprintFolder extends Item {
             return PlatformHooks.getItemTag(folderStack).getString("blueprintPool");
         }
         return "";
+    }
+
+    /** Preserve old bare HBM pool strings without aliasing a third-party namespace. */
+    public static boolean matchesBlueprintPool(String actual, @Nullable ResourceLocation expected) {
+        return expected != null && (expected.toString().equals(actual)
+                || "hbm_m".equals(expected.getNamespace()) && expected.getPath().equals(actual));
     }
 
     @Override
@@ -77,8 +85,10 @@ public class ItemBlueprintFolder extends Item {
                 .stream()
                 .filter(r -> pool.equals(r.getBlueprintPool()))
                 .toList();
+            var plasmaRecipes = PlasmaForgeRecipes.all().stream()
+                .filter(r -> matchesBlueprintPool(pool, r.getBlueprintPool())).toList();
 
-            if (assemblerRecipes.isEmpty() && chemicalRecipes.isEmpty()) {
+            if (assemblerRecipes.isEmpty() && chemicalRecipes.isEmpty() && plasmaRecipes.isEmpty()) {
                 tooltip.add(Component.empty());
                 tooltip.add(Component.translatable("item.hbm_m.blueprint_folder.obsolete")
                     .withStyle(ChatFormatting.RED));
@@ -109,6 +119,15 @@ public class ItemBlueprintFolder extends Item {
                 }
                 tooltip.add(Component.literal(" • ")
                     .append(recipe.getResultItem(level.registryAccess()).getHoverName())
+                    .withStyle(ChatFormatting.YELLOW));
+                count++;
+            }
+            for (var recipe : plasmaRecipes) {
+                if (count >= 10) {
+                    tooltip.add(Component.literal(" ...").withStyle(ChatFormatting.DARK_GRAY));
+                    return;
+                }
+                tooltip.add(Component.literal(" • ").append(recipe.getOutput().getHoverName())
                     .withStyle(ChatFormatting.YELLOW));
                 count++;
             }

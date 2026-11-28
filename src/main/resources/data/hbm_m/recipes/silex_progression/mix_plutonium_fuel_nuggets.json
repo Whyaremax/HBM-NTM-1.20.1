@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "hbm_m:nugget_pu_mix",
+      "count": 1
+    },
+    {
+      "item": "hbm_m:nugget_pu_mix",
+      "count": 1
+    },
+    {
+      "tag": "forge:nuggets/u238",
+      "count": 1
+    },
+    {
+      "tag": "forge:nuggets/u238",
+      "count": 1
+    },
+    {
+      "tag": "forge:nuggets/u238",
+      "count": 1
+    },
+    {
+      "tag": "forge:nuggets/u238",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "hbm_m:billet_plutonium_fuel",
+    "count": 1
+  }
+}
+

@@ -1,6 +1,7 @@
 package com.hbm_m.network;
 
 import com.hbm_m.blockentity.machines.MachineZirnoxBlockEntity;
+import com.hbm_m.inventory.menu.MachineZirnoxMenu;
 
 import dev.architectury.networking.NetworkManager.PacketContext;
 import net.minecraft.core.BlockPos;
@@ -35,12 +36,21 @@ public class ZirnoxControlPacket implements C2SPacket {
             if (!(context.getPlayer() instanceof ServerPlayer player)) {
                 return;
             }
-
-            var blockEntity = player.level().getBlockEntity(packet.pos);
-            if (blockEntity instanceof MachineZirnoxBlockEntity zirnox) {
-                zirnox.handleButtonPress(packet.action);
-            }
+            apply(player, packet.pos, packet.action);
         });
+    }
+
+    /** The network handler and dedicated tests share the exact authorization path. */
+    public static boolean apply(ServerPlayer player, BlockPos pos, int action) {
+        if (player == null || pos == null || action != ACTION_CONTROL && action != ACTION_VENT
+                || player.isSpectator() || !player.isAlive() || !player.level().hasChunkAt(pos)
+                || !(player.containerMenu instanceof MachineZirnoxMenu menu) || !menu.stillValid(player)
+                || !menu.getBlockEntity().getBlockPos().equals(pos)) return false;
+        var blockEntity = player.level().getBlockEntity(pos);
+        if (!(blockEntity instanceof MachineZirnoxBlockEntity zirnox) || menu.getBlockEntity() != zirnox || !zirnox.isFacilityReady())
+            return false;
+        zirnox.handleButtonPress(action);
+        return true;
     }
 
     public static void sendToServer(BlockPos pos, int action) {

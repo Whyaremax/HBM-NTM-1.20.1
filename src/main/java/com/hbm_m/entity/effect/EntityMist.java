@@ -1,11 +1,14 @@
 package com.hbm_m.entity.effect;
 
 import com.hbm_m.damagesource.ModDamageSources;
+import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.inventory.fluid.FluidType;
 import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.inventory.fluid.trait.FT_Corrosive;
 import com.hbm_m.inventory.fluid.trait.FT_Poison;
 import com.hbm_m.inventory.fluid.trait.FT_VentRadiation;
+import com.hbm_m.item.protection.RespiratorFilterItem.Protection;
+import com.hbm_m.item.protection.RespiratorItem;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -117,13 +120,19 @@ public class EntityMist extends Entity {
         Level level = this.level();
         DamageSource cloud = ModDamageSources.cloud(level);
 
-        if (type.getFluid() == ModFluids.PHOSGENE.getSource()) {
-            if (level.getGameTime() % 20L == 0L) {
+        Fluid fluid = type.getFluid();
+        boolean breathingPulse = level.getGameTime() % 20L == 0L;
+        if (ModFluids.PHOSGENE.getSource().isSame(fluid)) {
+            if (ModClothConfig.get().enableToxicGasHazard && breathingPulse
+                    && !RespiratorItem.blockExposure(living, Protection.LUNG_GAS)) {
                 living.hurt(cloud, (float) (4.0D * intensity));
             }
             return;
         }
 
+        // Only named HBM gas gets the breathing check; liquid contact and third-party fluids do not.
+        boolean sourGas = ModFluids.SOURGAS.getSource().isSame(fluid);
+        if (sourGas && !ModClothConfig.get().enableToxicGasHazard) return;
         FT_Corrosive corrosive = type.getTrait(FT_Corrosive.class);
         if (corrosive != null) {
             living.hurt(cloud, corrosive.getRating() / 60.0F);
@@ -135,7 +144,7 @@ public class EntityMist extends Entity {
         }
 
         FT_Poison poison = type.getTrait(FT_Poison.class);
-        if (poison != null) {
+        if (poison != null && (!sourGas || breathingPulse && !RespiratorItem.blockExposure(living, Protection.LUNG_GAS))) {
             living.addEffect(new MobEffectInstance(
                     poison.isWithering() ? MobEffects.WITHER : MobEffects.POISON,
                     (int) (5 * 20 * intensity)));

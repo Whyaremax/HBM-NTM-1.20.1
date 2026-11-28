@@ -1,94 +1,41 @@
 package com.hbm_m.blockentity.machines;
 
-//? if forge {
-import org.jetbrains.annotations.NotNull;
-
+import com.hbm_m.api.fluids.IFluidStandardReceiverMK2;
 import com.hbm_m.api.fluids.VanillaFluidEquivalence;
-import com.hbm_m.inventory.fluid.tank.FluidTank;
-
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 
-/**
- * Forge fluid capability bridge for the Solar Boiler.
- * Tank 0 = water (input only), tank 1 = steam (output only).
- */
-public class SolarBoilerFluidHandler implements IFluidHandler {
-
-    private final MachineSolarBoilerBlockEntity blockEntity;
-
-    public SolarBoilerFluidHandler(MachineSolarBoilerBlockEntity blockEntity) {
-        this.blockEntity = blockEntity;
+/** Generation-guarded ordinary Forge water-input/steam-output port. */
+public final class SolarBoilerFluidHandler implements IFluidHandler {
+    private final MachineSolarBoilerBlockEntity owner;
+    private final int generation;
+    public SolarBoilerFluidHandler(MachineSolarBoilerBlockEntity owner){this(owner,owner.getFluidGeneration());}
+    public SolarBoilerFluidHandler(MachineSolarBoilerBlockEntity owner,int generation){this.owner=owner;this.generation=generation;}
+    private boolean live(){return owner.isPortLive(generation);}
+    @Override public int getTanks(){return 2;}
+    @Override public FluidStack getFluidInTank(int index){
+        var tank=owner.getTank(index);
+        return live()&&tank!=null&&!tank.isEmpty()?new FluidStack(VanillaFluidEquivalence.forVanillaContainerFill(tank.getStoredFluid()),tank.getFill()):FluidStack.EMPTY;
     }
-
-    @Override
-    public int getTanks() {
-        return 2;
+    @Override public int getTankCapacity(int index){var tank=owner.getTank(index);return tank==null?0:tank.getMaxFill();}
+    @Override public boolean isFluidValid(int index,FluidStack stack){return live()&&index==0&&!stack.isEmpty()&&VanillaFluidEquivalence.sameSubstance(stack.getFluid(),Fluids.WATER);}
+    @Override public int fill(FluidStack stack,FluidAction action){
+        if(!isFluidValid(0,stack))return 0;
+        var tank=owner.getTank(0);if(!IFluidStandardReceiverMK2.receiverTankMatches(tank,stack.getFluid(),0))return 0;
+        int amount=Math.min(stack.getAmount(),Math.max(0,tank.getMaxFill()-tank.getFill()));
+        return action.execute()?tank.fillMb(stack.getFluid(),amount):amount;
     }
-
-    @Override
-    public @NotNull FluidStack getFluidInTank(int tank) {
-        FluidTank target = blockEntity.getTank(tank);
-        if (target == null || target.getFill() <= 0) {
-            return FluidStack.EMPTY;
-        }
-        return new FluidStack(target.getTankType(), target.getFill());
+    @Override public FluidStack drain(FluidStack stack,FluidAction action){
+        var tank=owner.getTank(1);
+        return stack.isEmpty()||tank.isEmpty()||!VanillaFluidEquivalence.sameSubstance(stack.getFluid(),tank.getStoredFluid())?FluidStack.EMPTY:drain(stack.getAmount(),action);
     }
-
-    @Override
-    public int getTankCapacity(int tank) {
-        return blockEntity.getTank(tank).getMaxFill();
-    }
-
-    @Override
-    public boolean isFluidValid(int tank, @NotNull FluidStack stack) {
-        if (stack.isEmpty()) return false;
-        if (tank != MachineSolarBoilerBlockEntity.TANK_WATER) return false;
-        return VanillaFluidEquivalence.sameSubstance(stack.getFluid(), blockEntity.getTank(MachineSolarBoilerBlockEntity.TANK_WATER).getTankType());
-    }
-
-    @Override
-    public int fill(FluidStack resource, FluidAction action) {
-        if (resource.isEmpty()) return 0;
-
-        FluidTank water = blockEntity.getTank(MachineSolarBoilerBlockEntity.TANK_WATER);
-        if (!VanillaFluidEquivalence.sameSubstance(resource.getFluid(), water.getTankType())) return 0;
-
-        int maxInsert = Math.min(resource.getAmount(), water.getMaxFill() - water.getFill());
-        if (maxInsert <= 0) return 0;
-
-        if (action == FluidAction.SIMULATE) {
-            return maxInsert;
-        }
-
-        return water.fillMb(resource.getFluid(), maxInsert);
-    }
-
-    @Override
-    public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
-        if (resource.isEmpty()) return FluidStack.EMPTY;
-
-        FluidTank steam = blockEntity.getTank(MachineSolarBoilerBlockEntity.TANK_STEAM);
-        if (steam.getFill() <= 0) return FluidStack.EMPTY;
-        if (!VanillaFluidEquivalence.sameSubstance(steam.getTankType(), resource.getFluid())) return FluidStack.EMPTY;
-
-        int planned = Math.min(resource.getAmount(), steam.getFill());
-        if (planned <= 0) return FluidStack.EMPTY;
-
-        int drained = action == FluidAction.EXECUTE ? steam.drainMb(planned) : planned;
-        return drained > 0 ? new FluidStack(steam.getTankType(), drained) : FluidStack.EMPTY;
-    }
-
-    @Override
-    public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
-        if (maxDrain <= 0) return FluidStack.EMPTY;
-
-        FluidTank steam = blockEntity.getTank(MachineSolarBoilerBlockEntity.TANK_STEAM);
-        if (steam.getFill() <= 0) return FluidStack.EMPTY;
-
-        int planned = Math.min(maxDrain, steam.getFill());
-        int drained = action == FluidAction.EXECUTE ? steam.drainMb(planned) : planned;
-        return drained > 0 ? new FluidStack(steam.getTankType(), drained) : FluidStack.EMPTY;
+    @Override public FluidStack drain(int amount,FluidAction action){
+        var tank=owner.getTank(1);if(!live()||amount<=0||tank.isEmpty()||tank.getPressure()!=0)return FluidStack.EMPTY;
+        Fluid fluid=VanillaFluidEquivalence.forVanillaContainerFill(tank.getStoredFluid());
+        int taken=Math.min(amount,tank.getFill());
+        if(action.execute())tank.drainMb(taken);
+        return new FluidStack(fluid,taken);
     }
 }
-//?}

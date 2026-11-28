@@ -83,7 +83,7 @@ public class EntityCreeperNuclear extends Creeper {
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         this.spawnAtLocation(new ItemStack(Blocks.TNT));
-        // coin_creeper, NUKE_STANDARD ammo, bossCreeper — после порта соответствующих систем
+        if (getRandom().nextInt(3) == 0) spawnAtLocation(com.hbm_m.item.ModItems.COIN_CREEPER.get());
     }
 
     /** Взрыв (оригинал {@code func_146077_cc} / ExplosionNukeSmall). Вызывается из {@link com.hbm_m.mixin.CreeperMixin}. */

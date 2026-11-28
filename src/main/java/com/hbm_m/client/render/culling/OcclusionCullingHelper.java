@@ -150,6 +150,11 @@ public final class OcclusionCullingHelper {
         }
     }
 
+    /** Cheap frustum-only test, independent of optional world raycasts. */
+    public static boolean isWithinCameraFrustum(AABB renderBounds) {
+        return aabbPassesBerPassFrustum(renderBounds);
+    }
+
     /** Тот же тест AABB, что vanilla делает для BE перед {@code render}. */
     private static boolean aabbPassesBerPassFrustum(AABB renderBounds) {
         Frustum f = blockEntityPassFrustum;

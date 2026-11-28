@@ -1,0 +1,22 @@
+{
+  "format_version": 1,
+  "translation_key": "block.hbm_m.nuke_mike",
+  "gui_layout": "hbm_m:ivy_mike",
+  "breaks_bedrock": true,
+  "radius_config": "mikeRadius",
+  "fuse_ticks": 100,
+  "fallout": true,
+  "radiation": true,
+  "emp": true,
+  "mushroom_type": 0,
+  "components": [
+    "hbm_m:fat_man_explosive",
+    "hbm_m:fat_man_explosive",
+    "hbm_m:fat_man_explosive",
+    "hbm_m:fat_man_explosive",
+    "hbm_m:fat_man_core",
+    "hbm_m:mike_core",
+    "hbm_m:mike_deut",
+    "hbm_m:mike_cooling_unit"
+  ]
+}

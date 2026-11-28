@@ -1,0 +1,41 @@
+{
+  "type": "hbm_m:purex",
+  "duration": 100,
+  "power": 1500,
+  "item_inputs": [
+    {
+      "item": "hbm_m:waste_plate_u233",
+      "count": 1
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "hbm_m:kerosene",
+      "amount": 500
+    },
+    {
+      "fluid": "hbm_m:nitric_acid",
+      "amount": 250
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "hbm_m:nugget_u235",
+      "count": 1
+    },
+    {
+      "item": "hbm_m:i131_powder_tiny",
+      "count": 1
+    },
+    {
+      "item": "hbm_m:sr90_powder_tiny",
+      "count": 1
+    },
+    {
+      "item": "hbm_m:nuclear_waste_tiny",
+      "count": 6
+    }
+  ],
+  "fluid_outputs": []
+}
+

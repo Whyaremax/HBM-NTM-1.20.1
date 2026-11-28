@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:industry/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:oil_detector"
+    },
+    "title": {
+      "text": "*Eagle sound*"
+    },
+    "description": {
+      "text": "Find an oil deposit with the Oil Detector or mine an oil-bearing block."
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "hbm_m:oil_found"
+    }
+  }
+}

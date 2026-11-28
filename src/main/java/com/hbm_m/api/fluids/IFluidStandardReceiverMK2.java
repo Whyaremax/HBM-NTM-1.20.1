@@ -49,7 +49,7 @@ public interface IFluidStandardReceiverMK2 extends IFluidReceiverMK2 {
             if (space <= 0) break;
             int chunk = (int) Math.min(Math.min(left, space), Integer.MAX_VALUE);
             if (chunk <= 0) break;
-            int filled = t.fillMb(fillFluid, chunk);
+            int filled = t.fillNativeMb(fillFluid, t.getPressure(), chunk);
             if (filled <= 0) break;
             done += filled;
             left -= filled;

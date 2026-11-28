@@ -2,7 +2,7 @@ package com.hbm_m.hazard.type;
 
 import java.util.List;
 
-import com.hbm_m.config.RadiationConfig;
+import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.hazard.modifier.HazardModifier;
 
 import net.minecraft.ChatFormatting;
@@ -17,7 +17,7 @@ public class HazardTypeExplosive extends HazardTypeBase {
 
     @Override
     public void onUpdate(LivingEntity target, float level, ItemStack stack) {
-        if (RadiationConfig.disableExplosive) {
+        if (!ModClothConfig.get().enableExplosiveHazard) {
             return;
         }
 
@@ -31,7 +31,7 @@ public class HazardTypeExplosive extends HazardTypeBase {
 
     @Override
     public void updateEntity(ItemEntity item, float level) {
-        if (RadiationConfig.disableExplosive) {
+        if (!ModClothConfig.get().enableExplosiveHazard) {
             return;
         }
 

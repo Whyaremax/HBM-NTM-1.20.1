@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "hbm_m:ncrpa_helmet"}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "hbm_m:ncrpa_plate"}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "hbm_m:ncrpa_legs"}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "hbm_m:ncrpa_boots"}]}
+  ]
+}

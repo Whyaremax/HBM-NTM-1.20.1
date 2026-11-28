@@ -116,6 +116,8 @@ public abstract class DoorDecl {
 
     public abstract String[] getPartNames();
 
+    public final boolean isSiloHatch() { return this == SILO_HATCH || this == SILO_HATCH_LARGE; }
+
     /**
      * Выбор модели по умолчанию при первой установке двери.
      * По умолчанию LEGACY. Для round_airlock_door - MODERN + default.
@@ -1423,8 +1425,8 @@ public abstract class DoorDecl {
                 @Override public ResourceLocation getBlockId() { return ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "silo_hatch");
         //?}
  }
-        @Override public String[] getPartNames() { return new String[] { "frame", "door" }; }
-        @Override public int getOpenTime() { return 60; }
+        @Override public String[] getPartNames() { return new String[] { "Frame", "Hatch" }; }
+        @Override public int getOpenTime() { return 100; }
         @Override public boolean remoteControllable() { return true; }
         @Override public int getBlockOffset() { return 2; }
 
@@ -1456,10 +1458,9 @@ public abstract class DoorDecl {
 
         private float smoothstep(float t) { return t * t * (3.0f - 2.0f * t); }
 
-        @Override public SoundEvent getOpenSoundEnd() { return ModSounds.DOOR_WGH_BIG_STOP.get(); }
-        @Override public SoundEvent getOpenSoundLoop() { return ModSounds.DOOR_WGH_BIG_START.get(); }
-        @Override public SoundEvent getCloseSoundEnd() { return ModSounds.DOOR_WGH_BIG_STOP.get(); }
-        @Override public float getSoundVolume() { return 2.0f; }
+        @Override public SoundEvent getOpenSoundStart() { return ModSounds.SILO_HATCH_OPEN.get(); }
+        @Override public SoundEvent getCloseSoundStart() { return ModSounds.SILO_HATCH_CLOSE.get(); }
+        @Override public float getSoundVolume() { return 3.0f; }
     };
 
     public static final DoorDecl SILO_HATCH_LARGE = new DoorDecl() {
@@ -1499,8 +1500,8 @@ public abstract class DoorDecl {
                 @Override public ResourceLocation getBlockId() { return ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "silo_hatch_large");
         //?}
  }
-        @Override public String[] getPartNames() { return new String[] { "frame", "door" }; }
-        @Override public int getOpenTime() { return 60; }
+        @Override public String[] getPartNames() { return new String[] { "Frame", "Hatch" }; }
+        @Override public int getOpenTime() { return 100; }
         @Override public boolean remoteControllable() { return true; }
         @Override public int getBlockOffset() { return 3; }
 
@@ -1532,10 +1533,9 @@ public abstract class DoorDecl {
 
         private float smoothstep(float t) { return t * t * (3.0f - 2.0f * t); }
 
-        @Override public SoundEvent getOpenSoundEnd() { return ModSounds.DOOR_WGH_BIG_STOP.get(); }
-        @Override public SoundEvent getOpenSoundLoop() { return ModSounds.DOOR_WGH_BIG_START.get(); }
-        @Override public SoundEvent getCloseSoundEnd() { return ModSounds.DOOR_WGH_BIG_STOP.get(); }
-        @Override public float getSoundVolume() { return 2.0f; }
+        @Override public SoundEvent getOpenSoundStart() { return ModSounds.SILO_HATCH_OPEN.get(); }
+        @Override public SoundEvent getCloseSoundStart() { return ModSounds.SILO_HATCH_CLOSE.get(); }
+        @Override public float getSoundVolume() { return 3.0f; }
     };
 
     public static final DoorDecl CARGO_DOOR = new DoorDecl() {

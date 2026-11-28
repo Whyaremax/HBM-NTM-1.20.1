@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:nuke_boy"
+    },
+    "title": {
+      "text": "Hiroshima^2"
+    },
+    "description": {
+      "text": "Assemble and detonate Little Boy, one of HBM's early fission designs."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

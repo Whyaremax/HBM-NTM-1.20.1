@@ -1,0 +1,5 @@
+package com.hbm_m.inventory.menu;
+import static org.junit.jupiter.api.Assertions.*;import java.nio.file.*;import javax.imageio.ImageIO;import org.junit.jupiter.api.Test;
+class SolidifierArtworkTest{
+ @Test void originalOutputBatteryIdentifierAndFluidFramesRemainMeasured()throws Exception{var root=Paths.get("").toAbsolutePath();while(!Files.exists(root.resolve("src/main/resources"))&&root.getParent()!=null)root=root.getParent();var image=ImageIO.read(root.resolve("src/main/resources/assets/hbm_m/textures/gui/processing/gui_solidifier.png").toFile());for(int y:new int[]{45,72}){assertEquals(0xff44433f,image.getRGB(70,y-1));assertEquals(0xff787770,image.getRGB(71,y));assertEquals(0xffc7c1a3,image.getRGB(87,y));}assertEquals(0xff232323,image.getRGB(133,71));assertEquals(0xff4f4f4f,image.getRGB(134,72));assertEquals(0xff888888,image.getRGB(150,72));assertEquals(0xff44433f,image.getRGB(34,35));assertEquals(0xffc7c1a3,image.getRGB(51,36));assertEquals(0xff232323,image.getRGB(133,17));assertEquals(0xff888888,image.getRGB(150,18));}
+}

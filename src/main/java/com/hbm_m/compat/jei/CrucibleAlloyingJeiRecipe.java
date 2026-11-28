@@ -1,7 +1,7 @@
 package com.hbm_m.compat.jei;
 
-import com.hbm_m.recipe.CrucibleAlloyingRecipe;
-import net.minecraft.world.item.ItemStack;
+import com.hbm_m.recipe.MoltenAlloyRecipe;
+import java.util.Arrays;
 
 import java.util.List;
 
@@ -15,14 +15,17 @@ import java.util.List;
  */
 public class CrucibleAlloyingJeiRecipe {
 
-    private final List<ItemStack> inputs;
-    private final List<ItemStack> outputs;
+    private final List<MoltenMaterialJeiIngredient> inputs;
+    private final List<MoltenMaterialJeiIngredient> outputs;
+    private final int reactions;
 
-    public CrucibleAlloyingJeiRecipe(CrucibleAlloyingRecipe recipe) {
-        this.inputs  = recipe.getInputs();
-        this.outputs = recipe.getOutputs();
+    public CrucibleAlloyingJeiRecipe(MoltenAlloyRecipe recipe) {
+        this.inputs = Arrays.stream(recipe.displayInputs()).map(s -> new MoltenMaterialJeiIngredient(s.type,s.amount)).toList();
+        this.outputs = Arrays.stream(recipe.displayOutputs()).map(s -> new MoltenMaterialJeiIngredient(s.type,s.amount)).toList();
+        this.reactions = recipe.displayBatch();
     }
 
-    public List<ItemStack> getInputs()  { return inputs; }
-    public List<ItemStack> getOutputs() { return outputs; }
+    public List<MoltenMaterialJeiIngredient> getInputs() { return inputs; }
+    public List<MoltenMaterialJeiIngredient> getOutputs() { return outputs; }
+    public int reactions() { return reactions; }
 }

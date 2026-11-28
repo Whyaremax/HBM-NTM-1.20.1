@@ -44,6 +44,7 @@ public class OverlayGeiger {
         
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
+        if (player != null && com.hbm_m.powerarmor.HEVArmor.wearsFullSuit(player)) return;
         long currentTime = System.currentTimeMillis();
         if (currentTime - lastInventoryCheckTime > INVENTORY_CHECK_INTERVAL) {
             lastInventoryCheckTime = currentTime; // Сбрасываем таймер

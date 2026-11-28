@@ -8,7 +8,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 public class MachineRbmkConsoleMenu extends AbstractContainerMenu {
@@ -16,26 +15,16 @@ public class MachineRbmkConsoleMenu extends AbstractContainerMenu {
     private final MachineRbmkConsoleBlockEntity blockEntity;
 
     public MachineRbmkConsoleMenu(int id, Inventory inventory, FriendlyByteBuf extraData) {
-        this(id, inventory, getBlockEntity(inventory, extraData));
+        this(id, getBlockEntity(inventory, extraData));
     }
 
-    public MachineRbmkConsoleMenu(int id, Inventory inventory, MachineRbmkConsoleBlockEntity blockEntity) {
+    private MachineRbmkConsoleMenu(int id, MachineRbmkConsoleBlockEntity blockEntity) {
         super(ModMenuTypes.RBMK_CONSOLE_MENU.get(), id);
         this.blockEntity = blockEntity;
-
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 122 + row * 18));
-            }
-        }
-
-        for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(inventory, col, 8 + col * 18, 180));
-        }
     }
 
-    public static MachineRbmkConsoleMenu create(int id, Inventory inventory, MachineRbmkConsoleBlockEntity blockEntity) {
-        return new MachineRbmkConsoleMenu(id, inventory, blockEntity);
+    public static MachineRbmkConsoleMenu create(int id, MachineRbmkConsoleBlockEntity blockEntity) {
+        return new MachineRbmkConsoleMenu(id, blockEntity);
     }
 
     private static MachineRbmkConsoleBlockEntity getBlockEntity(Inventory inventory, FriendlyByteBuf buffer) {

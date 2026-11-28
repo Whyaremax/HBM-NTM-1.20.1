@@ -1,0 +1,13 @@
+{
+  "feature": "hbm_m:depth_borax",
+  "placement": [
+    {"type": "minecraft:rarity_filter", "chance": 16},
+    {"type": "minecraft:in_square"},
+    {"type": "minecraft:height_range", "height": {
+      "type": "minecraft:uniform",
+      "min_inclusive": {"above_bottom": 0},
+      "max_inclusive": {"above_bottom": 2}
+    }},
+    {"type": "minecraft:biome"}
+  ]
+}

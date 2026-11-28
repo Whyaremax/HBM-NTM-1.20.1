@@ -1,0 +1,21 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "panel": "hbm_m:block/rbmk/rbmk_display",
+    "particle": "#panel"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 4],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": { "texture": "#panel" },
+        "south": { "texture": "#panel", "cullface": "south" },
+        "east": { "texture": "#panel", "cullface": "east" },
+        "west": { "texture": "#panel", "cullface": "west" },
+        "up": { "texture": "#panel", "cullface": "up" },
+        "down": { "texture": "#panel", "cullface": "down" }
+      }
+    }
+  ]
+}

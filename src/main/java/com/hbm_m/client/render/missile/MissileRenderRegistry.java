@@ -29,6 +29,7 @@ public final class MissileRenderRegistry {
         register(ModItems.MISSILE_EMP, MissileTextures.MISSILE_MICRO_EMP, RenderMissileType.TYPE_TIER0);
 
         register(ModItems.MISSILE_GENERIC, MissileTextures.MISSILE_V2, RenderMissileType.TYPE_TIER1);
+        register(ModItems.MISSILE_CUSTOM, MissileTextures.MISSILE_V2, RenderMissileType.TYPE_TIER1);
         register(ModItems.MISSILE_INCENDIARY, MissileTextures.MISSILE_V2_INC, RenderMissileType.TYPE_TIER1);
         register(ModItems.MISSILE_CLUSTER, MissileTextures.MISSILE_V2_CL, RenderMissileType.TYPE_TIER1);
         register(ModItems.MISSILE_BUSTER, MissileTextures.MISSILE_V2_BU, RenderMissileType.TYPE_TIER1);
@@ -36,6 +37,7 @@ public final class MissileRenderRegistry {
         BY_ITEM.put(ModItems.MISSILE_STEALTH.get(), MissileRenderData.stealth(itemId(ModItems.MISSILE_STEALTH)));
 
         register(ModItems.MISSILE_ABM, MissileTextures.MISSILE_ABM, RenderMissileType.TYPE_ABM);
+        register(ModItems.MISSILE_ANTI_BALLISTIC, MissileTextures.MISSILE_ABM, RenderMissileType.TYPE_ABM);
 
         registerLarge(ModItems.MISSILE_STRONG, MissileTextures.MISSILE_STRONG, RenderMissileType.TYPE_TIER2);
         registerLarge(ModItems.MISSILE_INCENDIARY_STRONG, MissileTextures.MISSILE_STRONG_INC, RenderMissileType.TYPE_TIER2);
@@ -83,5 +85,10 @@ public final class MissileRenderRegistry {
     @Nullable
     public static MissileRenderData get(Item item) {
         return BY_ITEM.get(item);
+    }
+
+    /** Immutable view used by asset validation and client smoke tests. */
+    public static Map<Item, MissileRenderData> all() {
+        return Map.copyOf(BY_ITEM);
     }
 }

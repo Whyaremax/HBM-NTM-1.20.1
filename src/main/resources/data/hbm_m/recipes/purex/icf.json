@@ -1,0 +1,13 @@
+{
+  "type": "hbm_m:purex",
+  "duration": 300,
+  "power": 10000,
+  "item_inputs": [{"item": "hbm_m:icf_pellet_depleted", "count": 1}],
+  "fluid_inputs": [],
+  "item_outputs": [
+    {"item": "hbm_m:icf_pellet_empty", "count": 1},
+    {"item": "hbm_m:pellet_charged", "count": 1},
+    {"item": "hbm_m:iron_powder", "count": 1}
+  ],
+  "fluid_outputs": [{"fluid": "hbm_m:helium4", "amount": 1250}]
+}

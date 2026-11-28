@@ -17,10 +17,10 @@ import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
 import com.hbm_m.inventory.menu.MachineMiningDrillMenu;
 import com.hbm_m.item.ModItems;
+import com.hbm_m.item.industrial.ItemBedrockOreBase;
 import com.hbm_m.recipe.ModRecipes;
 import com.hbm_m.recipe.ShredderRecipe;
 import com.hbm_m.worldgen.BedrockOreDensity;
-import com.hbm_m.platform.PlatformHooks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -115,16 +115,17 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity {
 
     //? if forge {
     @Override
-    public @org.jetbrains.annotations.NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
+    public @org.jetbrains.annotations.NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getMachineCapability(
             net.minecraftforge.common.capabilities.Capability<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER) {
             return tank.getCapability().cast();
         }
-        return super.getCapability(cap, side);
+        return super.getMachineCapability(cap, side);
     }
     //?}
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineMiningDrillBlockEntity be) {
+        if(be.isRemoved()||!level.hasChunkAt(pos)||level.getBlockEntity(pos)!=be)return;
         if (level.isClientSide) {
             be.clientTick();
         } else {
@@ -209,7 +210,7 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity {
     }
 
     private int maxDepth(Level level, BlockPos pos) {
-        return pos.getY() - level.getMinBuildHeight() - 4;
+        return pos.getY() - level.getMinBuildHeight() - 1;
     }
 
     private int getTargetY(BlockPos pos) {
@@ -223,6 +224,7 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity {
     }
 
     private boolean shouldIgnoreBlock(Level level, BlockState state, BlockPos pos) {
+        if(state.getBlock() instanceof com.hbm_m.block.nature.OreBedrockBlock)return false;
         if (state.isAir()) return true;
         if (IGNORED_BLOCKS.contains(state.getBlock())) return true;
         if (!state.getFluidState().isEmpty()) return true;
@@ -243,11 +245,12 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity {
         for (int x = pos.getX() - RADIUS; x <= pos.getX() + RADIUS; x++) {
             for (int z = pos.getZ() - RADIUS; z <= pos.getZ() + RADIUS; z++) {
                 BlockPos target = new BlockPos(x, y, z);
+                if(!level.hasChunkAt(target))return false;
                 BlockState state = level.getBlockState(target);
                 if (shouldIgnoreBlock(level, state, target)) continue;
 
                 ignoreAll = false;
-                combinedHardness += state.getDestroySpeed(level, target);
+                combinedHardness += state.getBlock() instanceof com.hbm_m.block.nature.OreBedrockBlock?1:state.getDestroySpeed(level, target);
             }
         }
 
@@ -275,7 +278,9 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity {
                 BlockState state = level.getBlockState(target);
                 if (shouldIgnoreBlock(level, state, target)) continue;
 
-                if (enableVeinMiner && drill.vein() && isOre(state)) {
+                if (state.getBlock() instanceof com.hbm_m.block.nature.OreBedrockBlock) {
+                    mineBedrockOre(level,target,drill);
+                } else if (enableVeinMiner && drill.vein() && isOre(state)) {
                     veinRecursionBrake.clear();
                     breakVeinRecursively(level, target, state.getBlock(), drill, 64);
                 } else {
@@ -352,23 +357,17 @@ public class MachineMiningDrillBlockEntity extends BaseMachineBlockEntity {
      */
     private void mineBedrockOre(ServerLevel level, BlockPos pos, DrillProps drill) {
         if (!(level.getBlockEntity(pos) instanceof OreBedrockBlockEntity ore)) return;
+        if (ore.resource.isEmpty()) return;
         if (drill.tier() < ore.tier) return;
 
         if (ore.acidAmountMb > 0) {
-            if (tank.getStoredFluid() != ore.acidType || tank.getFluidAmountMb() < ore.acidAmountMb) return;
+            if (!com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(tank.getStoredFluid(),ore.acidType) || tank.getFluidAmountMb() < ore.acidAmountMb) return;
             tank.drainMb(ore.acidAmountMb);
         }
 
-        level.removeBlock(pos, false);
-
         double mult = 1.0D + drill.fortune() * 0.1D;
-        ItemStack drop = new ItemStack(ModItems.BEDROCK_ORE_BASE.get());
-        CompoundTag nbt = new CompoundTag();
-        for (BedrockOreDensity.Type type : BedrockOreDensity.Type.values()) {
-            double density = BedrockOreDensity.getDensity(pos.getX(), pos.getZ(), type) * mult;
-            nbt.putDouble(type.name().toLowerCase(java.util.Locale.ROOT), density);
-        }
-        PlatformHooks.setItemTag(drop, nbt);
+        ItemStack drop = ore.resource.is(ModItems.BEDROCK_ORE_BASE.get())?ItemBedrockOreBase.create(pos.getX(),pos.getZ(),mult):ore.resource.copy();
+        if(drop.isEmpty())return;
 
         insertOrDrop(pos, drop);
     }

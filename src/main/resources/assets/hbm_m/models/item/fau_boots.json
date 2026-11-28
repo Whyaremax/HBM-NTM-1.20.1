@@ -1,0 +1,44 @@
+{
+  "loader": "hbm_m:fau_armor_parts",
+  "model": "hbm_m:models/armor/fau.obj",
+  "textures": {
+    "default": "hbm_m:block/armor/fau_chest",
+    "particle": "hbm_m:block/armor/fau_chest",
+    "helmet": "hbm_m:block/armor/fau_helmet",
+    "chest": "hbm_m:block/armor/fau_chest",
+    "leftarm": "hbm_m:block/armor/fau_arm",
+    "rightarm": "hbm_m:block/armor/fau_arm",
+    "leftleg": "hbm_m:block/armor/fau_leg",
+    "rightleg": "hbm_m:block/armor/fau_leg",
+    "leftboot": "hbm_m:block/armor/fau_leg",
+    "rightboot": "hbm_m:block/armor/fau_leg",
+    "cassette": "hbm_m:block/armor/fau_cassette"
+  },
+  "display": {
+    "gui": {
+      "rotation": [ 0, 180, 180 ],
+      "translation": [ 0, 17, 0 ],
+      "scale": [ 0.055, 0.055, 0.055 ]
+    },
+    "fixed": {
+      "rotation": [ 0, 180, 180 ],
+      "translation": [ 0, 17, 0 ],
+      "scale": [ 0.055, 0.055, 0.055 ]
+    },
+    "ground": {
+      "rotation": [ 30, 225, -180 ],
+      "translation": [ 0, 9.8, 0 ],
+      "scale": [ 0.03, 0.03, 0.03 ]
+    },
+    "firstperson_righthand": {
+      "rotation": [ 30, 225, -180 ],
+      "translation": [ 2, 7.8, 0 ],
+      "scale": [ 0.03, 0.03, 0.03 ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [ 30, 225, -180 ],
+      "translation": [ 0, 9.3, 0 ],
+      "scale": [ 0.025, 0.025, 0.025 ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+package com.hbm_m.client.render.implementations;
+import com.hbm_m.blockentity.machines.MachinePyroOvenBlockEntity;import com.hbm_m.block.machines.MachinePyroOvenBlock;import com.hbm_m.client.model.SteamFacilityBakedModel;import com.mojang.blaze3d.vertex.PoseStack;import com.mojang.math.Axis;import net.minecraft.client.Minecraft;import net.minecraft.client.renderer.MultiBufferSource;import net.minecraft.client.renderer.blockentity.*;
+/** Original Oven, Slider and Fan groups with unmodified source pivots. */
+public final class PyroOvenRenderer implements BlockEntityRenderer<MachinePyroOvenBlockEntity>{
+ public static final java.util.Set<String> smokeParts=new java.util.HashSet<>();public static boolean smokeMoved;private static double first=Double.NaN;
+ public PyroOvenRenderer(BlockEntityRendererProvider.Context context){}
+ @Override public void render(MachinePyroOvenBlockEntity be,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay){if(!(Minecraft.getInstance().getBlockRenderer().getBlockModel(be.getBlockState()) instanceof SteamFacilityBakedModel model))return;double slide=Math.sin(Math.PI*.5*Math.cos(be.getAnim(partial)*.125))*.5-.5;pose.pushPose();pose.translate(.5,0,.5);pose.mulPose(Axis.YP.rotationDegrees(360-be.getBlockState().getValue(MachinePyroOvenBlock.FACING).toYRot()));draw(model,"Oven",pose,buffers,light,overlay);pose.pushPose();pose.translate(slide,0,0);draw(model,"Slider",pose,buffers,light,overlay);pose.popPose();pose.translate(1.5,0,1.5);pose.mulPose(Axis.YP.rotationDegrees(be.getAnim(partial)*45%360));pose.translate(-1.5,0,-1.5);draw(model,"Fan",pose,buffers,light,overlay);pose.popPose();if(Boolean.getBoolean("hbm_m.clientSmoke")){if(Double.isNaN(first))first=slide;else smokeMoved|=Math.abs(first-slide)>.01;}}
+ private static void draw(SteamFacilityBakedModel m,String p,PoseStack pose,MultiBufferSource b,int l,int o){FusionAttachmentRenderer.draw(m,p,pose,b,l,o);if(Boolean.getBoolean("hbm_m.clientSmoke")&&!m.part(p).isEmpty())smokeParts.add(p);}
+ @Override public boolean shouldRenderOffScreen(MachinePyroOvenBlockEntity be){return true;}
+}

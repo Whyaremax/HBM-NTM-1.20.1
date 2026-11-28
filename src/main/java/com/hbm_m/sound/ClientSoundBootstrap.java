@@ -80,6 +80,27 @@ public final class ClientSoundBootstrap {
         }
     }
 
+    public static void updateTurbineSound(BlockEntity be, boolean playing, double range, Supplier<?> supplier) {
+        if (!isClientSide(be.getLevel())) return;
+        try {
+            TurbineSoundMethod.UPDATE.invoke(null, be.getBlockPos(), playing, range, supplier);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static final class TurbineSoundMethod {
+        private static final Method UPDATE = resolve();
+
+        private static Method resolve() {
+            try {
+                return managerClass().getMethod("updateTurbineSound", BlockPos.class, boolean.class, double.class, Supplier.class);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+    }
+
     public static void updateSound(BlockEntity be, boolean shouldBePlaying, Supplier<?> soundSupplier) {
         if (be == null || be.getLevel() == null || !be.getLevel().isClientSide()) {
             return;

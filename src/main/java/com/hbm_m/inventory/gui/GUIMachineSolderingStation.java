@@ -37,25 +37,26 @@ public class GUIMachineSolderingStation extends GuiInfoScreen<MachineSolderingSt
         g.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
 
         // Collision Prevention indicator (texture at 192, 14 in GUI sheet)
-        if (solderer.collisionPrevention)
+        if (menu.isCollisionPrevention())
             g.blit(TEXTURE, leftPos + 5, topPos + 66, 192, 14, 10, 10);
 
         // Power bar
-        int power = (int)(solderer.getEnergyStored() * 52L / Math.max(solderer.getMaxEnergyStored(), 1L));
+        int power = (int)(menu.getEnergyStored() * 52D / Math.max(menu.getMaxEnergyStored(), 1L));
         power = Math.min(power, 52);
         if (power > 0)
             g.blit(TEXTURE, leftPos + 152, topPos + 70 - power, 176, 52 - power, 16, power);
 
         // Progress bar (original y = 28)
-        int progress = solderer.getProgressScaled(33);
+        int progress = (int)Math.min(33,33D*menu.getProgress()/Math.max(1,menu.getMaxProgress()));
         if (progress > 0)
             g.blit(TEXTURE, leftPos + 72, topPos + 28, 192, 0, progress, 14);
 
         // Powered indicator
-        if (solderer.getEnergyStored() > 0)
+        if (menu.getEnergyStored() > 0)
             g.blit(TEXTURE, leftPos + 156, topPos + 4, 176, 52, 9, 12);
 
         drawInfoPanel(g, 78, 67, PanelType.SMALL_BLUE_INFO);
+        solderer.tank.renderTank(g,leftPos+35,topPos+63,34,16);
     }
 
     // ─── Labels ───────────────────────────────────────────────────────────────
@@ -63,7 +64,8 @@ public class GUIMachineSolderingStation extends GuiInfoScreen<MachineSolderingSt
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         Component title = this.title;
-        g.drawString(font, title, imageWidth / 2 - font.width(title) / 2, 6, 0x404040, false);
+        String label=font.plainSubstrByWidth(title.getString(),132);
+        g.drawString(font, label,70-font.width(label)/2,6,0x404040,false);
         g.drawString(font, playerInventoryTitle, 8, imageHeight - 96 + 2, 0x404040, false);
     }
 
@@ -75,24 +77,25 @@ public class GUIMachineSolderingStation extends GuiInfoScreen<MachineSolderingSt
         super.render(g, mouseX, mouseY, partialTick);
 
         drawElectricityInfo(g, mouseX, mouseY, 152, 18, 16, 52,
-                solderer.getEnergyStored(), solderer.getMaxEnergyStored());
+                menu.getEnergyStored(), menu.getMaxEnergyStored());
+        solderer.tank.renderTankInfo(g,font,mouseX,mouseY,leftPos+35,topPos+63,34,16);
 
         drawCustomInfoStat(g, mouseX, mouseY,
-                leftPos + 78, topPos + 67, 8, 8, leftPos + 78, topPos + 67,
-                Component.literal("Progress:"),
-                Component.literal("   " + solderer.getProgress() + " / " + solderer.getMaxProgress()));
+                78, 67, 8, 8, mouseX, mouseY,
+                Component.translatable("gui.hbm_m.solderer.progress",menu.getProgress(),menu.getMaxProgress()));
 
         // Collision Prevention button tooltip
         drawCustomInfoStat(g, mouseX, mouseY,
-                leftPos + 5, topPos + 66, 10, 10, mouseX, mouseY,
-                Component.literal("Recipe Collision Prevention: "
-                        + (solderer.collisionPrevention
+                5, 66, 10, 10, mouseX, mouseY,
+                Component.translatable("gui.hbm_m.solderer.collision",
+                        (menu.isCollisionPrevention()
                                 ? ChatFormatting.GREEN + "ON"
                                 : ChatFormatting.RED   + "OFF")),
-                Component.literal("Prevents no-fluid recipes from being processed"),
-                Component.literal("when fluid is present."));
+                Component.translatable("gui.hbm_m.solderer.collision_hint"));
 
         this.renderTooltip(g, mouseX, mouseY);
+        if(isHovering(89,63,34,16,mouseX,mouseY))g.renderTooltip(font,Component.translatable("gui.hbm_m.solderer.reserved"),mouseX,mouseY);
+        if(isHovering(4,0,132,16,mouseX,mouseY))g.renderTooltip(font,title,mouseX,mouseY);
     }
 
     // ─── Mouse click — toggle Collision Prevention ────────────────────────────
@@ -100,7 +103,7 @@ public class GUIMachineSolderingStation extends GuiInfoScreen<MachineSolderingSt
     @Override
     public boolean mouseClicked(double mx, double my, int btn) {
         int bx = leftPos + 5, by = topPos + 66;
-        if (mx >= bx && mx < bx + 10 && my > by && my <= by + 10) {
+        if (btn==0&&mx >= bx && mx < bx + 10 && my > by && my <= by + 10) {
             minecraft.getSoundManager().play(
                     SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
             SolderingStationControlPacket.sendToServer(solderer.getBlockPos());
@@ -108,4 +111,6 @@ public class GUIMachineSolderingStation extends GuiInfoScreen<MachineSolderingSt
         }
         return super.mouseClicked(mx, my, btn);
     }
+    public int collisionX(){return leftPos+10;}public int collisionY(){return topPos+71;}
+    public boolean fitsViewport(){if(leftPos<0||topPos<0||leftPos+imageWidth>width||topPos+imageHeight>height)return false;for(var slot:menu.slots)if(slot.x<1||slot.y<1||slot.x+17>imageWidth||slot.y+17>imageHeight)return false;return true;}
 }

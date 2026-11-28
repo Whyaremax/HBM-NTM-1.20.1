@@ -23,6 +23,10 @@ public class GUISoyuzLauncher extends AbstractContainerScreen<SoyuzLauncherMenu>
 
     private static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/gui_soyuz.png");
+    private static final int TANK_TOP_Y = 36;
+    private static final int TANK_HEIGHT = 52;
+
+    private int renderedFuelHeight;
 
     public GUISoyuzLauncher(SoyuzLauncherMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -60,7 +64,7 @@ public class GUISoyuzLauncher extends AbstractContainerScreen<SoyuzLauncherMenu>
             guiGraphics.blit(TEXTURE, leftPos + 115, topPos + 35, 176 + (orbital - 1) * 18, 0, 18, 18);
         }
 
-        int satellite = be.satellite();
+        int satellite = menu.getSatelliteStatus();
         if (satellite > 0) {
             guiGraphics.blit(TEXTURE, leftPos + 115, topPos + 17, 176 + (satellite - 1) * 18, 0, 18, 18);
         }
@@ -73,8 +77,25 @@ public class GUISoyuzLauncher extends AbstractContainerScreen<SoyuzLauncherMenu>
         blitLed(guiGraphics, leftPos + 31, topPos + 23, be.hasOxy());
         blitLed(guiGraphics, leftPos + 49, topPos + 59, be.hasPower());
 
-        be.getTanks()[0].renderTank(guiGraphics, leftPos + 8, topPos + 88, 16, 52);
-        be.getTanks()[1].renderTank(guiGraphics, leftPos + 26, topPos + 88, 16, 52);
+        renderedFuelHeight = scaledTankHeight(be.getTanks()[0]);
+        be.getTanks()[0].renderTank(guiGraphics, leftPos + 8, topPos + TANK_TOP_Y, 16, TANK_HEIGHT);
+        be.getTanks()[1].renderTank(guiGraphics, leftPos + 26, topPos + TANK_TOP_Y, 16, TANK_HEIGHT);
+    }
+
+    private static int scaledTankHeight(com.hbm_m.inventory.fluid.tank.FluidTank tank) {
+        if (tank.getCapacityMb() <= 0) return 0;
+        return Math.min(TANK_HEIGHT,
+                (int) ((long) tank.getFluidAmountMb() * TANK_HEIGHT / tank.getCapacityMb()));
+    }
+
+    /** Visible to the headed client smoke harness. */
+    public int renderedFuelTopY() {
+        return TANK_TOP_Y + TANK_HEIGHT - renderedFuelHeight;
+    }
+
+    /** Visible to the headed client smoke harness. */
+    public int renderedFuelBottomY() {
+        return TANK_TOP_Y + TANK_HEIGHT;
     }
 
     private void blitLed(GuiGraphics guiGraphics, int x, int y, boolean on) {
@@ -87,6 +108,10 @@ public class GUISoyuzLauncher extends AbstractContainerScreen<SoyuzLauncherMenu>
 
         SoyuzLauncherBlockEntity be = menu.getBlockEntity();
         int countdown = menu.getCountdown();
+        if (be.isRailPad()) {
+            guiGraphics.drawString(font, Component.translatable("gui.hbm_m.soyuz_rail." + be.railStatusKey()),
+                    62, 57, 0x404040, false);
+        }
         String secs = String.valueOf(countdown / 20);
         String cents = String.valueOf((countdown % 20) * 5);
         if (secs.length() == 1) secs = "0" + secs;

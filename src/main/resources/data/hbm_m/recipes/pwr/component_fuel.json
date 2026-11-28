@@ -1,0 +1,19 @@
+{
+  "type": "hbm_m:assembler",
+  "duration": 200,
+  "power": 500,
+  "ingredients": [
+    {
+      "tag": "forge:plates/lead",
+      "count": 8
+    },
+    {
+      "item": "hbm_m:plate_welded_zirconium",
+      "count": 2
+    }
+  ],
+  "output": {
+    "item": "hbm_m:pwr_fuel",
+    "count": 4
+  }
+}

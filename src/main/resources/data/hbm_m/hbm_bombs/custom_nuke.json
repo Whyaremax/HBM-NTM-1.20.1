@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "translation_key": "block.hbm_m.nuke_custom",
+  "gui_layout": "hbm_m:custom_nuke",
+  "breaks_bedrock": true,
+  "radius_config": "tsarRadius",
+  "slot_count": 27,
+  "max_stack_size": 64,
+  "fuse_ticks": 100,
+  "fallout": false,
+  "radiation": false,
+  "emp": false,
+  "mushroom_type": 2,
+  "effect_profile": "conventional",
+  "ready_category": "tnt",
+  "ready_minimum": 0.0001,
+  "scored_components": {
+    "minecraft:gunpowder": {"category": "tnt", "operation": "add", "value": 0.8},
+    "minecraft:tnt": {"category": "tnt", "operation": "add", "value": 4.0},
+    "hbm_m:ball_tnt": {"category": "tnt", "operation": "add", "value": 2.0},
+    "hbm_m:billet_plutonium": {"category": "nuke", "operation": "add", "value": 15.0},
+    "hbm_m:plutonium_ingot": {"category": "nuke", "operation": "add", "value": 22.5},
+    "hbm_m:pu239_ingot": {"category": "nuke", "operation": "add", "value": 30.0},
+    "hbm_m:u235_ingot": {"category": "nuke", "operation": "add", "value": 30.0},
+    "minecraft:redstone": {"category": "tnt", "operation": "multiply", "value": 1.05},
+    "minecraft:redstone_block": {"category": "tnt", "operation": "multiply", "value": 1.5},
+    "hbm_m:custom_tnt": {"category": "tnt", "operation": "add", "value": 10.0},
+    "hbm_m:custom_nuke": {"category": "nuke", "operation": "add", "value": 30.0},
+    "hbm_m:custom_hydro": {"category": "hydro", "operation": "add", "value": 30.0},
+    "hbm_m:custom_amat": {"category": "amat", "operation": "add", "value": 15.0},
+    "hbm_m:custom_dirty": {"category": "dirty", "operation": "add", "value": 10.0},
+    "hbm_m:custom_fall": {"category": "dirty", "operation": "add", "value": 15.0},
+    "hbm_m:custom_schrab": {"category": "schrab", "operation": "add", "value": 15.0}
+  },
+  "kit_components": [
+    {"item": "hbm_m:custom_tnt", "count": 6},
+    {"item": "hbm_m:custom_nuke", "count": 4},
+    {"item": "hbm_m:custom_hydro", "count": 2},
+    {"item": "hbm_m:custom_amat", "count": 2},
+    {"item": "hbm_m:custom_dirty", "count": 3},
+    {"item": "hbm_m:custom_schrab", "count": 1},
+    {"item": "hbm_m:custom_fall", "count": 1}
+  ],
+  "score_gates": [
+    {"prerequisite": "tnt", "minimum": 16.0, "zero_categories": ["nuke"]},
+    {"prerequisite": "nuke", "minimum": 100.0, "zero_categories": ["hydro"]},
+    {"prerequisite": "nuke", "minimum": 50.0, "zero_categories": ["amat", "schrab"]},
+    {"prerequisite": "schrab", "minimum": 0.0001, "zero_categories": ["euph"]}
+  ],
+  "effect_rules": [
+    {"category": "euph", "minimum": 0.0001, "profile": "fleija", "fallout": false, "radiation": false, "emp": true, "mushroom_type": 2},
+    {"category": "schrab", "minimum": 0.0001, "profile": "fleija", "fallout": false, "radiation": false, "emp": false, "mushroom_type": 2},
+    {"category": "amat", "minimum": 0.0001, "profile": "balefire", "fallout": false, "radiation": true, "emp": true, "mushroom_type": 1},
+    {"category": "hydro", "minimum": 0.0001, "profile": "standard", "fallout": true, "radiation": true, "emp": true, "mushroom_type": 0},
+    {"category": "nuke", "minimum": 0.0001, "profile": "standard", "fallout": true, "radiation": true, "emp": false, "mushroom_type": 0},
+    {"category": "tnt", "minimum": 75.0, "profile": "standard", "fallout": false, "radiation": false, "emp": false, "mushroom_type": 0},
+    {"category": "tnt", "minimum": 0.0001, "profile": "conventional", "fallout": false, "radiation": false, "emp": false, "mushroom_type": 2}
+  ],
+  "yield_weights": {
+    "tnt": 0.25,
+    "nuke": 0.75,
+    "hydro": 1.0,
+    "amat": 2.0,
+    "dirty": 0.25,
+    "schrab": 2.0,
+    "euph": 4.0
+  }
+}

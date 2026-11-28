@@ -45,7 +45,8 @@ import dev.architectury.registry.menu.MenuRegistry;
  * Солнечный котёл: вода → пар за счёт солнца.
  * Мультиблок 3×3×3, контроллер в центре нижнего слоя.
  */
-public class MachineSolarBoilerBlock extends BaseEntityBlock implements IMultiblockController {
+public class MachineSolarBoilerBlock extends BaseEntityBlock implements IMultiblockController, com.hbm_m.interfaces.ILookOverlay {
+    @Override public void printHook(net.minecraft.client.gui.GuiGraphics graphics, Level level, BlockPos pos) { com.hbm_m.client.overlay.SteamFacilityLookOverlay.render(graphics, level, pos); }
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty LIT = BooleanProperty.create("lit");
@@ -74,24 +75,27 @@ public class MachineSolarBoilerBlock extends BaseEntityBlock implements IMultibl
 
         Map<Character, PartRole> roleMap = Map.of(
                 'C', PartRole.CONTROLLER,
+                'F', PartRole.FLUID_CONNECTOR,
                 'O', PartRole.DEFAULT
         );
 
         Map<Character, Supplier<BlockState>> symbolMap = Map.of();
 
-        return MultiblockStructureHelper.createFromLayersWithRoles(
-                new String[][] { bottom, layer, layer },
+        return MultiblockStructureHelper.createFromLayersWithRolesAndSides(
+                new String[][] { bottom, layer, { "OOO", "OFO", "OOO" } },
                 symbolMap,
                 () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState(),
                 roleMap,
                 null,
-                null
+                null,
+                Map.of('C', com.hbm_m.multiblock.MultiblockSideTuples.fluid(false,false,false,false,false,true),
+                        'F', com.hbm_m.multiblock.MultiblockSideTuples.fluid(false,false,false,false,true,false))
         );
     }
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override
@@ -110,18 +114,27 @@ public class MachineSolarBoilerBlock extends BaseEntityBlock implements IMultibl
         super.onPlace(state, level, pos, oldState, isMoving);
 
         if (!state.is(oldState.getBlock()) && !level.isClientSide()) {
+            if (!canSurvive(state, level, pos)) return;
             BlockPos core = placeMultiblockStructure(level, pos, state);
             if (core == null) {
                 return;
             }
-            Direction facing = state.getValue(FACING);
+            if (level.getBlockEntity(pos) instanceof MachineSolarBoilerBlockEntity be) be.refreshStructure();
         }
     }
 
 
     @Override
     public boolean canSurvive(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
-        return super.canSurvive(state, level, pos) && canSurviveMultiblockPlacement(state, level, pos);
+        if (!super.canSurvive(state, level, pos)) return false;
+        for (var local : structureHelper.getStructureMap().keySet()) {
+            BlockPos at = structureHelper.getRotatedPos(pos, local, state.getValue(FACING));
+            if (at.equals(pos)) continue;
+            if (level.isOutsideBuildHeight(at) || !level.hasChunkAt(at)) return false;
+            if (level.getBlockEntity(at) instanceof com.hbm_m.blockentity.machines.UniversalMachinePartBlockEntity part && pos.equals(part.getControllerPos())) continue;
+            if (!level.getBlockState(at).canBeReplaced()) return false;
+        }
+        return true;
     }
 
     @Override
@@ -147,12 +160,9 @@ public class MachineSolarBoilerBlock extends BaseEntityBlock implements IMultibl
 
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide()) {
-            if (level.getBlockEntity(pos) instanceof MenuProvider provider) {
-                MenuRegistry.openExtendedMenu((ServerPlayer) player, provider, buf -> buf.writeBlockPos(pos));
-            }
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        // This is an original no-GUI facility. Returning PASS lets the tool's
+        // actual useOn select a boiler even through a physical multiblock part.
+        return InteractionResult.PASS;
     }
 
     @Nullable

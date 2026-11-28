@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.hbm_m.mixin",
+  "plugin": "com.hbm_m.mixin.HbmMixinConfigPlugin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "mixins.hbm_m.refmap.json",
   "mixins": [
@@ -9,17 +10,27 @@
     "PlayerStepSoundMixin",
     "CreeperMixin",
     "CreeperAccessor",
-    "LivingEntityRadiationMixin"
+    "LivingEntityRadiationMixin",
+    "ItemEntityCladdingMixin",
+    "ItemStackArmorLubricationMixin",
+    "ArmorRevivalMixin",
+    "FurnaceResultSlotMixin",
+    "MobSunBurnMixin",
+    "ServerFlightCounterAccessor"
   ],
   "server": [
   ],
   "client": [
     "GameRendererMixin",
     "LightTextureMixin",
+    "client.GuiSubtitleAccessor",
+    "client.LightEngineChunkSourceAccessor",
+    "client.MiningLampLightMixin",
     "ModelBlockRendererMixin",
     "LivingEntityRendererInvoker",
     "client.MixinItemRendererTemplatePreview",
-    "client.MixinAbstractClientPlayerSkin"
+    "client.MixinAbstractClientPlayerSkin",
+    "client.JeiNativeFluidShaderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

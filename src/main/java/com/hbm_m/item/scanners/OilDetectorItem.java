@@ -1,5 +1,7 @@
 package com.hbm_m.item.scanners;
 
+import com.hbm_m.advancement.IndustryAdvancements;
+
 import com.hbm_m.sound.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -42,8 +44,9 @@ public class OilDetectorItem extends Item {
 
         BlockPos playerPos = player.blockPosition();
         boolean oilUnderPlayer = checkColumnUnderPlayer(level, playerPos);
-        boolean oilFound = scanChunkForOil(level, playerPos);
-        boolean oilInAdjacentChunk = scanAdjacentChunksForOil(level, playerPos);
+        boolean oilFound = !oilUnderPlayer && scanChunkForOil(level, playerPos);
+        boolean oilInAdjacentChunk = !oilUnderPlayer && !oilFound && scanAdjacentChunksForOil(level, playerPos);
+        if (oilUnderPlayer || oilFound || oilInAdjacentChunk) IndustryAdvancements.oilFound(player);
 
         if (oilUnderPlayer) {
             player.displayClientMessage(

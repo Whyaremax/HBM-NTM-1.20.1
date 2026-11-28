@@ -27,7 +27,7 @@
         { "type": "item", "name": "hbm_m:battery_advanced", "weight": 4 },
         { "type": "item", "name": "hbm_m:battery_lithium", "weight": 3 },
         { "type": "item", "name": "hbm_m:fusion_core", "weight": 3 },
-        { "type": "item", "name": "hbm_m:plate_polymer", "weight": 6, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 4 } } ] },
+        { "type": "item", "name": "hbm_m:insulator", "weight": 6, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 4 } } ] },
         { "type": "item", "name": "hbm_m:blowtorch", "weight": 3 },
         { "type": "item", "name": "hbm_m:screwdriver", "weight": 5 },
         { "type": "item", "name": "hbm_m:blueprint_folder", "weight": 4 }

@@ -49,6 +49,7 @@ public class ClientModEvents {
             }
 
             HazardTooltipHandler.appendHazardTooltips(stack, Minecraft.getInstance().player, lines);
+            com.hbm_m.client.tooltip.SolidFuelTooltips.append(stack,lines);
 
             boolean hasTags = stack.getTags().findAny().isPresent();
             if (hasTags) {

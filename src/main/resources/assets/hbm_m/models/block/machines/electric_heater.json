@@ -2,31 +2,10 @@
 	"textures": {
 		"particle": "hbm_m:block/machine/electric_heater"
 	},
-	"loader": "forge:composite",
-	"children": {
-		"electric_heater_model": {
-			"loader": "forge:obj",
-			"model": "hbm_m:models/block/machines/electric_heater.obj",
-			"flip_v": true,
-			"render_type": "minecraft:cutout",
-			"textures": {
-				"default": "hbm_m:block/machine/electric_heater"
-			}
-		}
-	},
-	"transform": {
-		"translation": [
-			0.5,
-			0,
-			0.5
-		],
-		"rotation": [
-			0,
-			0,
-			0
-		],
-		"scale": 1.0
-	},
+	"loader": "hbm_m:steam_facility_loader",
+	"parts": ["Plane"],
+	"model": "hbm_m:models/block/machines/electric_heater.obj",
+	"flip_v": true,
 	"display": {
 		"thirdperson_righthand": {
 			"rotation": [

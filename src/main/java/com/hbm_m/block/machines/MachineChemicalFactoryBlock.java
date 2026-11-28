@@ -44,6 +44,15 @@ import dev.architectury.registry.menu.MenuRegistry;
 
 public class MachineChemicalFactoryBlock extends BaseEntityBlock implements IMultiblockController {
 
+    @Override public void appendHoverText(net.minecraft.world.item.ItemStack stack, @Nullable BlockGetter level,
+            java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+        tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.hbm_m.factory.operation")
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
+        tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.hbm_m.factory.cooling")
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
+        super.appendHoverText(stack, level, tooltip, flag);
+    }
+
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     private final MultiblockStructureHelper structureHelper;
 
@@ -54,7 +63,7 @@ public class MachineChemicalFactoryBlock extends BaseEntityBlock implements IMul
     }
 
     private static MultiblockStructureHelper defineStructureNew() {
-        // GIT MachineChemicalFactory: 5×5×5 + ring proxies at y=0 and y=2 side rows
+        // Original bounds: 5×5×3, with ring ports below and side ports above.
         String[] layer0 = {
             "BBBBB",
             "BOOOB",
@@ -129,21 +138,26 @@ public class MachineChemicalFactoryBlock extends BaseEntityBlock implements IMul
 
     @Override
     public boolean canSurvive(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
-        return super.canSurvive(state, level, pos) && canSurviveMultiblockPlacement(state, level, pos);
+        if (!super.canSurvive(state, level, pos)) return false;
+        Direction facing = state.getValue(FACING), right = facing.getClockWise();
+        for (BlockPos local : structureHelper.getStructureMap().keySet()) {
+            if (local.equals(BlockPos.ZERO)) continue;
+            BlockPos part = pos.offset(right.getStepX() * local.getX() - facing.getStepX() * local.getZ(), local.getY(),
+                    right.getStepZ() * local.getX() - facing.getStepZ() * local.getZ());
+            if (level.isOutsideBuildHeight(part) || !level.hasChunkAt(part)) return false;
+            if (level.getBlockEntity(part) instanceof com.hbm_m.blockentity.machines.UniversalMachinePartBlockEntity existing && pos.equals(existing.getControllerPos())) continue;
+            if (!level.getBlockState(part).canBeReplaced()) return false;
+        }
+        return true;
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock()) && !level.isClientSide()) {
-            structureHelper.destroyStructure(level, pos, state.getValue(FACING));
             BlockEntity be = level.getBlockEntity(pos);
-            if (be != null) {
-                be.getCapability(ForgeCapabilities.ITEM_HANDLER).ifPresent(h -> {
-                    for (int i = 0; i < h.getSlots(); i++) {
-                        Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), h.getStackInSlot(i));
-                    }
-                });
-            }
+            // Automation intentionally hides utility slots; dismantling must not.
+            if (be instanceof MachineChemicalFactoryBlockEntity factory) factory.dropInventoryContents();
+            structureHelper.destroyStructure(level, pos, state.getValue(FACING));
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }
@@ -155,7 +169,7 @@ public class MachineChemicalFactoryBlock extends BaseEntityBlock implements IMul
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override
@@ -177,6 +191,7 @@ public class MachineChemicalFactoryBlock extends BaseEntityBlock implements IMul
 
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!level.isClientSide() && net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection())) return InteractionResult.SUCCESS;
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider menu) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, menu, buf -> buf.writeBlockPos(pos));
         }

@@ -1,0 +1,86 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "name": "hbm_m:corrupted_broadcaster",
+      "rolls": 1,
+      "conditions": [{"condition": "minecraft:random_chance", "chance": 0.02}],
+      "entries": [{"type": "minecraft:item", "name": "hbm_m:broadcaster_pc"}]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bandaid",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:serum",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:quartz_plutonium",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:morning_glory",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:spider_milk",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:ink",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:armor_polish",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:scrumpy",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:wild_p",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:gem_alexandrite",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:card_aos",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:card_qos",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:golden_apple",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:emerald",
+          "weight": 10
+        }
+      ]
+    }
+  ]
+}

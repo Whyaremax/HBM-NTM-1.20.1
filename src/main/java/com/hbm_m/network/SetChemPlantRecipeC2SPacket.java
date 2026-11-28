@@ -3,6 +3,7 @@ package com.hbm_m.network;
 import org.jetbrains.annotations.Nullable;
 
 import com.hbm_m.blockentity.machines.MachineChemicalPlantBlockEntity;
+import com.hbm_m.inventory.menu.MachineChemicalPlantMenu;
 import com.hbm_m.network.C2SPacket;
 
 import dev.architectury.networking.NetworkManager.PacketContext;
@@ -42,19 +43,22 @@ public class SetChemPlantRecipeC2SPacket implements C2SPacket {
 
     // ── Handler ───────────────────────────────────────────────────────────────
 
+    public static boolean apply(ServerPlayer player, BlockPos pos, @Nullable ResourceLocation recipeId) {
+        if (!(player.containerMenu instanceof MachineChemicalPlantMenu menu) || !menu.stillValid(player)
+                || !menu.getBlockEntity().getBlockPos().equals(pos)) return false;
+        var machine = menu.getBlockEntity();
+        if (machine.isRemoved() || machine.getLevel() != player.level() || !player.level().hasChunkAt(pos)
+                || player.level().getBlockEntity(pos) != machine) return false;
+        boolean accepted = machine.trySetSelectedRecipe(recipeId);
+        if (!accepted && player.connection != null) player.displayClientMessage(net.minecraft.network.chat.Component.translatable("gui.hbm_m.chemical_plant.selection_blocked"), true);
+        return accepted;
+    }
+
     public static void handle(SetChemPlantRecipeC2SPacket msg, PacketContext context) {
         context.queue(() -> {
             if (!(context.getPlayer() instanceof ServerPlayer player)) return;
 
-            if (player.distanceToSqr(
-                    msg.blockPos.getX() + 0.5,
-                    msg.blockPos.getY() + 0.5,
-                    msg.blockPos.getZ() + 0.5) > 64.0) return;
-
-            BlockEntity be = player.level().getBlockEntity(msg.blockPos);
-            if (be instanceof MachineChemicalPlantBlockEntity chemPlant) {
-                chemPlant.setSelectedRecipe(msg.recipeId);
-            }
+            apply(player, msg.blockPos, msg.recipeId);
         });
     }
 

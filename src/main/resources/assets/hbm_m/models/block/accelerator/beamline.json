@@ -1,0 +1,51 @@
+{
+  "loader": "forge:composite",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "hbm_m:block/accelerator/beamline"
+  },
+  "children": {
+    "body": {
+      "loader": "forge:obj",
+      "model": "hbm_m:models/block/accelerator/beamline.obj",
+      "flip_v": true,
+      "detectCullableFaces": false,
+      "automatic_culling": false,
+      "textures": {
+        "metal": "hbm_m:block/accelerator/beamline"
+      }
+    }
+  },
+  "transform": {
+    "translation": [0.5, 0, 0.5]
+  },
+  "display": {
+    "gui": {
+      "rotation": [25, 42, 0],
+      "scale": [0.48, 0.48, 0.48]
+    },
+    "fixed": {
+      "scale": [0.48, 0.48, 0.48]
+    },
+    "ground": {
+      "translation": [0, 2, 0],
+      "scale": [0.24, 0.24, 0.24]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 45, 0],
+      "scale": [0.48, 0.48, 0.48]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 225, 0],
+      "scale": [0.48, 0.48, 0.48]
+    },
+    "thirdperson_righthand": {
+      "rotation": [65, 45, 0],
+      "scale": [0.48, 0.48, 0.48]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [65, 225, 0],
+      "scale": [0.48, 0.48, 0.48]
+    }
+  }
+}

@@ -22,6 +22,7 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.StairBlock;
@@ -35,6 +36,38 @@ import net.minecraftforge.common.data.ExistingFileHelper;
 
 public class ModBlockStateProvider extends BlockStateProvider {
 
+    private void darkFusionPart(RegistrySupplier<Block> block, String role) {
+        ModelFile model = models().getExistingFile(modLoc("block/machines/dfc/" + role));
+        directionalBlock(block.get(), model);
+        simpleBlockItem(block.get(), model);
+    }
+
+    private void steelGrate() {
+        var variants = getVariantBuilder(ModBlocks.STEEL_GRATE.get());
+        for (int level = 0; level < 8; level++) {
+            ModelFile model = models().withExistingParent("steel_grate_" + level, mcLoc("block/block"))
+                    .renderType("cutout")
+                    .texture("particle", modLoc("block/grate_top"))
+                    .texture("top", modLoc("block/grate_top"))
+                    .texture("side", modLoc("block/grate_side"))
+                    .element().from(0, level * 2, 0).to(16, level * 2 + 2, 16)
+                    .allFaces((direction, face) -> face.texture(direction.getAxis() == Direction.Axis.Y ? "#top" : "#side"))
+                    .end();
+            variants.partialState().with(com.hbm_m.block.decorations.SteelGrateBlock.LEVEL, level)
+                    .modelForState().modelFile(model).addModel();
+            if (level == 0) simpleBlockItem(ModBlocks.STEEL_GRATE.get(), model);
+        }
+    }
+
+    private void pwrAxis(RegistrySupplier<Block> entry, String side, String end) {
+        ModelFile model = models().cubeBottomTop(entry.getId().getPath(), modLoc("block/" + side), modLoc("block/" + end), modLoc("block/" + end));
+        var variants = getVariantBuilder(entry.get());
+        for (Direction.Axis axis : Direction.Axis.values())
+            variants.partialState().with(com.hbm_m.block.machines.pwr.PWRPartBlock.AXIS, axis).modelForState().modelFile(model)
+                    .rotationX(axis == Direction.Axis.Y ? 0 : 90).rotationY(axis == Direction.Axis.X ? 90 : 0).addModel();
+        simpleBlockItem(entry.get(), model);
+    }
+
     private final ExistingFileHelper existingFileHelper;
 
     public ModBlockStateProvider(PackOutput output, ExistingFileHelper exFileHelper) {
@@ -44,6 +77,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
 
     @Override
     protected void registerStatesAndModels() {
+        steelGrate();
         // ГЕНЕРАЦИЯ МОДЕЛЕЙ ДЛЯ БЛОКОВ-РЕСУРСОВ С ПРЕФИКСОМ "block_"
         simpleBlockWithItem(ModBlocks.STRAWBERRY_BUSH.get(), models().cross(blockTexture(ModBlocks.STRAWBERRY_BUSH.get()).getPath(),
                 blockTexture(ModBlocks.STRAWBERRY_BUSH.get())).renderType("cutout"));
@@ -64,6 +98,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         blockWithItem(ModBlocks.BASALT_BRICK);
         blockWithItem(ModBlocks.BASALT_POLISHED);
         blockWithItem(ModBlocks.BRICK_BASE);
+        blockWithItem(ModBlocks.DECO_RBMK);
         blockWithItem(ModBlocks.BRICK_DUCRETE);
         blockWithItem(ModBlocks.BRICK_FIRE);
         blockWithItem(ModBlocks.BRICK_LIGHT);
@@ -133,6 +168,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
         blockWithItem(ModBlocks.DEPTH_ZIRCONIUM);
         blockWithItem(ModBlocks.DEPTH_STONE);
         blockWithItem(ModBlocks.DEPTH_BORAX);
+        blockWithItem(ModBlocks.ORE_ALEXANDRITE);
+        blockWithItem(ModBlocks.ORE_AUSTRALIUM);
         blockWithItem(ModBlocks.WASTE_LEAVES);
         blockWithItem(ModBlocks.BEDROCK_OIL);
         blockWithItem(ModBlocks.REINFORCED_STONE);
@@ -190,6 +227,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         // и свяжет их с моделями, которые выглядят как снег, но с вашей текстурой.
         registerFalloutLayerBlock(ModBlocks.NUCLEAR_FALLOUT, "nuclear_fallout");
         registerFalloutBlock(ModBlocks.BLOCK_FALLOUT, "block_fallout", "nuclear_fallout");
+        simpleBlockWithItem(ModBlocks.OIL_SAND.get(),models().cubeAll(ModBlocks.OIL_SAND.getId().getPath(),modLoc("block/ore_oil_sand_alt")));
 
         // === РЕГИСТРАЦИЯ ПАДАЮЩИХ БЛОКОВ СЕЛЛАФИТА ===
         // Turrets: echte Original-Modelle (Base statisch per Blockmodell, Carriage/Pitch-Gruppe per BER animiert
@@ -509,38 +547,40 @@ public class ModBlockStateProvider extends BlockStateProvider {
         customMachineBlock(ModBlocks.ARC_FURNACE);
         simpleMachineBlock(ModBlocks.ASSEMBLY_FACTORY);
         simpleMachineBlock(ModBlocks.AUTOSAW);
-        simpleMachineBlock(ModBlocks.BEAMLINE);
+        acceleratorBlock(ModBlocks.BEAMLINE);
         simpleMachineBlock(ModBlocks.BOILER);
         simpleMachineBlock(ModBlocks.BOILER_FUSION);
         simpleMachineBlock(ModBlocks.BREEDER_FUSION);
         simpleMachineBlock(ModBlocks.CHIMNEY_BRICK);
         simpleMachineBlock(ModBlocks.CHIMNEY_INDUSTRIAL);
-        simpleMachineBlock(ModBlocks.COKER);
+        simpleMachineBlock(ModBlocks.ASHPIT);
+        customMachineBlock(ModBlocks.COKER);
         simpleMachineBlock(ModBlocks.COLLECTOR);
         simpleMachineBlock(ModBlocks.COMBINATION_OVEN);
         simpleMachineBlock(ModBlocks.COMBUSTION_ENGINE);
         simpleMachineBlock(ModBlocks.COMPRESSOR);
-        simpleMachineBlock(ModBlocks.CONDENSER_POWERED);
+        simpleBlockWithItem(ModBlocks.CONDENSER_POWERED.get(), models().getExistingFile(modLoc("block/machines/condenser_powered")));
         simpleMachineBlock(ModBlocks.CONVEYOR_PRESS);
         simpleMachineBlock(ModBlocks.COUPLER);
-        simpleMachineBlock(ModBlocks.DETECTOR);
+        acceleratorBlock(ModBlocks.DETECTOR);
         simpleMachineBlock(ModBlocks.DIESELGEN);
-        simpleMachineBlock(ModBlocks.DIPOLE);
+        acceleratorBlock(ModBlocks.DIPOLE);
         simpleMachineBlock(ModBlocks.DRONE);
         simpleMachineBlock(ModBlocks.ELECTRIC_HEATER);
         simpleMachineBlock(ModBlocks.ELECTROLYSER);
         simpleMachineBlock(ModBlocks.EPRESS);
-        simpleMachineBlock(ModBlocks.EXPOSURE_CHAMBER);
+        customMachineBlock(ModBlocks.EXPOSURE_CHAMBER);
         simpleMachineBlock(ModBlocks.FENSU);
         simpleMachineBlock(ModBlocks.FENSU2);
-        simpleMachineBlock(ModBlocks.FIREBOX);
+        customMachineBlock(ModBlocks.FIREBOX);
         simpleMachineBlock(ModBlocks.FRACTION_SPACER);
         simpleMachineBlock(ModBlocks.FURNACE_IRON);
         simpleMachineBlock(ModBlocks.FURNACE_STEEL);
-        simpleMachineBlock(ModBlocks.HEATEX);
+        customMachineBlock(ModBlocks.HEATEX);
+        horizontalBlock(ModBlocks.MACHINE_PUREX.get(), models().getExistingFile(modLoc("block/machines/purex")));
         simpleMachineBlock(ModBlocks.HEPHAESTUS);
         simpleMachineBlock(ModBlocks.ICF);
-        simpleMachineBlock(ModBlocks.INTAKE);
+        customMachineBlock(ModBlocks.INTAKE);
         simpleMachineBlock(ModBlocks.KLYSTRON);
         simpleMachineBlock(ModBlocks.MHDT);
         simpleMachineBlock(ModBlocks.MICROWAVE);
@@ -551,15 +591,15 @@ public class ModBlockStateProvider extends BlockStateProvider {
         simpleMachineBlock(ModBlocks.ORE_SLOPPER);
         simpleMachineBlock(ModBlocks.PLASMA_FORGE);
         simpleMachineBlock(ModBlocks.PYROOVEN);
-        simpleMachineBlock(ModBlocks.QUADRUPOLE);
+        acceleratorBlock(ModBlocks.QUADRUPOLE);
         simpleMachineBlock(ModBlocks.RADGEN);
         simpleMachineBlock(ModBlocks.RADIOLYSIS);
-        simpleMachineBlock(ModBlocks.REACTOR_SMALL);
-        simpleMachineBlock(ModBlocks.RFC);
+        customMachineBlock(ModBlocks.REACTOR_SMALL);
+        acceleratorBlock(ModBlocks.RFC);
         simpleMachineBlock(ModBlocks.ROTARY_FURNACE);
         simpleMachineBlock(ModBlocks.SAWMILL);
         simpleMachineBlock(ModBlocks.SOLIDIFIER);
-        simpleMachineBlock(ModBlocks.SOURCE);
+        acceleratorBlock(ModBlocks.SOURCE);
         simpleMachineBlock(ModBlocks.STIRLING);
         simpleMachineBlock(ModBlocks.STIRLING_CREATIVE);
         simpleMachineBlock(ModBlocks.STIRLING_STEEL);
@@ -567,6 +607,14 @@ public class ModBlockStateProvider extends BlockStateProvider {
         simpleMachineBlock(ModBlocks.TORUS);
         simpleMachineBlock(ModBlocks.TURBINEGAS);
         simpleMachineBlock(ModBlocks.WATZ_PUMP);
+        simpleBlockWithItem(ModBlocks.WATZ_POWERPLANT.get(),models().getExistingFile(modLoc("block/machines/watz_powerplant")));
+        var watzEnd=models().cubeAll("watz_end",modLoc("block/watz_casing"));
+        var watzEndBolted=models().cubeAll("watz_end_bolted",modLoc("block/watz_casing_bolted"));
+        getVariantBuilder(ModBlocks.WATZ_END.get()).partialState().with(com.hbm_m.block.machines.WatzComponentBlock.BOLTED,false).modelForState().modelFile(watzEnd).addModel();
+        getVariantBuilder(ModBlocks.WATZ_END.get()).partialState().with(com.hbm_m.block.machines.WatzComponentBlock.BOLTED,true).modelForState().modelFile(watzEndBolted).addModel();
+        simpleBlockItem(ModBlocks.WATZ_END.get(),watzEnd);
+        // Fluid rendering comes from the real LiquidBlock/FluidType, not a solid cube or block item.
+        simpleBlock(ModBlocks.WATZ_MUD.get(),models().getBuilder("watz_mud").texture("particle",modLoc("block/watz_mud_still")));
         simpleMachineBlock(ModBlocks.CHUNGUS);
         customMachineBlock(ModBlocks.CENTRIFUGE);
         customMachineBlock(ModBlocks.BREEDER);
@@ -574,17 +622,18 @@ public class ModBlockStateProvider extends BlockStateProvider {
         customMachineBlock(ModBlocks.LAUNCH_PAD);
         customMachineBlock(ModBlocks.LAUNCH_PAD_RUSTED);
         customBombBlock(ModBlocks.NUKE_FAT_MAN);
+        customBombBlock(ModBlocks.NUKE_PROTOTYPE);
         customMachineBlock(ModBlocks.CORE_EMITTER);
         customMachineBlock(ModBlocks.CORE_INJECTOR);
         customMachineBlock(ModBlocks.CORE_RECEIVER);
         customMachineBlock(ModBlocks.VACUUM_DISTILL);
+        customMachineBlock(ModBlocks.HYDROTREATER);
         customMachineBlock(ModBlocks.TURBOFAN);
         customMachineBlock(ModBlocks.INDUSTRIAL_TURBINE);
         customMachineBlock(ModBlocks.TURBINE);
-        // MACHINE_CHUNGUS nutzt das bereits vorhandene chungus.obj-Modell (Pfad weicht von der
-        // Registry-ID ab, daher kein customMachineBlock()).
+        // The world bakes separate moving groups. Inventory keeps the existing whole-model preview.
         horizontalBlock(ModBlocks.MACHINE_CHUNGUS.get(),
-                models().getExistingFile(modLoc("block/machines/chungus")));
+                models().getExistingFile(modLoc("block/machines/chungus_world")));
         customMachineBlock(ModBlocks.SUBSTATION);
         registerMachineAssemblerBlock(ModBlocks.MACHINE_ASSEMBLER);
         registerAdvancedAssemblyMachineBlock(ModBlocks.ADVANCED_ASSEMBLY_MACHINE);
@@ -1346,9 +1395,15 @@ public class ModBlockStateProvider extends BlockStateProvider {
         oreWithItem(ModBlocks.TITANIUM_ORE_DEEPSLATE);
         oreWithItem(ModBlocks.SULFUR_ORE);
         oreWithItem(ModBlocks.ORE_OIL);
+        oreWithItem(ModBlocks.ORE_OIL_EMPTY);
         oreWithItem(ModBlocks.SEQUESTRUM_ORE);
         oreWithItem(ModBlocks.SCHRABIDIUM_ORE);
         oreWithItem(ModBlocks.SCHRABIDIUM_ORE_NETHER);
+        oreWithItem(ModBlocks.ORE_NETHER_FIRE);
+        var basaltGem = ModBlocks.GEM_RICH_BASALT.get();
+        var basaltGemModel = models().cubeColumn("ore_basalt_gem", modLoc("block/ore_basalt_gem"), modLoc("block/ore_basalt_gem_top"));
+        simpleBlockWithItem(basaltGem, basaltGemModel);
+        oreWithItem(ModBlocks.OSMIRIDIUM_TEKTITE);
         oreWithItem(ModBlocks.SCHRABIDIUM_ORE_GNEISS);
 
         simpleBlockWithItem(ModBlocks.BLOCK_SCHRABIDIUM_CLUSTER.get(),
@@ -1873,36 +1928,14 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         modLoc("block/det_nuke_top")
                 )
         );
-        simpleBlockWithItem(ModBlocks.DFC_CORE.get(),
-                models().cubeAll(
-                        ModBlocks.DFC_CORE.getId().getPath(),
-                        modLoc("block/dfc_core")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.DFC_EMITTER.get(),
-                models().cubeAll(
-                        ModBlocks.DFC_EMITTER.getId().getPath(),
-                        modLoc("block/dfc_emitter")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.DFC_INJECTOR.get(),
-                models().cubeAll(
-                        ModBlocks.DFC_INJECTOR.getId().getPath(),
-                        modLoc("block/dfc_injector")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.DFC_RECEIVER.get(),
-                models().cubeAll(
-                        ModBlocks.DFC_RECEIVER.getId().getPath(),
-                        modLoc("block/dfc_receiver")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.DFC_STABILIZER.get(),
-                models().cubeAll(
-                        ModBlocks.DFC_STABILIZER.getId().getPath(),
-                        modLoc("block/dfc_stabilizer")
-                )
-        );
+        simpleBlock(ModBlocks.DFC_CORE.get(),
+                models().cubeAll("dfc_core", modLoc("block/dfc_core")));
+        itemModels().withExistingParent("dfc_core", mcLoc("item/generated"))
+                .texture("layer0", modLoc("block/dfc_core"));
+        darkFusionPart(ModBlocks.DFC_EMITTER, "emitter");
+        darkFusionPart(ModBlocks.DFC_INJECTOR, "injector");
+        darkFusionPart(ModBlocks.DFC_RECEIVER, "receiver");
+        darkFusionPart(ModBlocks.DFC_STABILIZER, "stabilizer");
         simpleBlockWithItem(ModBlocks.DIRT_DEAD.get(),
                 models().cubeAll(
                         ModBlocks.DIRT_DEAD.getId().getPath(),
@@ -2146,10 +2179,10 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 )
         );
         simpleBlockWithItem(ModBlocks.GAS_ASBESTOS.get(),
-                models().cubeAll(
+                models().cross(
                         ModBlocks.GAS_ASBESTOS.getId().getPath(),
                         modLoc("block/gas_asbestos")
-                )
+                ).renderType("cutout")
         );
         simpleBlockWithItem(ModBlocks.GAS_COAL.get(),
                 models().cubeAll(
@@ -2203,7 +2236,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 models().cubeAll(
                         ModBlocks.GLASS_ASH.getId().getPath(),
                         modLoc("block/glass_ash")
-                )
+                ).renderType("translucent")
         );
         simpleBlockWithItem(ModBlocks.GLASS_BORON.get(),
                 models().cubeAll(
@@ -2215,7 +2248,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 models().cubeAll(
                         ModBlocks.GLASS_LEAD.getId().getPath(),
                         modLoc("block/glass_lead")
-                )
+                ).renderType("cutout")
         );
         simpleBlockWithItem(ModBlocks.GLASS_POLARIZED.get(),
                 models().cubeAll(
@@ -2320,10 +2353,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 )
         );
         simpleBlockWithItem(ModBlocks.HEV_BATTERY.get(),
-                models().cubeAll(
-                        ModBlocks.HEV_BATTERY.getId().getPath(),
-                        modLoc("block/hev_battery")
-                )
+                models().getExistingFile(modLoc("block/hev_battery"))
         );
         simpleBlockWithItem(ModBlocks.ICF_COMPONENT.get(),
                 models().cubeAll(
@@ -2355,12 +2385,16 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         modLoc("block/icf_component_vessel_welded")
                 )
         );
-        simpleBlockWithItem(ModBlocks.ICF_CONTROLLER.get(),
-                models().cubeAll(
-                        ModBlocks.ICF_CONTROLLER.getId().getPath(),
-                        modLoc("block/icf_controller")
-                )
-        );
+        var icfControllerModel=models().orientable("icf_controller",modLoc("block/icf_casing"),modLoc("block/icf_controller"),modLoc("block/icf_casing"));
+        horizontalBlock(ModBlocks.ICF_CONTROLLER.get(),icfControllerModel);simpleBlockItem(ModBlocks.ICF_CONTROLLER.get(),icfControllerModel);
+        simpleBlockWithItem(ModBlocks.ICF_LASER_CASING.get(),models().cubeAll("icf_laser_casing",modLoc("block/icf_casing")));
+        simpleBlockWithItem(ModBlocks.ICF_LASER_PORT.get(),models().cubeAll("icf_laser_port",modLoc("block/icf_port")));
+        simpleBlockWithItem(ModBlocks.ICF_LASER_CELL.get(),models().cubeAll("icf_laser_cell",modLoc("block/icf_cell")));
+        simpleBlockWithItem(ModBlocks.ICF_LASER_EMITTER.get(),models().cubeAll("icf_laser_emitter",modLoc("block/icf_emitter")));
+        simpleBlockWithItem(ModBlocks.ICF_LASER_CAPACITOR.get(),models().cubeColumn("icf_laser_capacitor",modLoc("block/icf_capacitor_side"),modLoc("block/icf_capacitor_top")));
+        simpleBlockWithItem(ModBlocks.ICF_LASER_TURBOCHARGER.get(),models().cubeColumn("icf_laser_turbocharger",modLoc("block/icf_turbocharger"),modLoc("block/icf_capacitor_top")));
+        var icfProxy=models().cubeAll("icf_block",modLoc("block/icf_block"));var icfProxyPort=models().cubeAll("icf_block_port",modLoc("block/icf_block_port"));
+        getVariantBuilder(ModBlocks.ICF_BLOCK.get()).partialState().with(com.hbm_m.block.machines.icf.IcfLaserPartBlock.PORT,false).modelForState().modelFile(icfProxy).addModel().partialState().with(com.hbm_m.block.machines.icf.IcfLaserPartBlock.PORT,true).modelForState().modelFile(icfProxyPort).addModel();
         simpleBlockWithItem(ModBlocks.ITER.get(),
                 models().cubeAll(
                         ModBlocks.ITER.getId().getPath(),
@@ -2581,7 +2615,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 models().cubeBottomTop(
                         ModBlocks.MACHINE_ICF_PRESS.getId().getPath(),
                         modLoc("block/machine_icf_press_side"),
-                        modLoc("block/machine_icf_press_side"),
+                        modLoc("block/machine_icf_press_top"),
                         modLoc("block/machine_icf_press_top")
                 )
         );
@@ -2593,12 +2627,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         modLoc("block/machine_keyforge_top")
                 )
         );
-        simpleBlockWithItem(ModBlocks.MACHINE_LARGE_TURBINE.get(),
-                models().cubeAll(
-                        ModBlocks.MACHINE_LARGE_TURBINE.getId().getPath(),
-                        modLoc("block/machine_large_turbine")
-                )
-        );
+        horizontalBlock(ModBlocks.MACHINE_LARGE_TURBINE.get(), models().getExistingFile(modLoc("block/machines/large_turbine")));
+        simpleBlockItem(ModBlocks.MACHINE_LARGE_TURBINE.get(), models().getExistingFile(modLoc("block/machines/large_turbine")));
         simpleBlockWithItem(ModBlocks.MACHINE_MICROWAVE.get(),
                 models().cubeAll(
                         ModBlocks.MACHINE_MICROWAVE.getId().getPath(),
@@ -2676,11 +2706,11 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 )
         );
         simpleBlockWithItem(ModBlocks.MACHINE_STORAGE_DRUM.get(),
-                models().cubeAll(
-                        ModBlocks.MACHINE_STORAGE_DRUM.getId().getPath(),
-                        modLoc("block/machine_storage_drum")
-                )
+                models().getExistingFile(modLoc("block/machines/storage_drum"))
         );
+        simpleBlockWithItem(ModBlocks.MACHINE_WASTE_DRUM.get(),
+                models().cubeBottomTop("machine_waste_drum", modLoc("block/machine/waste_drum_side"),
+                        modLoc("block/machine/waste_drum_top"), modLoc("block/machine/waste_drum_top")));
         simpleBlockWithItem(ModBlocks.MACHINE_UF6_TANK.get(),
                 models().cubeAll(
                         ModBlocks.MACHINE_UF6_TANK.getId().getPath(),
@@ -2733,24 +2763,15 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         modLoc("block/mush")
                 )
         );
-        simpleBlockWithItem(ModBlocks.NUKE_FSTBMB.get(),
-                models().cubeAll(
-                        ModBlocks.NUKE_FSTBMB.getId().getPath(),
-                        modLoc("block/nuke_fstbmb")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.NUKE_N2.get(),
-                models().cubeAll(
-                        ModBlocks.NUKE_N2.getId().getPath(),
-                        modLoc("block/nuke_n2")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.NUKE_SOLINIUM.get(),
-                models().cubeAll(
-                        ModBlocks.NUKE_SOLINIUM.getId().getPath(),
-                        modLoc("block/nuke_solinium")
-                )
-        );
+        customBombBlock(ModBlocks.NUKE_GADGET);
+        customBombBlock(ModBlocks.NUKE_BOY);
+        customBombBlock(ModBlocks.NUKE_MIKE);
+        customBombBlock(ModBlocks.NUKE_TSAR);
+        customBombBlock(ModBlocks.NUKE_CUSTOM);
+        customBombBlock(ModBlocks.NUKE_FLEIJA);
+        customBombBlock(ModBlocks.NUKE_FSTBMB);
+        customBombBlock(ModBlocks.NUKE_N2);
+        customBombBlock(ModBlocks.NUKE_SOLINIUM);
         simpleBlockWithItem(ModBlocks.OIL_SPILL.get(),
                 models().cubeAll(
                         ModBlocks.OIL_SPILL.getId().getPath(),
@@ -2758,13 +2779,16 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 )
         );
         simpleBlockWithItem(ModBlocks.PEDESTAL.get(),
-                models().cubeBottomTop(
-                        ModBlocks.PEDESTAL.getId().getPath(),
-                        modLoc("block/pedestal_side"),
-                        modLoc("block/pedestal_side"),
-                        modLoc("block/pedestal_top")
-                )
-        );
+                models().withExistingParent("pedestal", mcLoc("block/block"))
+                        .texture("particle", modLoc("block/pedestal_side"))
+                        .texture("side", modLoc("block/pedestal_side"))
+                        .texture("end", modLoc("block/pedestal_top"))
+                        .element().from(0, 0, 0).to(16, 4, 16)
+                        .allFaces((dir, face) -> face.texture(dir.getAxis() == Direction.Axis.Y ? "#end" : "#side")).end()
+                        .element().from(2, 4, 2).to(14, 12, 14)
+                        .allFaces((dir, face) -> face.texture(dir.getAxis() == Direction.Axis.Y ? "#end" : "#side")).end()
+                        .element().from(0, 12, 0).to(16, 16, 16)
+                        .allFaces((dir, face) -> face.texture(dir.getAxis() == Direction.Axis.Y ? "#end" : "#side")).end());
         simpleBlockWithItem(ModBlocks.PINK_LOG.get(),
                 models().cubeAll(
                         ModBlocks.PINK_LOG.getId().getPath(),
@@ -2837,78 +2861,20 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         modLoc("block/press_preheater")
                 )
         );
-        simpleBlockWithItem(ModBlocks.PWR_BLOCK.get(),
-                models().cubeAll(
-                        ModBlocks.PWR_BLOCK.getId().getPath(),
-                        modLoc("block/pwr_block")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.PWR_CASING.get(),
-                models().cubeAll(
-                        ModBlocks.PWR_CASING.getId().getPath(),
-                        modLoc("block/pwr_casing")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.PWR_CHANNEL.get(),
-                models().cubeBottomTop(
-                        ModBlocks.PWR_CHANNEL.getId().getPath(),
-                        modLoc("block/pwr_channel_side"),
-                        modLoc("block/pwr_channel_side"),
-                        modLoc("block/pwr_channel_top")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.PWR_CONTROL.get(),
-                models().cubeBottomTop(
-                        ModBlocks.PWR_CONTROL.getId().getPath(),
-                        modLoc("block/pwr_control_side"),
-                        modLoc("block/pwr_control_side"),
-                        modLoc("block/pwr_control_top")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.PWR_CONTROLLER.get(),
-                models().cubeAll(
-                        ModBlocks.PWR_CONTROLLER.getId().getPath(),
-                        modLoc("block/pwr_controller")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.PWR_FUEL.get(),
-                models().cubeBottomTop(
-                        ModBlocks.PWR_FUEL.getId().getPath(),
-                        modLoc("block/pwr_fuel_side"),
-                        modLoc("block/pwr_fuel_side"),
-                        modLoc("block/pwr_fuel_top")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.PWR_HEATEX.get(),
-                models().cubeAll(
-                        ModBlocks.PWR_HEATEX.getId().getPath(),
-                        modLoc("block/pwr_heatex")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.PWR_HEATSINK.get(),
-                models().cubeAll(
-                        ModBlocks.PWR_HEATSINK.getId().getPath(),
-                        modLoc("block/pwr_heatsink")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.PWR_NEUTRON_SOURCE.get(),
-                models().cubeAll(
-                        ModBlocks.PWR_NEUTRON_SOURCE.getId().getPath(),
-                        modLoc("block/pwr_neutron_source")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.PWR_PORT.get(),
-                models().cubeAll(
-                        ModBlocks.PWR_PORT.getId().getPath(),
-                        modLoc("block/pwr_port")
-                )
-        );
-        simpleBlockWithItem(ModBlocks.PWR_REFLECTOR.get(),
-                models().cubeAll(
-                        ModBlocks.PWR_REFLECTOR.getId().getPath(),
-                        modLoc("block/pwr_reflector")
-                )
-        );
+        pwrAxis(ModBlocks.PWR_BLOCK, "pwr_block", "pwr_block");
+        pwrAxis(ModBlocks.PWR_CASING, "pwr_casing", "pwr_casing");
+        pwrAxis(ModBlocks.PWR_CHANNEL, "pwr_channel_side", "pwr_channel_top");
+        pwrAxis(ModBlocks.PWR_CONTROL, "pwr_control_side", "pwr_control_top");
+        pwrAxis(ModBlocks.PWR_FUEL, "pwr_fuel_side", "pwr_fuel_top");
+        pwrAxis(ModBlocks.PWR_HEATEX, "pwr_heatex", "pwr_heatex");
+        pwrAxis(ModBlocks.PWR_HEATSINK, "pwr_heatsink", "pwr_heatsink");
+        pwrAxis(ModBlocks.PWR_NEUTRON_SOURCE, "pwr_neutron_source", "pwr_neutron_source");
+        pwrAxis(ModBlocks.PWR_PORT, "pwr_port", "pwr_port");
+        pwrAxis(ModBlocks.PWR_REFLECTOR, "pwr_reflector", "pwr_reflector");
+        ModelFile pwrController = models().orientable("pwr_controller", modLoc("block/pwr_casing"), modLoc("block/pwr_controller"), modLoc("block/pwr_casing"));
+        horizontalBlock(ModBlocks.PWR_CONTROLLER.get(), pwrController);
+        simpleBlockItem(ModBlocks.PWR_CONTROLLER.get(), pwrController);
+        simpleBlockWithItem(ModBlocks.CORIUM_BLOCK.get(), models().cubeAll("corium_block", modLoc("block/block_corium")));
         simpleBlockWithItem(ModBlocks.RADIO_TELEX.get(),
                 models().cubeAll(
                         ModBlocks.RADIO_TELEX.getId().getPath(),
@@ -2999,24 +2965,14 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         modLoc("block/reinforced_ducrete")
                 )
         );
-        simpleBlockWithItem(ModBlocks.REINFORCED_GLASS_PANE.get(),
-                models().cubeAll(
-                        ModBlocks.REINFORCED_GLASS_PANE.getId().getPath(),
-                        modLoc("block/reinforced_glass_pane")
-                )
-        );
+        defensivePane(ModBlocks.REINFORCED_GLASS_PANE);
         simpleBlockWithItem(ModBlocks.REINFORCED_LAMINATE.get(),
                 models().cubeAll(
                         ModBlocks.REINFORCED_LAMINATE.getId().getPath(),
                         modLoc("block/reinforced_laminate")
-                )
+                ).renderType("cutout")
         );
-        simpleBlockWithItem(ModBlocks.REINFORCED_LAMINATE_PANE.get(),
-                models().cubeAll(
-                        ModBlocks.REINFORCED_LAMINATE_PANE.getId().getPath(),
-                        modLoc("block/reinforced_laminate_pane")
-                )
-        );
+        defensivePane(ModBlocks.REINFORCED_LAMINATE_PANE);
         simpleBlockWithItem(ModBlocks.REINFORCED_LAMP_OFF.get(),
                 models().cubeAll(
                         ModBlocks.REINFORCED_LAMP_OFF.getId().getPath(),
@@ -3146,6 +3102,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 )
         );
         customObjBlock(ModBlocks.SOYUZ_LAUNCHER);
+        customObjBlock(ModBlocks.LAUNCHPAD_SOYUZ);
         customObjBlock(ModBlocks.DECO_SOYUZ_ROCKET);
         simpleBlockWithItem(ModBlocks.SPIKES.get(),
                 models().cubeAll(
@@ -3321,12 +3278,12 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         modLoc("block/tektite")
                 )
         );
-        simpleBlockWithItem(ModBlocks.TESLA.get(),
-                models().cubeAll(
-                        ModBlocks.TESLA.getId().getPath(),
-                        modLoc("block/tesla")
-                )
-        );
+        simpleBlockWithItem(ModBlocks.TESLA.get(), models().getExistingFile(modLoc("block/machines/tesla_coil")));
+        simpleBlockWithItem(ModBlocks.MACHINE_TRANSFORMER.get(), models().cubeColumn("machine_transformer",
+                modLoc("block/machine_transformer_iron"), modLoc("block/machine_transformer_top_iron")));
+        axisBlock((net.minecraft.world.level.block.RotatedPillarBlock) ModBlocks.METEOR_BATTERY.get(),
+                modLoc("block/meteor_spawner_side"), modLoc("block/meteor_power"));
+        simpleBlockItem(ModBlocks.METEOR_BATTERY.get(), models().getExistingFile(modLoc("block/meteor_battery")));
         simpleBlockWithItem(ModBlocks.THERM_ENDO.get(),
                 models().cubeAll(
                         ModBlocks.THERM_ENDO.getId().getPath(),
@@ -3553,6 +3510,13 @@ public class ModBlockStateProvider extends BlockStateProvider {
     /**
      * Старый метод для блоков, у которых имя текстуры СОВПАДАЕТ с именем регистрации.
      */
+    private void defensivePane(RegistrySupplier<Block> blockObject) {
+        String name = blockObject.getId().getPath();
+        ResourceLocation pane = modLoc("block/" + name);
+        paneBlockWithRenderType((IronBarsBlock) blockObject.get(), pane, modLoc("block/" + name + "_edge"), "cutout");
+        itemModels().withExistingParent(name, mcLoc("item/generated")).texture("layer0", pane);
+    }
+
     private void blockWithItem(RegistrySupplier<Block> blockObject) {
         simpleBlock(blockObject.get());
         simpleBlockItem(blockObject.get(), models().getExistingFile(blockTexture(blockObject.get())));
@@ -3623,6 +3587,15 @@ public class ModBlockStateProvider extends BlockStateProvider {
         // JSON модель должна лежать в resources/assets/hbm_m/models/block/<название>.json
         horizontalBlock(blockObject.get(),
             models().getExistingFile(modLoc("block/machines/" + blockObject.getId().getPath())));
+    }
+
+    private void acceleratorBlock(RegistrySupplier<Block> block) {
+        var model = models().getExistingFile(modLoc("block/accelerator/" + block.getId().getPath()));
+        getVariantBuilder(block.get()).forAllStates(state -> {
+            var facing = state.getValue(com.hbm_m.block.machines.ParticleAcceleratorBlock.FACING);
+            return net.minecraftforge.client.model.generators.ConfiguredModel.builder().modelFile(model)
+                    .rotationY((int) (facing.toYRot() + 180) % 360).build();
+        });
     }
 
     private <T extends Block> void simpleMachineBlock(RegistrySupplier<T> blockObject) {

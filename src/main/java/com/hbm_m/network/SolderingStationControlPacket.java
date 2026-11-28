@@ -1,6 +1,7 @@
 package com.hbm_m.network;
 
 import com.hbm_m.blockentity.machines.MachineSolderingStationBlockEntity;
+import com.hbm_m.inventory.menu.MachineSolderingStationMenu;
 
 import dev.architectury.networking.NetworkManager.PacketContext;
 import net.minecraft.core.BlockPos;
@@ -24,9 +25,12 @@ public class SolderingStationControlPacket implements C2SPacket {
     public static void handle(SolderingStationControlPacket pkt, PacketContext ctx) {
         ctx.queue(() -> {
             if (!(ctx.getPlayer() instanceof ServerPlayer player)) return;
-            if (player.level().getBlockEntity(pkt.pos) instanceof MachineSolderingStationBlockEntity be)
-                be.toggleCollisionPrevention();
+            apply(player,pkt.pos);
         });
+    }
+    public static boolean apply(ServerPlayer player,BlockPos pos){
+        if(player.isSpectator()||!(player.containerMenu instanceof MachineSolderingStationMenu menu)||!menu.stillValid(player)||!menu.getBlockEntity().getBlockPos().equals(pos))return false;
+        menu.getBlockEntity().toggleCollisionPrevention();return true;
     }
 
     public static void sendToServer(BlockPos pos) {

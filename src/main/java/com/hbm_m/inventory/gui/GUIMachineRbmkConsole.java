@@ -3,6 +3,8 @@ package com.hbm_m.inventory.gui;
 import com.hbm_m.blockentity.machines.MachineRbmkConsoleBlockEntity;
 import com.hbm_m.blockentity.machines.MachineRbmkConsoleBlockEntity.RBMKColumnData;
 import com.hbm_m.blockentity.machines.rbmk.RBMKColumnBlockEntity.ColumnType;
+import com.hbm_m.blockentity.machines.rbmk.RBMKConsoleTelemetry;
+import com.hbm_m.blockentity.machines.rbmk.RBMKConsoleTelemetry.Metric;
 import com.hbm_m.inventory.menu.MachineRbmkConsoleMenu;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.network.RBMKConsoleControlPacket;
@@ -28,6 +30,9 @@ public class GUIMachineRbmkConsole extends AbstractContainerScreen<MachineRbmkCo
 
     private static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/reactors/gui_rbmk_console.png");
+    private static final ResourceLocation METRIC_ICONS =
+            ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/reactors/gui_rbmk_console_extended.png");
+    private static final String TELEMETRY = "gui.hbm_m.rbmk.telemetry.";
 
     // ─── Grid layout ─────────────────────────────────────────────────────────
 
@@ -36,7 +41,7 @@ public class GUIMachineRbmkConsole extends AbstractContainerScreen<MachineRbmkCo
     private static final int CELL      = 10;   // each column cell size in pixels
     private static final int GRID      = 15;   // 15×15 columns
 
-    // ─── Type → texture UV offset (10-px icons at y=172, 18-px at y=238) ────
+    // ─── Type → texture UV offset (10-px column icons at y=172) ──────────────
 
     private static int typeOffset10(ColumnType t) {
         return switch (t) {
@@ -51,22 +56,6 @@ public class GUIMachineRbmkConsole extends AbstractContainerScreen<MachineRbmkCo
             case HEATER    -> 80;
             case OUTGASSER -> 90;
             case STORAGE   -> 100;
-        };
-    }
-
-    private static int typeOffset18(ColumnType t) {
-        return switch (t) {
-            case BLANK     -> 0;
-            case FUEL      -> 18;
-            case CONTROL   -> 36;
-            case MODERATOR -> 54;
-            case ABSORBER  -> 72;
-            case REFLECTOR -> 90;
-            case COOLER    -> 108;
-            case BOILER    -> 126;
-            case HEATER    -> 144;
-            case OUTGASSER -> 162;
-            case STORAGE   -> 180;
         };
     }
 
@@ -129,9 +118,14 @@ public class GUIMachineRbmkConsole extends AbstractContainerScreen<MachineRbmkCo
             for (int col = 0; col < 2; col++) {
                 int id = row * 2 + col;
                 if (id < MachineRbmkConsoleBlockEntity.SCREENS) {
-                    ColumnType st = console.screenTypes[id];
-                    g.blit(TEXTURE, leftPos + 6 + 40 * col, topPos + 8 + 21 * row,
-                            typeOffset18(st), 238, 18, 18);
+                    int x = leftPos + 6 + 40 * col, y = topPos + 8 + 21 * row;
+                    var metric = console.telemetry.panelMetric(id);
+                    g.blit(METRIC_ICONS, x, y, metric.icon * 18, 238, 18, 18);
+                    int reading = console.telemetry.panelReading(id);
+                    if (console.telemetry.panelColumnCount(id) > 0) {
+                        g.fill(x + 18, y, x + 36, y + 18, 0xff102016);
+                        drawScaled(g, readingText(reading), x + 19, y + 6, 16, 0xffa9ffb3);
+                    }
                 }
             }
         }
@@ -139,8 +133,9 @@ public class GUIMachineRbmkConsole extends AbstractContainerScreen<MachineRbmkCo
         // Column grid
         renderColumnGrid(g);
 
-        // Flux graph
-        renderFluxGraph(g);
+        int graphMode = console.telemetry.graphMetric().icon;
+        g.blit(METRIC_ICONS, leftPos + 60, topPos + 83, graphMode * 10, 228, 10, 10);
+        renderHistory(g);
 
         // Level input field
         rodLevelField.render(g, 0, 0, pt);
@@ -222,40 +217,55 @@ public class GUIMachineRbmkConsole extends AbstractContainerScreen<MachineRbmkCo
         }
     }
 
-    // ─── Flux graph ───────────────────────────────────────────────────────────
+    // ─── History graph ───────────────────────────────────────────────────────
 
-    private void renderFluxGraph(GuiGraphics g) {
-        int[] buf = console.fluxBuffer;
-        if (buf == null || buf.length < 2) return;
-
-        int highest = Integer.MIN_VALUE, lowest = Integer.MAX_VALUE;
-        for (int v : buf) { if (v > highest) highest = v; if (v < lowest) lowest = v; }
+    private void renderHistory(GuiGraphics g) {
+        int highest = -1, lowest = Integer.MAX_VALUE;
+        for (int i = 0; i < RBMKConsoleTelemetry.WINDOW; i++) {
+            int value = console.telemetry.historyAt(i);
+            if (value >= 0) { highest = Math.max(highest, value); lowest = Math.min(lowest, value); }
+        }
+        if (highest < 0) {
+            drawScaled(g, Component.translatable(TELEMETRY + "no_data").getString(), leftPos + 8, topPos + 111, 74, 0xffa9ffb3);
+            return;
+        }
+        if (highest == lowest) lowest = 0;
         int range = Math.max(highest - lowest, 1);
-
-        // Graph bounds (GUI-relative)
-        int gx0 = leftPos  + 7;
-        int gy0 = topPos   + 103;  // top of graph
+        int gx0 = leftPos + 7;
+        int gy0 = topPos + 103;
         int gH  = 24;
         int gW  = 74;
-
-        // Draw bar graph using fill (avoids Tesselator API differences across versions)
-        int barW = Math.max(1, gW / buf.length);
-        for (int i = 0; i < buf.length; i++) {
-            int barH = (int) ((buf[i] - lowest) * (float) gH / range);
-            if (barH > 0) {
-                int bx = gx0 + i * gW / buf.length;
-                g.fill(bx, gy0 + gH - barH, bx + barW, gy0 + gH, 0xFF00FF00);
-            }
+        for (int i = 0; i < RBMKConsoleTelemetry.WINDOW; i++) {
+            int value = console.telemetry.historyAt(i);
+            if (value < 0) continue;
+            int barH = Math.max(1, (int) ((value - lowest) * (float) gH / range));
+            int bx = gx0 + i * gW / RBMKConsoleTelemetry.WINDOW;
+            int next = gx0 + (i + 1) * gW / RBMKConsoleTelemetry.WINDOW;
+            g.fill(bx, gy0 + gH - barH, next, gy0 + gH, 0xff37d75b);
         }
+        var unit = console.telemetry.graphMetric().unit;
+        drawScaled(g, readingText(highest) + unit, gx0, topPos + 98, 74, 0xffa9ffb3);
+        drawScaled(g, readingText(lowest) + unit, gx0, topPos + 127, 74, 0xffa9ffb3);
+    }
 
-        // Labels (half-scale)
+    private void drawScaled(GuiGraphics g, String text, int x, int y, int maxWidth, int color) {
+        float scale = Math.min(.65f, maxWidth / (float) Math.max(1, font.width(text)));
         g.pose().pushPose();
-        g.pose().scale(0.5f, 0.5f, 1f);
-        g.drawString(this.font, String.valueOf(highest),
-                (int)((gx0)      * 2f), (int)((topPos + 98) * 2f), 0x00ff00, false);
-        g.drawString(this.font, String.valueOf(lowest),
-                (int)((gx0)      * 2f), (int)((topPos + 127) * 2f), 0x00ff00, false);
+        g.pose().translate(x, y, 0);
+        g.pose().scale(scale, scale, 1);
+        g.drawString(font, text, 0, 0, color, false);
         g.pose().popPose();
+    }
+
+    private static String readingText(int tenths) {
+        if (tenths < 0) return "—";
+        return tenths % 10 == 0 ? Integer.toString(tenths / 10) : (tenths / 10) + "." + (tenths % 10);
+    }
+
+    private static Component reading(Metric metric, int tenths) {
+        return Component.translatable(TELEMETRY + metric.id).append(": ")
+                .append(tenths < 0 ? Component.translatable(TELEMETRY + "no_data")
+                        : Component.literal(readingText(tenths) + metric.unit));
     }
 
     // ─── Tooltips ─────────────────────────────────────────────────────────────
@@ -284,9 +294,28 @@ public class GUIMachineRbmkConsole extends AbstractContainerScreen<MachineRbmkCo
     }
 
     private void renderButtonTooltips(GuiGraphics g, int mx, int my) {
+        int relX = mx - leftPos;
+        if (inBtn(mx, my, 60, 83, 10, 10) || inBtn(mx, my, 6, 96, 76, 37)) {
+            var graph = console.telemetry;
+            int count = graph.graphColumnCount();
+            g.renderTooltip(font, List.of(reading(graph.graphMetric(), graph.historyAt(RBMKConsoleTelemetry.WINDOW - 1)),
+                    count == 0 ? Component.translatable(TELEMETRY + "all_columns") : Component.translatable(TELEMETRY + "columns", count),
+                    Component.translatable(TELEMETRY + "history_controls")), java.util.Optional.empty(), mx, my);
+            return;
+        }
+        for (int panel = 0; panel < MachineRbmkConsoleBlockEntity.SCREENS; panel++) {
+            int x = 6 + 40 * (panel % 2), y = 8 + 21 * (panel / 2);
+            if (!inBtn(mx, my, x, y, 36, 18)) continue;
+            var stats = console.telemetry;
+            g.renderTooltip(font, List.of(reading(stats.panelMetric(panel), stats.panelReading(panel)),
+                    Component.translatable(TELEMETRY + "columns", stats.panelColumnCount(panel)),
+                    Component.translatable(TELEMETRY + (relX < x + 18 ? "cycle_metric" : "assign_panel"))),
+                    java.util.Optional.empty(), mx, my);
+            return;
+        }
         tooltip(g, mx, my, leftPos + 61, topPos + 70, 10, 10, "Select all control rods");
         tooltip(g, mx, my, leftPos + 72, topPos + 70, 10, 10, "Deselect all");
-        tooltip(g, mx, my, leftPos + 70, topPos + 82, 12, 12, "Cycle boiler steam grade");
+        tooltip(g, mx, my, leftPos + 70, topPos + 82, 12, 12, "Cycle selected boilers (empty steam outputs only)");
         tooltip(g, mx, my, leftPos + 48, topPos + 82, 12, 12, "Apply control rod level");
         tooltip(g, mx, my, leftPos + 30, topPos + 138, 28, 28, az5Lid ? "AZ-5 (lift cover)" : "AZ-5 emergency shutdown");
 
@@ -365,8 +394,16 @@ public class GUIMachineRbmkConsole extends AbstractContainerScreen<MachineRbmkCo
 
         // Cycle boiler steam grade (for selected boiler columns)
         if (inBtn(imx, imy, 70, 82, 12, 12)) {
-            RBMKConsoleControlPacket.sendAssignColor(console.getBlockPos(), -1, selectedIndices()); // placeholder
+            if (btn != 0) return false;
+            RBMKConsoleControlPacket.sendCycleSteamGrade(console.getBlockPos(), selectedIndices());
             playClick(1f); return true;
+        }
+
+        if (inBtn(imx, imy, 60, 83, 10, 10)) {
+            if (btn == 0) RBMKConsoleControlPacket.sendCycleHistory(console.getBlockPos());
+            else if (btn == 1) RBMKConsoleControlPacket.sendAssignHistory(console.getBlockPos(), selectedIndices());
+            else return false;
+            playClick(0.75f); return true;
         }
 
         // Screen type cycle buttons (left column of each mini-screen pair)
@@ -374,11 +411,13 @@ public class GUIMachineRbmkConsole extends AbstractContainerScreen<MachineRbmkCo
             for (int col = 0; col < 2; col++) {
                 int id = row * 2 + col;
                 if (inBtn(imx, imy, 6 + 40 * col, 8 + 21 * row, 18, 18)) {
+                    if (btn != 0) return false;
                     RBMKConsoleControlPacket.sendCycleScreen(console.getBlockPos(), id);
                     playClick(0.5f); return true;
                 }
                 // Screen assign buttons (right of each pair)
                 if (inBtn(imx, imy, 24 + 40 * col, 8 + 21 * row, 18, 18)) {
+                    if (btn != 0) return false;
                     RBMKConsoleControlPacket.sendAssignScreen(console.getBlockPos(), id, selectedIndices());
                     playClick(0.75f); return true;
                 }
@@ -427,7 +466,7 @@ public class GUIMachineRbmkConsole extends AbstractContainerScreen<MachineRbmkCo
 
     private boolean inBtn(int mx, int my, int rx, int ry, int w, int h) {
         return mx >= leftPos + rx && mx < leftPos + rx + w
-            && my > topPos + ry && my <= topPos + ry + h;
+            && my >= topPos + ry && my < topPos + ry + h;
     }
 
     private int[] selectedIndices() {

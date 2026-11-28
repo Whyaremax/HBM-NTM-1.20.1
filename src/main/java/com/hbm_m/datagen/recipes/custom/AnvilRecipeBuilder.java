@@ -24,6 +24,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.Ingredient;
 
 public class AnvilRecipeBuilder implements RecipeBuilder {
     private final ItemStack inputA;
@@ -32,6 +33,7 @@ public class AnvilRecipeBuilder implements RecipeBuilder {
     private boolean consumeB = true;
     private final ItemStack primaryOutput;
     private final List<ItemStack> inventoryInputs = new ArrayList<>();
+    private final List<AnvilRecipe.InventoryRequirement> ingredientInputs=new ArrayList<>();
     private final List<OutputEntry> outputs = new ArrayList<>();
     private final AnvilTier tier;
     private final Advancement.Builder advancement = Advancement.Builder.advancement();
@@ -70,6 +72,9 @@ public class AnvilRecipeBuilder implements RecipeBuilder {
     public AnvilRecipeBuilder addInventoryRequirement(ItemStack stack) {
         this.inventoryInputs.add(stack.copy());
         return this;
+    }
+    public AnvilRecipeBuilder addInventoryRequirement(Ingredient ingredient,int count){
+        ingredientInputs.add(new AnvilRecipe.InventoryRequirement(ingredient,count));return this;
     }
 
     public AnvilRecipeBuilder withBlueprintPool(String pool) {
@@ -159,6 +164,9 @@ public class AnvilRecipeBuilder implements RecipeBuilder {
                 JsonArray array = new JsonArray();
                 builder.inventoryInputs.forEach(stack -> array.add(stackToJson(stack)));
                 json.add("required_items", array);
+            }
+            if(!builder.ingredientInputs.isEmpty()){
+                var requirements=new JsonArray();for(var input:builder.ingredientInputs){var object=new JsonObject();object.add("ingredient",input.ingredient().toJson());object.addProperty("count",input.count());requirements.add(object);}json.add("requirements",requirements);
             }
 
             if (builder.outputs.isEmpty()) {

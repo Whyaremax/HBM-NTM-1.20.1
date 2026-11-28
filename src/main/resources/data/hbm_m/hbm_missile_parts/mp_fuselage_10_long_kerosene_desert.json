@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "type": "fuselage",
+  "top": "10",
+  "bottom": "10",
+  "health": 30.0,
+  "rarity": "common",
+  "legacy_field": "mp_fuselage_10_long_kerosene_desert",
+  "fuel": "kerosene",
+  "capacity": 5000.0,
+  "title": "Desert Camo",
+  "author": "Hoboy"
+}

@@ -18,6 +18,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.List;
 import java.util.Map;
@@ -91,30 +93,32 @@ public class BombDefuser {
             RegistrySupplier<Block> matchedBomb = findBomb(level, pos);
             if (matchedBomb == null) return EventResult.pass();
 
-            // Анимация руки
-            if (player instanceof ServerPlayer serverPlayer) {
-                serverPlayer.swing(hand, true);
-            }
-
-            // Ломаем блок без ванильного дропа (safeMode предотвращает детонацию)
-            boolean wasSafe = LandmineBlock.safeMode;
-            LandmineBlock.safeMode = true;
-            level.destroyBlock(pos, false);
-            LandmineBlock.safeMode = wasSafe;
-
-            // Звук
-            playDefuseSound(level, pos);
-
-            // Фиксированный дроп
-            List<DropAmount> drops = BOMB_DROPS.get(matchedBomb);
-            if (drops != null) {
-                for (DropAmount drop : drops) {
-                    spawnDrop(level, pos, drop);
-                }
-            }
-
-            return EventResult.interruptTrue();
+            return defuse(player, hand, pos) ? EventResult.interruptTrue() : EventResult.interruptFalse();
         });
+    }
+
+    /** Server-authoritative salvage; a removed/denied dud can never pay out twice. */
+    public static boolean defuse(Player player, InteractionHand hand, BlockPos pos) {
+        Level level = player.level();
+        if (level.isClientSide || player.isSpectator() || !player.mayBuild()
+                || !level.hasChunkAt(pos) || !level.mayInteract(player, pos)
+                || !player.getItemInHand(hand).is(ModItems.DEFUSER.get())) return false;
+        RegistrySupplier<Block> bomb = findBomb(level, pos);
+        if (bomb == null) return false;
+
+        boolean wasSafe = LandmineBlock.safeMode;
+        boolean removed;
+        try {
+            LandmineBlock.safeMode = true;
+            removed = level.destroyBlock(pos, false, player);
+        } finally {
+            LandmineBlock.safeMode = wasSafe;
+        }
+        if (!removed) return false;
+        if (player instanceof ServerPlayer serverPlayer) serverPlayer.swing(hand, true);
+        playDefuseSound(level, pos);
+        for (DropAmount drop : BOMB_DROPS.getOrDefault(bomb, List.of())) spawnDrop(level, pos, drop);
+        return true;
     }
 
     private static RegistrySupplier<Block> findBomb(Level level, BlockPos pos) {

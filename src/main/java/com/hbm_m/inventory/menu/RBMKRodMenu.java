@@ -25,24 +25,17 @@ public class RBMKRodMenu extends AbstractContainerMenu {
         super(ModMenuTypes.RBMK_ROD_MENU.get(), id);
         this.blockEntity = be;
 
-        SimpleContainer container = new SimpleContainer(1) {
-            @Override
-            public void setChanged() {
-                super.setChanged();
-                be.fuelSlot = getItem(0).copy();
-                be.setChanged();
-            }
-        };
-        container.setItem(0, be.fuelSlot.copy());
-
         // Fuel rod slot — centered in the info panel (slot 0)
-        addSlot(new Slot(container, 0, 8, 35) {
+        addSlot(new Slot(be.inventory, 0, 8, 35) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof RBMKRodItem;
             }
+            @Override public boolean mayPickup(Player player) { return player.isCreative() || be.coldEnoughForManual(); }
         });
-        // No player inventory: rod insertion happens via right-click in world or drag onto the slot above
+        for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++)
+            addSlot(new Slot(inv, col + row * 9 + 9, 18 + col * 18, 118 + row * 18));
+        for (int col = 0; col < 9; col++) addSlot(new Slot(inv, col, 18 + col * 18, 176));
     }
 
     private static RBMKRodBlockEntity getBlockEntity(Inventory inv, FriendlyByteBuf buf) {
@@ -56,7 +49,7 @@ public class RBMKRodMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return blockEntity.getLevel() == player.level()
+        return !blockEntity.isRemoved() && blockEntity.getLevel() == player.level()
             && player.distanceToSqr(blockEntity.getBlockPos().getCenter()) <= 64;
     }
 
@@ -69,6 +62,12 @@ public class RBMKRodMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        return ItemStack.EMPTY; // no player inventory in this menu
+        if (index < 0 || index >= slots.size()) return ItemStack.EMPTY;
+        Slot slot = slots.get(index);
+        if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
+        ItemStack stack = slot.getItem(), copy = stack.copy();
+        if (!(index == 0 ? moveItemStackTo(stack, 1, slots.size(), true) : moveItemStackTo(stack, 0, 1, false))) return ItemStack.EMPTY;
+        if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
+        return copy;
     }
 }

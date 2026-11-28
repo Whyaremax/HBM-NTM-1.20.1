@@ -71,12 +71,12 @@ public class RBMKDials {
     public static int    getReaSimRange(Level world)             { return REASIM_RANGE; }
     public static boolean getReasimBoilers(Level world)          { return REASIM_BOILERS; }
     public static double getReaSimBoilerSpeed(Level world)       { return REASIM_BOILER_SPEED; }
-    public static boolean getMeltdownsDisabled(Level world)      { return DISABLE_MELTDOWNS; }
+    public static boolean getMeltdownsDisabled(Level world)      { return DISABLE_MELTDOWNS || !com.hbm_m.config.ModClothConfig.get().rbmkMeltdowns; }
     public static boolean getOverpressure(Level world)           { return ENABLE_OVERPRESSURE; }
     public static double getModeratorEfficiency(Level world)     { return MODERATOR_EFFICIENCY; }
     public static double getAbsorberEfficiency(Level world)      { return ABSORBER_EFFICIENCY; }
     public static double getAbsorberHeatConversion(Level world)  { return ABSORBER_HEAT_CONV; }
     public static double getReflectorEfficiency(Level world)     { return REFLECTOR_EFFICIENCY; }
-    public static boolean getDepletion(Level world)              { return !DISABLE_DEPLETION; }
-    public static boolean getXenon(Level world)                  { return !DISABLE_XENON; }
+    public static boolean getDepletion(Level world)              { return !DISABLE_DEPLETION && com.hbm_m.config.ModClothConfig.get().rbmkFuelDepletion; }
+    public static boolean getXenon(Level world)                  { return !DISABLE_XENON && com.hbm_m.config.ModClothConfig.get().rbmkXenonPoisoning; }
 }

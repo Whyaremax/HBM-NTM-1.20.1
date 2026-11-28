@@ -22,6 +22,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 
 public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2 {
 
@@ -60,7 +61,7 @@ public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implemen
         super(ModBlockEntities.CYCLOTRON_BE.get(), pos, state, INVENTORY_SIZE, MAX_POWER, 5_000_000L);
 
         this.tanks = new FluidTank[3];
-        this.tanks[TANK_WATER] = new FluidTank(ModFluids.WATER.getSource(), 32_000);
+        this.tanks[TANK_WATER] = new FluidTank(Fluids.WATER, 32_000);
         this.tanks[TANK_SPENT_STEAM] = new FluidTank(ModFluids.SPENTSTEAM.getSource(), 32_000);
         this.tanks[TANK_AMAT] = new FluidTank(ModFluids.AMAT.getSource(), 8_000);
     }

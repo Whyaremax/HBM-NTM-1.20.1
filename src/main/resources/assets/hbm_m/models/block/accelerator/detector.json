@@ -1,0 +1,50 @@
+{
+  "loader": "forge:composite",
+  "textures": {
+    "particle": "hbm_m:block/accelerator/detector"
+  },
+  "children": {
+    "body": {
+      "loader": "forge:obj",
+      "model": "hbm_m:models/block/accelerator/detector.obj",
+      "flip_v": true,
+      "detectCullableFaces": false,
+      "automatic_culling": false,
+      "textures": {
+        "metal": "hbm_m:block/accelerator/detector"
+      }
+    }
+  },
+  "transform": {
+    "translation": [0.5, -2, 0.5]
+  },
+  "display": {
+    "gui": {
+      "rotation": [25, 42, 0],
+      "scale": [0.105, 0.105, 0.105]
+    },
+    "fixed": {
+      "scale": [0.16, 0.16, 0.16]
+    },
+    "ground": {
+      "translation": [0, 2, 0],
+      "scale": [0.08, 0.08, 0.08]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 45, 0],
+      "scale": [0.16, 0.16, 0.16]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 225, 0],
+      "scale": [0.16, 0.16, 0.16]
+    },
+    "thirdperson_righthand": {
+      "rotation": [65, 45, 0],
+      "scale": [0.16, 0.16, 0.16]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [65, 225, 0],
+      "scale": [0.16, 0.16, 0.16]
+    }
+  }
+}

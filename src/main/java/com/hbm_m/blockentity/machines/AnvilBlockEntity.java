@@ -20,6 +20,7 @@ import com.hbm_m.platform.PlatformHooks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -68,8 +69,11 @@ public class AnvilBlockEntity extends BlockEntity implements MenuProvider {
 
     @Override
     protected void saveAdditional(CompoundTag tag) {
-        // Просто сохраняем весь инвентарь как есть, включая слот 2
-        tag.put("inventory", itemHandler.serializeNBT());
+        var inventory = itemHandler.serializeNBT();
+        // The result slot is a recipe preview, not a paid item.
+        inventory.getList("Items", Tag.TAG_COMPOUND).removeIf(entry ->
+                entry instanceof CompoundTag saved && saved.getInt("Slot") == 2);
+        tag.put("inventory", inventory);
 
         if (selectedRecipeId != null) {
             tag.putString("SelectedRecipe", selectedRecipeId.toString());
@@ -82,13 +86,15 @@ public class AnvilBlockEntity extends BlockEntity implements MenuProvider {
     public void load(CompoundTag tag) {
         super.load(tag);
         itemHandler.deserializeNBT(tag.getCompound("inventory"));
+        // Older saves may have persisted the preview with the input stacks.
+        itemHandler.setStackInSlot(2, ItemStack.EMPTY);
         selectedRecipeId = tag.contains("SelectedRecipe") ? 
             ResourceLocation.tryParse(tag.getString("SelectedRecipe")) : null;
     }
 
     public void drops() {
-        SimpleContainer inventory = new SimpleContainer(itemHandler.getSlots());
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
+        SimpleContainer inventory = new SimpleContainer(2);
+        for (int i = 0; i < 2; i++) {
             inventory.setItem(i, itemHandler.getStackInSlot(i));
         }
         Containers.dropContents(this.level, this.worldPosition, inventory);
@@ -102,6 +108,7 @@ public class AnvilBlockEntity extends BlockEntity implements MenuProvider {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
+        if (!player.level().isClientSide) updateCrafting();
         return new AnvilMenu(containerId, playerInventory, this);
     }
 
@@ -146,7 +153,7 @@ public class AnvilBlockEntity extends BlockEntity implements MenuProvider {
         Optional<AnvilRecipe> recipeOpt = resolveCombineRecipe(level, slotA, slotB);
     
         ItemStack result = recipeOpt
-                .map(recipe -> recipe.getResultItem(level.registryAccess()).copy())
+                .map(recipe -> recipe.assembleMachineOutput(slotA, slotB, level.registryAccess()))
                 .orElse(ItemStack.EMPTY);
     
         ItemStack currentOutput = itemHandler.getStackInSlot(2);
@@ -359,26 +366,16 @@ public class AnvilBlockEntity extends BlockEntity implements MenuProvider {
             return false;
         }
 
-        for (ItemStack required : recipe.getInventoryInputs()) {
-            if (required.isEmpty()) {
-                continue;
-            }
-            int available = countItemInInventory(player, required);
-            craftCount = Math.min(craftCount, available / required.getCount());
-        }
+        craftCount=inventoryCraftLimit(player,recipe,craftCount);
 
         if (craftCount <= 0) {
             return false;
         }
 
+        var withdrawal=inventoryPlan(player,recipe,craftCount);
+        if(withdrawal==null)return false;
         shrinkSlotInput(slotA, slotB, recipe, orientation, craftCount);
-
-        for (ItemStack required : recipe.getInventoryInputs()) {
-            if (required.isEmpty()) {
-                continue;
-            }
-            removeItemFromInventory(player, required, required.getCount() * craftCount, tracker);
-        }
+        applyInventoryPlan(player,withdrawal,tracker);
 
         player.getInventory().setChanged();
         setChangedAndNotify();
@@ -418,6 +415,18 @@ public class AnvilBlockEntity extends BlockEntity implements MenuProvider {
         updateCrafting();
     }
 
+    public boolean mayTakeCombineOutput(Player player) {
+        Level level = getLevel();
+        if (level == null) return false;
+        if (level.isClientSide) return true;
+        ItemStack a = itemHandler.getStackInSlot(0), b = itemHandler.getStackInSlot(1);
+        return resolveCombineRecipe(level, a, b)
+                .filter(recipe -> ItemStack.matches(itemHandler.getStackInSlot(2),
+                        recipe.assembleMachineOutput(a, b, level.registryAccess())))
+                .filter(recipe -> inventoryCraftLimit(player, recipe, 1) == 1)
+                .isPresent();
+    }
+
     /**
      * Выполняет крафт и помещает результат в инвентарь игрока
      */
@@ -445,7 +454,9 @@ public class AnvilBlockEntity extends BlockEntity implements MenuProvider {
         }
 
         EnergyTransferTracker tracker = new EnergyTransferTracker();
-        consumeInventory(player, recipe, craftCount, tracker);
+        var withdrawal=inventoryPlan(player,recipe,craftCount);
+        if(withdrawal==null)return false;
+        applyInventoryPlan(player,withdrawal,tracker);
 
         List<ItemStack> produced = rollOutputs(level, recipe, craftCount);
         applyEnergyToOutputs(produced, tracker.getTotalEnergy());
@@ -583,29 +594,21 @@ public class AnvilBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     private int computeInventoryCraftLimit(Player player, AnvilRecipe recipe) {
-        List<ItemStack> requirements = recipe.getInventoryInputs();
-        if (requirements.isEmpty()) {
-            return 0;
-        }
-
-        int limit = Integer.MAX_VALUE;
-        for (ItemStack required : requirements) {
-            if (required.isEmpty()) {
-                continue;
-            }
-            int available = countItemInInventory(player, required);
-            limit = Math.min(limit, available / required.getCount());
-        }
-        return limit;
+        return recipe.getInventoryRequirements().isEmpty()?0:inventoryCraftLimit(player,recipe,64);
     }
 
-    private void consumeInventory(Player player, AnvilRecipe recipe, int craftCount, @Nullable EnergyTransferTracker tracker) {
-        for (ItemStack required : recipe.getInventoryInputs()) {
-            if (required.isEmpty()) {
-                continue;
-            }
-            removeItemFromInventory(player, required, required.getCount() * craftCount, tracker);
+    private int inventoryCraftLimit(Player player,AnvilRecipe recipe,int upper){
+        return recipe.maxInventoryCrafts(player.getInventory(),Math.min(64,upper));
+    }
+    private int[] inventoryPlan(Player player,AnvilRecipe recipe,int crafts){
+        return recipe.planInventory(player.getInventory(),crafts);
+    }
+    private void applyInventoryPlan(Player player,int[] withdrawal,@Nullable EnergyTransferTracker tracker){
+        for(int slot=0;slot<withdrawal.length;slot++)if(withdrawal[slot]>0){var stack=player.getInventory().getItem(slot);int count=withdrawal[slot];
+            if(tracker!=null&&isBattery(stack)){long energy=ModBatteryItem.getEnergy(stack);tracker.add(energy>Long.MAX_VALUE/count?Long.MAX_VALUE:energy*count);}
+            stack.shrink(count);
         }
+        player.getInventory().setChanged();
     }
 
     private List<ItemStack> rollOutputs(Level level, AnvilRecipe recipe, int craftCount) {
@@ -721,7 +724,7 @@ public class AnvilBlockEntity extends BlockEntity implements MenuProvider {
 
         void add(long energy) {
             if (energy > 0) {
-                totalEnergy += energy;
+                totalEnergy=energy>Long.MAX_VALUE-totalEnergy?Long.MAX_VALUE:totalEnergy+energy;
             }
         }
 
@@ -736,6 +739,9 @@ public class AnvilBlockEntity extends BlockEntity implements MenuProvider {
         }
         if (actual.isEmpty()) {
             return false;
+        }
+        if (required.getItem() instanceof com.hbm_m.item.special.HotForgingIngot) {
+            return AnvilRecipe.matchesSmithingInput(actual, required);
         }
         if (PlatformHooks.hasItemTag(required)) {
             return ItemStack.isSameItemSameTags(actual, required);

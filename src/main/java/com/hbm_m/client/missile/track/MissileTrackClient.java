@@ -58,6 +58,7 @@ public final class MissileTrackClient {
                     msg.yaw, msg.pitch,
                     msg.launchFacing,
                     msg.entityTypeId, msg.launchItemId,
+                    msg.customMissile,
                     msg.contrailScale, msg.worldTick,
                     System.nanoTime()));
             return entry;

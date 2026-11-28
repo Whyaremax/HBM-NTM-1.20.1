@@ -143,6 +143,7 @@ public class EntityCreeperTainted extends Creeper {
         if (powered) {
             tainted.getEntityData().set(CreeperAccessor.hbm_m$getDataIsPowered(), true);
         }
+        com.hbm_m.handler.CreeperDisarm.transfer(creeper, tainted);
         level.addFreshEntity(tainted);
     }
 }

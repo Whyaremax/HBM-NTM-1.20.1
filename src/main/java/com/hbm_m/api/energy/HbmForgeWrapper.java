@@ -13,23 +13,12 @@ public class HbmForgeWrapper implements IEnergyStorage {
 
     @Override
     public int receiveEnergy(int maxReceive, boolean simulate) {
-        // Просто заливаем в буфер тайла
-        long space = tile.getMaxEnergyStored() - tile.getEnergyStored();
-        long amount = Math.min(maxReceive, space);
-        if (!simulate) {
-            tile.setEnergyStored(tile.getEnergyStored() + amount);
-        }
-        return (int) Math.min(amount, Integer.MAX_VALUE);
+        return tile.receiveForgeEnergy(maxReceive, simulate);
     }
 
     @Override
     public int extractEnergy(int maxExtract, boolean simulate) {
-        // Просто забираем из буфера тайла
-        long amount = Math.min(maxExtract, tile.getEnergyStored());
-        if (!simulate) {
-            tile.setEnergyStored(tile.getEnergyStored() - amount);
-        }
-        return (int) Math.min(amount, Integer.MAX_VALUE);
+        return tile.extractForgeEnergy(maxExtract, simulate);
     }
 
     @Override
@@ -43,10 +32,10 @@ public class HbmForgeWrapper implements IEnergyStorage {
     }
 
     @Override
-    public boolean canExtract() { return true; }
+    public boolean canExtract() { return tile.canForgeExtract(); }
 
     @Override
-    public boolean canReceive() { return true; }
+    public boolean canReceive() { return tile.canForgeReceive(); }
 }
 //?}
 //? if fabric {

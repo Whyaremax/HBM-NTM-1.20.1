@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "type": "fuselage",
+  "top": "10",
+  "bottom": "10",
+  "health": 20.0,
+  "rarity": "uncommon",
+  "legacy_field": "mp_fuselage_10_kerosene_taint",
+  "fuel": "kerosene",
+  "capacity": 2500.0,
+  "title": "Tainted",
+  "author": "Sam"
+}

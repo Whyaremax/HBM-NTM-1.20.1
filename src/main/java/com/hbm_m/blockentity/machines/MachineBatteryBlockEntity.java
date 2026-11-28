@@ -1,7 +1,6 @@
 package com.hbm_m.blockentity.machines;
 
 import com.hbm_m.api.energy.EnergyNetworkManager;
-import com.hbm_m.api.energy.PackedEnergyCapabilityProvider;
 import com.hbm_m.block.machines.MachineBatteryBlock;
 import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
@@ -59,7 +58,6 @@ public class MachineBatteryBlockEntity extends BaseMachineBlockEntity implements
 
     //? if forge {
     private LazyOptional<IItemHandler> lazyItemHandler = LazyOptional.empty();
-    private final PackedEnergyCapabilityProvider feCapabilityProvider = new PackedEnergyCapabilityProvider(this);
     //?}
 
     protected final ContainerData data;
@@ -133,7 +131,7 @@ public class MachineBatteryBlockEntity extends BaseMachineBlockEntity implements
 
     @Override
     public int getCurrentMode() {
-        if (level == null) return modeOnNoSignal;
+        if (level == null || modeOnNoSignal == modeOnSignal) return modeOnNoSignal;
         return level.hasNeighborSignal(this.worldPosition) ? modeOnSignal : modeOnNoSignal;
     }
 
@@ -144,6 +142,18 @@ public class MachineBatteryBlockEntity extends BaseMachineBlockEntity implements
     @Override
     public Priority getPriority() {
         return this.priority;
+    }
+
+    @Override
+    public boolean canReceive() {
+        int mode = getCurrentMode();
+        return (mode == 0 || mode == 1) && super.canReceive();
+    }
+
+    @Override
+    public boolean canExtract() {
+        int mode = getCurrentMode();
+        return (mode == 0 || mode == 2) && super.canExtract();
     }
 
     public void setPriority(Priority p) {
@@ -329,15 +339,12 @@ public class MachineBatteryBlockEntity extends BaseMachineBlockEntity implements
     public void invalidateCaps() {
         super.invalidateCaps();
         lazyItemHandler.invalidate();
-        feCapabilityProvider.invalidate();
     }
 
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable net.minecraft.core.Direction side) {
+    public @NotNull <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable net.minecraft.core.Direction side) {
         if (cap == ForgeCapabilities.ITEM_HANDLER) return lazyItemHandler.cast();
-        LazyOptional<T> feCap = feCapabilityProvider.getCapability(cap, side);
-        if (feCap.isPresent()) return feCap;
-        return super.getCapability(cap, side);
+        return super.getMachineCapability(cap, side);
     }
     //?}
 }

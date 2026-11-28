@@ -1,0 +1,19 @@
+{
+  "loader": "hbm_m:purex_loader",
+  "model": "hbm_m:models/block/machines/purex.obj",
+  "flip_v": true,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "hbm_m:block/machine/purex",
+    "default": "hbm_m:block/machine/purex"
+  },
+  "display": {
+    "gui": { "rotation": [30,45,0], "translation": [0,-2.91,0], "scale": [0.105,0.105,0.105] },
+    "thirdperson_righthand": { "rotation": [75,45,0], "translation": [0,2.5,0], "scale": [0.12,0.12,0.12] },
+    "thirdperson_lefthand": { "rotation": [75,45,0], "translation": [0,2.5,0], "scale": [0.12,0.12,0.12] },
+    "firstperson_righthand": { "rotation": [0,45,0], "translation": [0,0,0], "scale": [0.13,0.13,0.13] },
+    "firstperson_lefthand": { "rotation": [0,45,0], "translation": [0,0,0], "scale": [0.13,0.13,0.13] },
+    "ground": { "translation": [0,3,0], "scale": [0.12,0.12,0.12] },
+    "fixed": { "rotation": [0,180,0], "scale": [0.2,0.2,0.2] }
+  }
+}

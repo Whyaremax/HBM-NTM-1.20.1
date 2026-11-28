@@ -1,7 +1,9 @@
 package com.hbm_m.blockentity.machines;
 
 import java.util.HashSet;
+import java.util.Comparator;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -21,6 +23,8 @@ import com.hbm_m.item.industrial.ItemAssemblyTemplate;
 import com.hbm_m.multiblock.MultiblockStructureHelper;
 import com.hbm_m.multiblock.PartRole;
 import com.hbm_m.recipe.AssemblerRecipe;
+import com.hbm_m.recipe.index.ModRecipeIndex;
+import com.hbm_m.recipe.index.RecipeFingerprint;
 import com.hbm_m.sound.ClientSoundBootstrap;
 
 import net.minecraft.core.BlockPos;
@@ -28,10 +32,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.StackedContents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
@@ -85,6 +90,14 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
     private boolean isCrafting = false;
     private int progress = 0;
     private int maxProgress = 100;
+    private ResourceLocation activeRecipeId;
+    private String activeRecipeFingerprint;
+    private AssemblerRecipe activeRecipeReference;
+    private long activeRecipeGeneration = Long.MIN_VALUE;
+    private RecipeManager candidateManager;
+    private long candidateGeneration = Long.MIN_VALUE;
+    private ItemStack candidateOutput = ItemStack.EMPTY;
+    private List<AssemblerRecipe> candidateRecipes = List.of();
 
     // Proxy handlers для multiblock parts
     //? if forge {
@@ -131,8 +144,8 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
         // Вызываем конструктор родителя с параметрами: (..., inventorySize, capacity, receiveRate)
         super(ModBlockEntities.MACHINE_ASSEMBLER_BE.get(), pos, state,
                 SLOT_COUNT, // 18
-                100_000L,   // Емкость
-                100_000L);  // Скорость приема
+                100_000_000L, // supports the existing 50M HE/t endgame recipe
+                5_000_000L);
     }
 
     @Override
@@ -339,6 +352,7 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
 
         if (hasRecipe && hasResources && canInsert) {
             AssemblerRecipe recipe = recipeOpt.get();
+            bindActiveRecipe(recipe);
             long energyPerTick = recipe.getPowerConsumption();
 
             if (this.getEnergyStored() >= energyPerTick) {
@@ -368,13 +382,28 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
     }
 
     private void stopCrafting() {
-        if (isCrafting) {
+        if (isCrafting || progress > 0) {
             progress = 0;
             isCrafting = false;
+            activeRecipeId = null; activeRecipeFingerprint = null; activeRecipeReference = null;
             setChanged();
             sendUpdateToClient();
         }
     }
+
+    private void bindActiveRecipe(AssemblerRecipe recipe) {
+        long generation = ModRecipeIndex.generation();
+        String fingerprint = activeRecipeReference == recipe && activeRecipeGeneration == generation
+                ? activeRecipeFingerprint : RecipeFingerprint.of(recipe);
+        if (progress > 0 && (!recipe.getId().equals(activeRecipeId) || !fingerprint.equals(activeRecipeFingerprint))) {
+            // Neither switching ingredient alternatives nor a datapack edit may
+            // transfer paid work to a different bill, duration, power or output.
+            progress = 0; isCrafting = false; setChanged(); sendUpdateToClient();
+        }
+        activeRecipeId = recipe.getId(); activeRecipeFingerprint = fingerprint;
+        activeRecipeReference = recipe; activeRecipeGeneration = generation; maxProgress = recipe.getDuration();
+    }
+    public @Nullable ResourceLocation getCurrentRecipeId() { return activeRecipeId; }
 
     // ==================== ENERGY ====================
 
@@ -450,6 +479,7 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
     // ==================== CRAFTING ====================
 
     private Optional<AssemblerRecipe> getRecipeFromTemplate() {
+        if (level == null) return Optional.empty();
         ItemStack templateStack = inventory.getStackInSlot(TEMPLATE_SLOT);
         if (!(templateStack.getItem() instanceof ItemAssemblyTemplate)) {
             return Optional.empty();
@@ -461,10 +491,26 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
         }
 
         RecipeManager recipeManager = level.getRecipeManager();
-        return recipeManager.getAllRecipesFor(AssemblerRecipe.Type.INSTANCE)
-                .stream()
-                .filter(r -> ItemStack.isSameItemSameTags(r.getResultItem(null), outputStack))
-                .findFirst();
+        long generation = ModRecipeIndex.generation();
+        boolean rebuild = candidateManager != recipeManager || candidateGeneration != generation
+                || !ItemStack.isSameItemSameTags(candidateOutput, outputStack);
+        if (!rebuild) for (var candidate : candidateRecipes) {
+            // Also catch same-ID replacements from non-standard reloads which
+            // skipped the normal generation listener, without hashing every tick.
+            if (recipeManager.byKey(candidate.getId()).orElse(null) != candidate) { rebuild = true; break; }
+        }
+        if (rebuild) {
+            candidateRecipes = recipeManager.getAllRecipesFor(AssemblerRecipe.Type.INSTANCE).stream()
+                    .filter(r -> ItemStack.isSameItemSameTags(r.getResultItem(null), outputStack))
+                    .sorted(Comparator.comparing(recipe -> recipe.getId().toString())).toList();
+            candidateManager = recipeManager; candidateGeneration = generation; candidateOutput = outputStack.copy();
+        }
+        // Keep a valid in-progress alternative stable if more ingredients arrive.
+        if (progress > 0) for (var candidate : candidateRecipes)
+            if (candidate.getId().equals(activeRecipeId) && hasResources(candidate)) return Optional.of(candidate);
+        for (var candidate : candidateRecipes) if (hasResources(candidate)) return Optional.of(candidate);
+        // Empty/partial machines still have deterministic ghost/pull requirements.
+        return candidateRecipes.stream().findFirst();
     }
 
     @Override
@@ -480,11 +526,11 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
     }
 
     private boolean hasResources(AssemblerRecipe recipe) {
-        SimpleContainer container = new SimpleContainer(INPUT_SLOT_END - INPUT_SLOT_START + 1);
-        for (int i = 0; i < container.getContainerSize(); i++) {
-            container.setItem(i, inventory.getStackInSlot(INPUT_SLOT_START + i));
-        }
-        return recipe.matches(container, level);
+        StackedContents contents = new StackedContents();
+        for (int slot = INPUT_SLOT_START; slot <= INPUT_SLOT_END; slot++) contents.accountStack(inventory.getStackInSlot(slot));
+        // Same matching algorithm as AssemblerRecipe.matches, also usable for
+        // client ghost selection (that recipe intentionally rejects client levels).
+        return contents.canCraft(recipe, null);
     }
 
     private boolean canInsertResult(ItemStack result) {
@@ -736,15 +782,26 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
         tag.putInt("progress", progress);
         tag.putInt("maxProgress", maxProgress);
         tag.putBoolean("isCrafting", isCrafting);
+        if (progress > 0 && activeRecipeId != null && activeRecipeFingerprint != null) {
+            tag.putString("AssemblerRecipe", activeRecipeId.toString());
+            tag.putString("AssemblerRecipeFingerprint", activeRecipeFingerprint);
+        } else {
+            tag.remove("AssemblerRecipe"); tag.remove("AssemblerRecipeFingerprint");
+        }
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag); // Загружает инвентарь и ЭНЕРГИЮ
+        setEnergyCapacity(100_000_000L); // migrate existing fixed 100k buffers
         // Загружаем только то, чего нет в родителе
         progress = tag.getInt("progress");
         maxProgress = tag.getInt("maxProgress");
         isCrafting = tag.getBoolean("isCrafting");
+        activeRecipeId = ResourceLocation.tryParse(tag.getString("AssemblerRecipe"));
+        activeRecipeFingerprint = tag.contains("AssemblerRecipeFingerprint") ? tag.getString("AssemblerRecipeFingerprint") : null;
+        activeRecipeReference = null; activeRecipeGeneration = Long.MIN_VALUE;
+        candidateManager = null; candidateGeneration = Long.MIN_VALUE; candidateOutput = ItemStack.EMPTY; candidateRecipes = List.of();
     }
 
     @Override
@@ -756,11 +813,11 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
 
     //? if forge {
     @Override
-    public <T> LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
+    public <T> LazyOptional<T> getMachineCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.ITEM_HANDLER) {
             return itemHandler.cast();
         }
-        return super.getCapability(cap, side);
+        return super.getMachineCapability(cap, side);
     }
 
     @Override

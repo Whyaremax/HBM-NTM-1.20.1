@@ -40,6 +40,7 @@ import net.minecraftforge.client.model.data.ModelData;
  * Содержит всю общую логику рендеринга, оставляя подклассам только конфигурацию.
  */
 public abstract class AbstractObjArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
+    public static final java.util.Set<net.minecraft.resources.ResourceLocation> smokeRenderedItems = ConcurrentHashMap.newKeySet();
 
     protected static final float PIXEL_SCALE = 1.0F / 16.0F;
     protected static final float DEFAULT_Z_FIGHTING_SCALE = 1.015F; 
@@ -90,6 +91,20 @@ public abstract class AbstractObjArmorLayer<T extends LivingEntity, M extends Hu
 
         if (baked == Minecraft.getInstance().getModelManager().getMissingModel()) return;
         if (!(baked instanceof AbstractMultipartBakedModel multipart)) return;
+        if (Boolean.getBoolean("hbm_m.clientSmoke")) {
+            String[] required = switch (slot) {
+                case HEAD -> new String[]{"Helmet"};
+                case CHEST -> new String[]{"Chest", "RightArm", "LeftArm"};
+                case LEGS -> new String[]{"RightLeg", "LeftLeg"};
+                case FEET -> new String[]{"RightBoot", "LeftBoot"};
+                default -> new String[0];
+            };
+            for (String part : required) {
+                if (getCachedPart(multipart, modelLocation, part) == null || config.getPartMaterials().get(part) == null)
+                    throw new AssertionError("Missing armor model part/material: " + modelLocation + " / " + part);
+            }
+            smokeRenderedItems.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        }
 
         M parentModel = this.getParentModel();
         final boolean crouching = entity.isCrouching();
@@ -111,9 +126,19 @@ public abstract class AbstractObjArmorLayer<T extends LivingEntity, M extends Hu
             }
             default -> {}
         }
+        renderExtraParts(poseStack, buffer, light, slot, multipart, modelLocation, crouching, stack);
     }
 
-    private BakedModel getCachedPart(AbstractMultipartBakedModel multipart, ModelResourceLocation modelLocation, String partName) {
+    protected void renderExtraParts(PoseStack poses, MultiBufferSource buffers, int light, EquipmentSlot slot,
+                                    AbstractMultipartBakedModel multipart, ModelResourceLocation location, boolean crouching,
+                                    ItemStack stack) {
+        renderExtraParts(poses, buffers, light, slot, multipart, location, crouching);
+    }
+
+    protected void renderExtraParts(PoseStack poses, MultiBufferSource buffers, int light, EquipmentSlot slot,
+                                    AbstractMultipartBakedModel multipart, ModelResourceLocation location, boolean crouching) {}
+
+    protected final BakedModel getCachedPart(AbstractMultipartBakedModel multipart, ModelResourceLocation modelLocation, String partName) {
         String cacheKey = modelLocation.toString() + ":" + partName;
         return PART_CACHE.computeIfAbsent(cacheKey, key -> multipart.getPart(partName));
     }
@@ -127,7 +152,7 @@ public abstract class AbstractObjArmorLayer<T extends LivingEntity, M extends Hu
         try {
             // Возвращаем стандартный RenderType для брони
             // Т.к. оверлей больше не гадит в GL контекст, это должно работать идеально
-            vc = buffer.getBuffer(RenderType.armorCutoutNoCull(mat.atlasLocation()));
+            vc = buffer.getBuffer(armorRenderType(partName, mat));
         } catch (Exception e) {
             MainRegistry.LOGGER.error("Failed to get buffer", e);
             return;
@@ -153,12 +178,21 @@ public abstract class AbstractObjArmorLayer<T extends LivingEntity, M extends Hu
         float zFightingScale = config.getZFightingScale();
         poseStack.scale(zFightingScale, zFightingScale, zFightingScale);
 
+        transformPart(poseStack, partName);
+
         RandomSource rand = RandomSource.create(42);
         
         emitAllQuads(poseStack, vc, partModel, rand, light);
 
         poseStack.popPose();
     }
+
+    protected RenderType armorRenderType(String part, Material material) {
+        return RenderType.armorCutoutNoCull(material.atlasLocation());
+    }
+
+    /** Optional motion in original mesh units, after the animated humanoid bone. */
+    protected void transformPart(PoseStack pose, String part) {}
 
     protected Vec3 getBasePivot(String partName, ModelPart bone, boolean crouching) {
         String cacheKey = config.getArmorTypeId() + ":" + partName;
@@ -191,6 +225,11 @@ public abstract class AbstractObjArmorLayer<T extends LivingEntity, M extends Hu
         if (general != null && !general.isEmpty()) {
             for (var q : general) putQuadManual(vc, pose, q, light);
         }
+    }
+
+    public static void drawAtlasPart(PoseStack pose, MultiBufferSource buffers, BakedModel model, int light) {
+        emitAllQuads(pose, buffers.getBuffer(RenderType.armorCutoutNoCull(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS)),
+                model, RandomSource.create(42), light);
     }
 
     @SuppressWarnings("deprecation")

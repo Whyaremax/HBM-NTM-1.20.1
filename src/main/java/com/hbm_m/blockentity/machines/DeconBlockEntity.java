@@ -3,6 +3,7 @@ package com.hbm_m.blockentity.machines;
 import java.util.List;
 
 import com.hbm_m.blockentity.ModBlockEntities;
+import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.extprop.HbmLivingProps;
 import com.hbm_m.particle.ModParticleTypes;
 
@@ -30,7 +31,8 @@ public class DeconBlockEntity extends BlockEntity {
             List<LivingEntity> entities = level.getEntitiesOfClass(LivingEntity.class, box);
 
             for (LivingEntity entity : entities) {
-                HbmLivingProps.incrementRadiation(entity, -0.5F);
+                HbmLivingProps.incrementRadiation(entity,
+                        -Math.max(0F, ModClothConfig.get().decontaminatorCleanupPerTick));
             }
         } else {
             RandomSource random = level.getRandom();

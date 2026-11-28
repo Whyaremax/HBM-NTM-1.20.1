@@ -7,10 +7,12 @@ import com.hbm_m.blockentity.crates.TungstenCrateBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 public class TungstenCrateMenu extends BaseCrateMenu {
+    private int beamLow, beamHigh;
 
     public TungstenCrateMenu(int containerId, Inventory inv, FriendlyByteBuf extraData) {
         this(containerId, inv, extraData.readBlockPos());
@@ -25,6 +27,28 @@ public class TungstenCrateMenu extends BaseCrateMenu {
                 entity instanceof TungstenCrateBlockEntity be ? be
                         : new TungstenCrateBlockEntity(BlockPos.ZERO, ModBlocks.CRATE_TUNGSTEN.get().defaultBlockState()),
                 CrateType.TUNGSTEN);
+        // Container data packets carry 16 bits each. Keep the full 10M invoice.
+        this.addDataSlot(beamWord(0));
+        this.addDataSlot(beamWord(16));
+    }
+
+    private DataSlot beamWord(int shift) {
+        return new DataSlot() {
+            @Override public int get() {
+                return level.isClientSide() ? (shift == 0 ? beamLow : beamHigh)
+                        : (((TungstenCrateBlockEntity) blockEntity).getBeamExposure() >>> shift) & 0xffff;
+            }
+
+            @Override public void set(int value) {
+                if (shift == 0) beamLow = value & 0xffff;
+                else beamHigh = value & 0xffff;
+            }
+        };
+    }
+
+    public int getBeamExposure() {
+        return level.isClientSide() ? beamLow | (beamHigh << 16)
+                : ((TungstenCrateBlockEntity) blockEntity).getBeamExposure();
     }
 
     @Override

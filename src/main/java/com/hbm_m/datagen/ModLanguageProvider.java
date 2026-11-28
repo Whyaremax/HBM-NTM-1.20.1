@@ -84,6 +84,77 @@ public class ModLanguageProvider extends LanguageProvider {
         return result;
     }
 
+    private void addAcceleratorTranslations(boolean ru) {
+        add("entity.hbm_m.entity_mob_mask_man", ru ? "Человек в маске" : "The Mask Man");
+        add("entity.hbm_m.entity_cyber_crab", ru ? "Киберкраб" : "Cyber Crab");
+        add("entity.hbm_m.natural_meteor", ru ? "Метеор" : "Natural Meteor");
+        add("subtitles.hbm_m.natural_meteor_fall", ru ? "Метеор падает" : "Meteor falls");
+        add("subtitles.hbm_m.corrupted_broadcast", ru ? "Искажённое вещание" : "Corrupted signal crackles");
+        add("subtitles.hbm_m.creeper_pin_pull", ru ? "Запал крипера извлечён" : "Creeper fuse pulled");
+        add("death.attack.broadcast", ru ? "%1$s погиб от искажённого сигнала" : "%1$s succumbed to a corrupted broadcast");
+        add("death.attack.meteorite", ru ? "%1$s погиб от падения метеорита" : "%1$s was struck by a meteor");
+        add("subtitles.hbm_m.cyber_crab", ru ? "Киберкраб трещит" : "Cyber Crab crackles");
+        add("subtitles.hbm_m.cyber_crab_shot", ru ? "Киберкраб стреляет" : "Cyber Crab fires");
+        add("entity.hbm_m.boss_shot", ru ? "Снаряд босса" : "Boss Projectile");
+        add("entity.hbm_m.entity_balls_o_tron_prime", "Balls-O-Tron Prime");
+        add("message.hbm_m.worm_summon_failed", ru ? "Нужно больше места и уровень сложности выше мирного." : "Balls-O-Tron Prime needs open space and a non-Peaceful difficulty.");
+        add("subtitles.hbm_m.worm_laser", ru ? "Лазер Баллс-О-Трона" : "Balls-O-Tron Prime fires a laser");
+        add("message.hbm_m.mask_man.approach", ru ? "Человек в маске приближается." : "The Mask Man draws near.");
+        add("message.hbm_m.mask_man.arrived", ru ? "Человек в маске пришёл за новой жертвой." : "The Mask Man is about to claim another victim.");
+        add("message.hbm_m.mask_man.failed", ru ? "Человек в маске сегодня не смог прийти." : "The Mask Man could not find room to appear.");
+        add("subtitles.hbm_m.mask_man_burst", ru ? "Человек в маске стреляет очередью" : "The Mask Man fires a burst");
+        add("subtitles.hbm_m.mask_man_orb", ru ? "Человек в маске выпускает сферу" : "The Mask Man launches an orb");
+        add("subtitles.hbm_m.mask_man_rocket", ru ? "Человек в маске запускает ракету" : "The Mask Man fires a rocket");
+        add("advancements.hbm_m.mask_man.title", ru ? "Кто за маской?" : "The Mask Man");
+        add("advancements.hbm_m.mask_man.description", ru ? "Победите человека в маске." : "Defeat the Mask Man.");
+        add(ModItems.SINGULARITY_COUNTER_RESONANT.get(), ru ? "Контррезонансная сингулярность" : "Counter-Resonant Singularity");
+        add(ModItems.SINGULARITY_SUPER_HEATED.get(), ru ? "Перегретая сингулярность" : "Superheated Singularity");
+        add(ModItems.SINGULARITY_SPARK.get(), ru ? "Искра сингулярности" : "Singularity Spark");
+        add("jei.hbm_m.accelerator.antischrabidium", ru
+                ? "При импульсе 400 столкните две капсулы антиматерии и соберите продукт в пустую капсулу. Настройте жидкостный бак на антишрабидий. Поместите капсулу в слот слива, а пустую стальную ячейку — в слот заполнения. Переносится ровно 1000 мВ."
+                : "Collide two Antimatter Capsules at 400 momentum and collect the result in an empty particle capsule. Set an HBM Fluid Tank to Antischrabidium. Put the filled capsule in the drain slot and an empty steel cell in the filling slot. The transfer uses exactly 1,000 mB.");
+        add(ModItems.WIRE_DENSE_NIOBIUM.get(), ru ? "Толстый ниобиевый провод" : "Dense Niobium Wire");
+        add(ModItems.PA_COIL_GOLD.get(), ru ? "Золотая катушка ускорителя" : "Gold Accelerator Coil");
+        add(ModItems.PA_COIL_NIOBIUM.get(), ru ? "Ниобиевая катушка ускорителя" : "Niobium Accelerator Coil");
+        add(ModItems.PA_COIL_BSCCO.get(), ru ? "Катушка БСКМО" : "BSCCO Accelerator Coil");
+        add(ModItems.PA_COIL_CHLOROPHYTE.get(), ru ? "Хлорофитовая катушка ускорителя" : "Chlorophyte Accelerator Coil");
+        String[][] lines = {
+                {"stop", "Disable source", "Выключить"},
+                {"start", "Enable source", "Включить"},
+                {"route_0", "Low: %s", "Низ.: %s"}, {"route_1", "High: %s", "Выс.: %s"},
+                {"route_2", "RS: %s", "КС: %s"},
+                {"direction.north", "N", "С"}, {"direction.east", "E", "В"},
+                {"direction.south", "S", "Ю"}, {"direction.west", "W", "З"},
+                {"power", "Power: %s / %s HE", "Энергия: %s / %s HE"},
+                {"coolant", "PFM: %s cold / %s warm", "ПФМ: %s хол. / %s тёпл."},
+                {"temperature", "Temperature: %s K", "Температура: %s К"},
+                {"beam", "Momentum %s  |  Spread %s", "Импульс %s  |  Разброс %s"},
+                {"threshold", "Route threshold: %s", "Порог маршрута: %s"},
+                {"feed", "Feedstock", "Сырьё"}, {"shells", "Empty capsules", "Капсулы"},
+                {"output", "Output", "Выход"}, {"coil", "Magnet coil", "Катушка"},
+                {"state.idle", "Ready for input", "Ожидание сырья"},
+                {"state.disabled", "Disabled", "Выключен"},
+                {"state.in_flight", "Beam in flight", "Пучок в пути"},
+                {"state.waiting_chunk", "Waiting for the line to load", "Ожидание загрузки линии"},
+                {"state.gap", "Gap in the beamline", "Разрыв в линии"},
+                {"state.wrong_direction", "Check module facings", "Проверьте ориентацию"},
+                {"state.failed", "Beam failed", "Пучок потерян"},
+                {"state.waiting_output", "Waiting for detector", "Ожидание детектора"},
+                {"state.success", "Collision collected", "Продукт получен"},
+                {"state.step_limit", "Beam travel limit reached", "Достигнут предел пути"},
+                {"reason.no_cooling", "Cool to 123 K first", "Охладите до 123 К"},
+                {"reason.no_power", "Insufficient power", "Недостаточно энергии"},
+                {"reason.no_coil", "Install a magnet coil", "Вставьте катушку"},
+                {"reason.overspeed", "Coil momentum limit", "Превышен предел катушки"},
+                {"reason.defocused", "Focus the beam first", "Сфокусируйте пучок"},
+                {"reason.unknown_recipe", "Unsupported collision", "Неизвестное столкновение"},
+                {"reason.underspeed", "Insufficient momentum", "Недостаточный импульс"},
+                {"reason.no_container", "Load empty capsules", "Нужны пустые капсулы"},
+                {"reason.output_blocked", "Clear the output slots", "Освободите выходные слоты"}
+        };
+        for (String[] line : lines) add("gui.hbm_m.accelerator." + line[0], line[ru ? 2 : 1]);
+    }
+
     private String formatName(String name) {
         return Arrays.stream(name.replace('.', '_').split("_"))
                 .filter(part -> !part.isEmpty())
@@ -130,6 +201,7 @@ public class ModLanguageProvider extends LanguageProvider {
      *  Базовые config.hbm_m.* ключи (title/tab.client/.../restart.*) уже добавляются
      *  ниже в switch по локали — здесь только недостающие .tooltip-строки. */
     private void addConfigTranslations() {
+        addSolidFuelHeaterConfigTranslations();
         if ("ru_ru".equals(this.locale)) {
             add("config.hbm_m.tab.client.tooltip", "Клиентские настройки — хранятся локально в client.json");
             add("config.hbm_m.tab.server.tooltip", "Серверные настройки. Доступны в одиночной игре или с правами оператора.");
@@ -163,10 +235,1614 @@ public class ModLanguageProvider extends LanguageProvider {
         }
     }
 
+    private void addWatzTranslations(boolean ru){
+        add("subtitles.hbm_m.rbmk_explosion",ru?"Взрыв реактора":"Reactor explodes");
+        add("block.hbm_m.watz_end",ru?"Корпус WATZ":"WATZ Casing");
+        add("block.hbm_m.watz_mud",ru?"Токсичные отходы WATZ":"Toxic WATZ Mud");
+        add("item.hbm_m.watz_mud_bucket",ru?"Ведро отходов WATZ":"WATZ Mud Bucket");
+        add("tooltip.hbm_m.watz.mud",ru?"Токсичный промышленный разлив. Рекомендуется полный защитный костюм. Собирается пустым ведром.":"Toxic industrial spill. Full hazmat protection recommended. Recover with an empty bucket.");
+        add("item.hbm_m.bolt_dura",ru?"Дюрастальной болт":"Durasteel Bolt");
+        add("item.hbm_m.ingot_hes",ru?"Слиток высокообогащённого шрабидия":"Highly Enriched Schrabidium Ingot");
+        add("item.hbm_m.ingot_les",ru?"Слиток низкообогащённого шрабидия":"Low-Enriched Schrabidium Ingot");
+        add("gui.hbm_m.watz.heat",ru?"Тепло: %s TU":"Heat: %s TU");
+        add("gui.hbm_m.watz.flux",ru?"Нейтронный поток: %s":"Neutron flux: %s");
+        add("gui.hbm_m.watz.lock",ru?"Запомнить типы таблеток для ввода/вывода. Это не выключатель реактора.":"Lock pellet kinds for IO. This does not shut down the reactor.");
+        add("gui.hbm_m.watz.unlock",ru?"Разблокировать фильтры типов таблеток.":"Unlock pellet-kind IO filters.");
+        add("tooltip.hbm_m.watz.physical_assembly",ru?"Соберите сердечник, 36 элементов, 26 охладителей и 48 стянутых корпусов.":"Form from one core, 36 reaction elements, 26 coolers and 48 bolted casings.");
+        add("tooltip.hbm_m.watz.unsafe_dismantle",ru?"Перед разборкой выключите насос и охладите всю колонну. Разрушение горячего реактора опасно.":"Switch off the pump and cool the entire stack before dismantling. Breaking a hot reactor is unsafe.");
+        add("gui.hbm_m.watz.pump_on",ru?"Насос включён сигналом красного камня.":"Pump enabled by physical redstone power.");
+        add("gui.hbm_m.watz.pump_off",ru?"Насос выключен. Для извлечения свежих таблеток нужно охладить всю колонну.":"Pump off. Cool the entire stack before recovering fresh pellets.");
+        add("message.hbm_m.watz.assembled",ru?"Сегмент WATZ собран.":"WATZ segment assembled.");
+        add("message.hbm_m.watz.incomplete",ru?"Нужны 36 реакционных элементов, 26 охладителей, 48 стянутых корпусов и сердечник.":"Requires 36 reaction elements, 26 coolers, 48 bolted casings and one core.");
+        add("tooltip.hbm_m.watz.kind",ru?"Тип WATZ: %s":"WATZ kind: %s");
+        add("tooltip.hbm_m.watz.remaining",ru?"Остаток: %s / %s реакций":"Remaining: %s / %s reaction units");
+        add("tooltip.hbm_m.watz.passive",ru?"Начальный нейтронный поток: %s":"Base fission rate: %s");
+        add("tooltip.hbm_m.watz.heat",ru?"Тепло на единицу потока: %s TU":"Heat per flux: %s TU");
+        add("tooltip.hbm_m.watz.recovery",ru?"Отработавшая таблетка сохраняет тип. Используйте доступный рецепт PUREX.":"Spent pellet retains its kind. Use its available PUREX reprocessing recipe.");
+        add("tooltip.hbm_m.watz.optional_foreign_source",ru?"NQD/NQR требуют дополнительного внешнего источника; в мире только с HBM добыча пока не определена.":"NQD/NQR require an optional external material source; no HBM-only bootstrap is currently defined.");
+        add("jei.hbm_m.watz",ru?"Таблетки реактора WATZ":"WATZ Reactor Pellets");
+        add("jei.hbm_m.watz.yield",ru?"Запас: %s реакций":"Yield: %s reaction units");
+        add("jei.hbm_m.watz.passive",ru?"Начальный поток: %s":"Base flux: %s");
+        add("jei.hbm_m.watz.heat",ru?"Тепло на поток: %s TU":"Heat per flux: %s TU");
+        add("jei.hbm_m.watz.no_fe",ru?"Прямой HE нет: отводите горячий теплоноситель.":"No direct HE: use the hot-coolant loop.");
+        add("jei.hbm_m.watz.structure",ru?"Один сегмент 7×7×3: 36 реакционных элементов, 26 охладителей, 48 стянутых корпусов и сердечник. Каждый корпус требует 4 дюрастальных болта и болтовёрт. Сегменты ставятся через 3 блока по высоте. Насос над верхним сердечником +3; красный камень +5. Выключите насос и охладите всю колонну перед разборкой.":"One rounded 7×7×3 segment: 36 reaction elements, 26 coolers, 48 bolted casings and one core. Bolt each casing with 4 durasteel bolts and the boltgun. Stack cores 3 blocks apart. Pump at top core +3; redstone at top core +5. Switch off and cool the whole stack before dismantling.");
+        add("jei.hbm_m.watz.power",ru?"WATZ вырабатывает горячий теплоноситель, не HE. Используйте теплообменник, котёл и турбину. Блокировка типов таблеток не выключает реактор.":"WATZ produces hot coolant, not HE. Use a heat exchanger, boiler and turbine. Pellet-kind IO locking is not a shutdown control.");
+        for(var kind:com.hbm_m.item.industrial.WatzFuelDefinition.values())for(var state:com.hbm_m.item.industrial.WatzPelletItem.State.values()){
+            String code=kind.name();String path=com.hbm_m.item.industrial.WatzPellets.path(kind,state);
+            add("item.hbm_m."+path,(state==com.hbm_m.item.industrial.WatzPelletItem.State.DEPLETED?(ru?"Отработавшая таблетка WATZ ":"Spent WATZ Pellet "):(ru?"Таблетка WATZ ":"WATZ Pellet "))+code);
+        }
+        if(ru){add(ModBlocks.STRUCT_WATZ_CORE.get(),"Сердечник реактора WATZ");add(ModBlocks.WATZ_COOLER.get(),"Охладитель WATZ");add(ModBlocks.WATZ_ELEMENT.get(),"Реакционный элемент WATZ");}
+    }
+
+    private void addStorageDrumTranslations(boolean ru) {
+        add("container.hbm_m.large_turbine", ru ? "Большая паровая турбина" : "Large Steam Turbine");
+        add("jei.hbm_m.solar.heat", ru ? "%s тепла на 1 мБ воды" : "%s heat per 1 mB water");
+        add("jei.hbm_m.solar.mirrors", ru ? "%s зеркал при полном солнце" : "%s aimed mirrors at full sun");
+        add("jei.hbm_m.solar.sunlight", ru ? "Прямое солнце; без HE" : "Direct sunlight; no HE input");
+        add("gui.hbm_m.solar.heat", ru ? "Тепло: %s; активных зеркал: %s" : "Heat: %s; active mirrors: %s");
+        add("gui.hbm_m.solar.mirror_heat", ru ? "Отраженное тепло: %s" : "Reflected heat: %s");
+        add("gui.hbm_m.solar.target", ru ? "Цель: %s, %s, %s" : "Target: %s, %s, %s");
+        add("message.hbm_m.solar_tool.selected", ru ? "Солнечный котёл выбран." : "Solar boiler selected.");
+        add("message.hbm_m.solar_tool.linked", ru ? "Зеркало направлено на котёл." : "Mirror aimed at the selected boiler.");
+        add("message.hbm_m.solar_tool.cleared", ru ? "Наведение зеркала сброшено." : "Mirror target cleared.");
+        add("message.hbm_m.solar_tool.select_first", ru ? "Сначала выберите котёл инструментом настройки." : "Select a boiler with the adjustment tool first.");
+        add("message.hbm_m.solar_tool.wrong_dimension", ru ? "Котёл находится в другом измерении." : "The selected boiler is in another dimension.");
+        add("message.hbm_m.solar_tool.unreachable", ru ? "Цель выше зеркала, в пределах 100 блоков и 45° от вертикали." : "Target must be above, within 100 blocks and 45 degrees of vertical.");
+        add("message.hbm_m.solar_tool.invalid_target", ru ? "Выбранный котёл не найден в загруженном чанке." : "The selected boiler is not present in a loaded chunk.");
+        add("tooltip.hbm_m.mirror_tool.instructions", ru ? "Выберите котёл ПКМ, затем направьте зеркала ПКМ. Shift+ПКМ по зеркалу сбрасывает цель." : "Right-click a boiler, then right-click mirrors to aim them. Shift-right-click a mirror to clear its target.");
+        add("tooltip.hbm_m.mirror_tool.range", ru ? "Дальность 100 блоков; цель сверху, в 45° от вертикали. Нужен прямой солнечный свет." : "Range 100 blocks; target above and within 45 degrees of vertical. Mirrors require direct sunlight.");
+        add("tooltip.hbm_m.mirror_tool.target", ru ? "Цель: %s, %s, %s (%s)" : "Target: %s, %s, %s (%s)");
+        if (ru) { add(ModBlocks.MACHINE_LARGE_TURBINE.get(), "Большая паровая турбина"); add(ModItems.MIRROR_TOOL.get(), "Инструмент настройки зеркал"); }
+        add("gui.hbm_m.turbine.invalid_fluid", ru ? "Нет подходящего выхода охлаждения" : "No compatible cooling output");
+        add("gui.hbm_m.chemical_heating.batch", ru ? "Электронагрев: не менее %s HE за цикл." : "Electrical heating: at least %s HE per batch.");
+        add("gui.hbm_m.chemical_heating.speed", ru ? "Ускорение повышает минимальную мощность." : "SPEED upgrades raise the minimum power draw.");
+        add("gui.hbm_m.chemical_heating.power", ru ? "Экономия энергии не обходит этот минимум." : "POWER upgrades cannot bypass this minimum.");
+        add("item.hbm_m.condenser_powered_unlubricated", ru ? "Электроконденсатор без смазки" : "Unlubricated Powered Condenser Assembly");
+        add("tooltip.hbm_m.condenser_unlubricated", ru ? "Перед установкой добавьте 4000 мБ смазки на химическом заводе." : "Finish with 4000 mB lubricant in a chemical plant before placement.");
+        add("gui.hbm_m.steam_facility.energy", ru ? "Энергия: %s / %s HE" : "Energy: %s / %s HE");
+        add("gui.hbm_m.steam_facility.flywheel", ru ? "Маховик: %s / %s HE" : "Flywheel: %s / %s HE");
+        add("gui.hbm_m.steam_facility.fluid", ru ? "%s: %s / %s мБ" : "%s: %s / %s mB");
+        add("jei.hbm_m.steam_facility", ru ? "Паровые турбины и конденсаторы" : "Steam Turbines and Condensers");
+        add("jei.hbm_m.steam_facility.generates", ru ? "Выработка: %s HE" : "Generated: %s HE");
+        add("jei.hbm_m.steam_facility.consumes", ru ? "Затраты: %s HE" : "Consumed: %s HE");
+        add("jei.hbm_m.steam_facility.operation", ru ? "За одну полную операцию" : "Per complete operation");
+        add("container.hbm_m.storage_drum", ru ? "Хранилище ядерных отходов" : "Nuclear Waste Storage Drum");
+        add("jei.hbm_m.storage_drum_decay", ru ? "Выдержка ядерных отходов" : "Nuclear Waste Aging");
+        add("gui.hbm_m.storage_drum.progress", ru ? "Выдержка: %s / %s тактов" : "Aging: %s / %s ticks");
+        add("gui.hbm_m.storage_drum.products", ru ? "Продукты: %s мБ жидкости и %s мБ газа" : "Products: %s mB waste fluid and %s mB waste gas");
+        add("jei.hbm_m.storage_drum.info", ru ? "24 отсека по одному предмету. Выдержка сохраняет исходный изотоп и оба жидкостных продукта. Заполненный выход останавливает завершение; переполнения и сброса нет. Готовые предметы и жидкости доступны автоматизации."
+                : "24 single-item slots. Aging preserves the source isotope and both fluid coproducts. A blocked output pauses completion without overflow or venting. Completed items and both output fluids support automation.");
+        add("text.autoconfig.hbm_m.option.storageDrumLongDecayTicks", ru ? "Выдержка долгоживущих отходов (такты)" : "Long-lived waste aging (ticks)");
+        add("text.autoconfig.hbm_m.option.storageDrumLongDecayTicks.@Tooltip", ru ? "Активные такты выдержки полных долгоживущих отходов. Малые фрагменты требуют 1/10 времени. Применяется на сервере без перезапуска."
+                : "Loaded aging ticks for one full long-lived waste item. Tiny pieces take one tenth of this duration. Applies live on the server.");
+        add("text.autoconfig.hbm_m.option.storageDrumShortDecayTicks", ru ? "Выдержка короткоживущих отходов (такты)" : "Short-lived waste aging (ticks)");
+        add("text.autoconfig.hbm_m.option.storageDrumShortDecayTicks.@Tooltip", ru ? "Активные такты выдержки полных короткоживущих отходов; малые фрагменты требуют 1/10, отдельные изотопы — исходные множители. Применяется на сервере без перезапуска."
+                : "Loaded aging ticks for one full short-lived waste item. Tiny pieces take one tenth; individual isotopes use their original multipliers. Applies live on the server.");
+        if (ru) add(ModBlocks.MACHINE_STORAGE_DRUM.get(), "Барабан для ядерных отходов");
+    }
+
+    private void addLaserTranslations(boolean ruResearch) {
+        add("tooltip.hbm_m.air_intake.operation", ruResearch ? "Пустой бак: 100 HE -> 1000 мБ воздуха." : "Empty tank: 100 HE -> 1000 mB compressed air.");
+        add("tooltip.hbm_m.air_intake.ports", ruResearch ? "Питание и жидкость: восемь боковых портов. Без GUI." : "Power and fluid: eight horizontal ports. No GUI.");
+        add("jei.hbm_m.air_intake", ruResearch ? "Воздухозаборник получает воздух из атмосферы. Пустой бак превращает 100 HE в 1000 мБ воздуха; энергия и жидкости подключаются к восьми боковым портам. Полный или частично опустошённый бак не тратит энергию. Воздух перерабатывается в кислород на химическом заводе."
+                : "The Air Intake is the atmospheric source for compressed air. An empty tank converts 100 HE into 1000 mB AIR; connect power and fluid handling to its eight horizontal ports. A full or partially drained tank does not spend power. The Chemical Plant separates AIR into oxygen.");
+        add("gui.hbm_m.chemical_plant.selection_blocked", ruResearch ? "Верните несовместимые жидкости перед сменой рецепта."
+                : "Recover incompatible stored fluids before changing the recipe.");
+        add("tooltip.hbm_m.laser_crystal.wavelength", ruResearch ? "%s: %s HE за такт работы лазера" : "%s: %s HE per operating laser tick");
+        add("tooltip.hbm_m.laser_crystal.use", ruResearch ? "Установите один кристалл в лазер на свободных электронах." : "Install one crystal in a Free Electron Laser.");
+        add("tooltip.hbm_m.laser_crystal.speed", ruResearch ? "Более высокая частота ускоряет совместимое разделение SILEX." : "Higher wavelengths speed up compatible SILEX separation.");
+        add("container.hbm_m.silex", ruResearch ? "Лазерное разделение SILEX" : "SILEX Laser Separation");
+        add("container.hbm_m.fel", ruResearch ? "Лазер на свободных электронах" : "Free Electron Laser");
+        add("subtitles.hbm_m.fel", ruResearch ? "Гул лазера на свободных электронах" : "Free Electron Laser hums");
+        add("wavelengths.name.ir", ruResearch ? "ИК" : "IR");
+        add("wavelengths.name.visible", ruResearch ? "Видимый" : "Visible");
+        add("wavelengths.name.uv", ruResearch ? "УФ" : "UV");
+        add("wavelengths.name.gamma", ruResearch ? "Гамма" : "Gamma");
+        add("wavelengths.name.drx", ruResearch ? "Дигамма" : "Digamma");
+        add("wavelengths.name.null", ruResearch ? "Нет луча" : "No beam");
+        add("jei.hbm_m.silex.weight", ruResearch ? "Вес результата: %s/%s. Только один результат за цикл." : "Outcome weight: %s/%s. Only one result per draw.");
+        add("jei.hbm_m.silex.solution", ruResearch ? "Раствор: %s мБ/ед." : "Solution: %s mB/feed");
+        add("jei.hbm_m.silex.draw", ruResearch ? "%s мБ / %s тактов за цикл" : "%s mB / %s ticks per draw");
+        add("jei.hbm_m.silex.laser", ruResearch ? "%s ЛСЭ: %s HE/т" : "%s FEL: %s HE/t");
+        add("jei.hbm_m.silex.alternative", ruResearch ? "Один взвешенный результат" : "One weighted result per draw");
+        add("gui.hbm_m.fel.off", "OFF");
+        add("gui.hbm_m.fel.error", "ERR.");
+        add("gui.hbm_m.fel.live", "LIVE");
+        add("gui.hbm_m.fel.toggle", ruResearch ? "Переключить лазер на свободных электронах" : "Toggle free-electron laser");
+        add("gui.hbm_m.silex.recovery_info", ruResearch ? "Остановить загрузку и разделение. Жидкости можно вернуть баком; растворённый материал сохраняется."
+                : "Pause loading and separation. Compatible tanks can recover raw fluid; dissolved material remains safely stored. Resume to continue.");
+        add("gui.hbm_m.silex.no_solution", ruResearch ? "Нет растворённого материала" : "No dissolved material");
+        add("gui.hbm_m.silex.short_title", "SILEX");
+        add("gui.hbm_m.silex.recipe_changed", ruResearch ? "Рецепт изменён. Раствор сохранён; восстановите исходный рецепт для продолжения."
+                : "Recipe changed. Solution is retained; restore the original recipe definition to resume.");
+        add("gui.hbm_m.silex.paused", ruResearch ? "Разделение остановлено; раствор сохранён" : "Separation paused; dissolved material retained");
+        add("gui.hbm_m.silex.external_laser", ruResearch ? "Требуется внешний лазер на свободных электронах" : "Requires an external free-electron laser");
+        add("tooltip.hbm_m.typed_waste_source", ruResearch ? "Исходное топливо: %s" : "Source fuel: %s");
+        add("tooltip.hbm_m.typed_waste_aged", ruResearch ? "Продукты распада; состав отличается от свежих отходов." : "Decayed products; composition differs from fresh waste.");
+        add("tooltip.hbm_m.typed_waste_fresh", ruResearch ? "Продукты деления с известным исходным топливом." : "Fission products with a known fuel source.");
+        add("tooltip.hbm_m.typed_waste_silex", ruResearch ? "Изотопное разделение: SILEX с перекисью и внешним лазером." : "Isotope separation: SILEX with peroxide and an external laser.");
+        add("tooltip.hbm_m.rbmk_recycling_stage", ruResearch ? "Топливо %s, стадия выгорания %s/4; для переработки в SILEX." : "%s fuel, burnup stage %s/4; recycle in SILEX.");
+        add("tooltip.hbm_m.rbmk_recycling_xenon", ruResearch ? "Высокое отравление ксеноном; дополнительный продукт разделения." : "High xenon poisoning; additional separation outcome.");
+        add("text.autoconfig.hbm_m.option.enableSimpleCentrifugeByproducts", ruResearch ? "Висмут в простых рецептах центрифуги" : "Simple centrifuge bismuth byproducts");
+        add("text.autoconfig.hbm_m.option.enableSimpleCentrifugeByproducts.@Tooltip", ruResearch ? "Исходные рецепты LBSM для золотой и свинцовой руды с получением висмута. Требуется перезапуск сервера."
+                : "Use original default LBSM gold/lead ore separation, including bismuth. Disabling preserves standard ore outputs. Requires server restart.");
+        add("jei.hbm_m.rbmk_fuel_cycle", ruResearch ? "Топливный цикл РБМК" : "RBMK Fuel Cycle");
+        add("jei.hbm_m.rbmk_cycle.assembly", ruResearch ? "8 исходных брикетов; состав v1" : "8 original billets; source v1");
+        add("jei.hbm_m.rbmk_cycle.shards", ruResearch ? "8 осколков яйца Гибельного Пламени" : "8 Balefire Egg Shards");
+        add("jei.hbm_m.rbmk_cycle.upgrade", ruResearch ? "Нужен новый, остывший стержень" : "Use a fresh, cold Balefire rod");
+        add("jei.hbm_m.rbmk_cycle.compatibility", ruResearch ? "Совместимость старых предметов" : "Legacy inventory compatibility");
+        add("jei.hbm_m.rbmk_cycle.recovery", ruResearch ? "Только подтверждённый состав" : "Proven original fuel only");
+        add("jei.hbm_m.rbmk_cycle.cold", ruResearch ? "Охладить сердечник/оболочку <50 C" : "Cool core and hull below 50 C");
+        add("jei.hbm_m.rbmk_cycle.burn", ruResearch ? "Выгорание от 1%; степень и Xe важны" : "At least 1% burned; burnup/Xe matter");
+        add("jei.hbm_m.rbmk_cycle.state", ruResearch ? "Выгорание/Xe задают продукты" : "Burnup/Xe determine the pellets");
+        ModItems.TYPED_NUCLEAR_WASTE.values().forEach(supplier -> {
+            var waste = (com.hbm_m.item.industrial.TypedNuclearWaste.WasteItem) supplier.get();
+            var definition = waste.definition;
+            String isotope = switch (definition.isotope()) {
+                case U235 -> "U-235"; case U233 -> "U-233"; case NP237 -> "Np-237"; case PU239 -> "Pu-239";
+                case PU240 -> "Pu-240"; case PU241 -> "Pu-241"; case AM242 -> "Am-242"; case TH232 -> "Th-232"; case SCHRABIDIUM -> "Schrabidium";
+            };
+            String family = definition.family() == com.hbm_m.item.industrial.TypedNuclearWaste.Family.SHORT
+                    ? (ruResearch ? "короткоживущие" : "Short-Lived") : (ruResearch ? "долгоживущие" : "Long-Lived");
+            add(waste, ruResearch ? (definition.tiny() ? "Малая порция: " : "") + (definition.depleted() ? "Распавшиеся " : "") + family + " отходы " + isotope
+                    : (definition.tiny() ? "Tiny " : "") + (definition.depleted() ? "Decayed " : "") + family + " " + isotope + " Waste");
+        });
+        ModItems.SPENT_RBMK_PELLETS.values().forEach(supplier -> {
+            var pellet = (com.hbm_m.item.rbmk.RBMKFuelCycle.SpentPellet) supplier.get();
+            add(pellet, (ruResearch ? "Отработавшая таблетка РБМК " : "Spent RBMK Pellet ") + pellet.kind.name()
+                    + " [" + pellet.stage + "/4]" + (pellet.xenon ? " +Xe" : ""));
+        });
+    }
+
+    private void addOreProcessingTranslations(boolean ruResearch) {
+        addCompressorTranslations(ruResearch);
+        add("gui.hbm_m.slopper.short_title",ruResearch?"Шлаппер":"Slopper");
+        add("container.hbm_m.rotary_furnace",ruResearch?"Вращающаяся печь":"Rotary Furnace");
+        add("gui.hbm_m.slopper.recover",ruResearch?"Вернуть воду (пауза)":"Recover water (pause)");
+        add("gui.hbm_m.slopper.resume",ruResearch?"Продолжить обработку":"Resume processing");
+        add("gui.hbm_m.slopper.recovery_info",ruResearch?"Пауза сохраняет оплаченную работу и дробные доли. Позволяет вернуть оставшуюся воду; шлам не удаляется.":"Pause preserves paid work and fractional ores. Recover retained water; slop is not voided.");
+        add("gui.hbm_m.slopper.energy",ruResearch?"%s / %s HE; расход %s HE/т":"%s / %s HE; draw %s HE/t");
+        add("gui.hbm_m.slopper.progress",ruResearch?"Обработка: %s / %s тактов":"Processing: %s / %s ticks");
+        add("gui.hbm_m.slopper.blades_warning",ruResearch?"Опасно: работающие ножи причиняют тяжёлые травмы. Не вставайте в измельчитель.":"Danger: operating cutters cause severe injury. Keep clear of the shredder.");
+        add("death.attack.hbm_m.slopper_blades",ruResearch?"%s попал в ножи рудопромывочной установки":"%s was caught in an Ore Slopper's cutters");
+        add("death.attack.hbm_m.slopper_blades.player",ruResearch?"%s попал в ножи рудопромывочной установки, спасаясь от %s":"%s was caught in an Ore Slopper's cutters while escaping %s");
+        add("text.autoconfig.hbm_m.option.enableSlopperBladeDamage",ruResearch?"Повреждения от ножей рудопромывочной установки":"Ore Slopper cutter damage");
+        add("text.autoconfig.hbm_m.option.enableSlopperBladeDamage.@Tooltip",ruResearch?"Только видимые ножи работающей установки. Применяется на сервере без перезапуска.":"Only the visible cutters of an actively processing machine. Applies live on the server.");
+        add("jei.hbm_m.crucible_smelting",ruResearch?"Плавка материалов в тигле":"Crucible Material Smelting");
+        add("jei.hbm_m.crucible_smelting.batch",ruResearch?"Точное соотношение: %s → %s мБ":"Exact batch: %s → %s mB");
+        add("jei.hbm_m.crucible_smelting.fractions",ruResearch?"Один предмет за цикл; дробные доли сохраняются.":"One item per cycle; fractions saved.");
+        add("tooltip.hbm_m.bedrock_ore.invalid",ruResearch?"Нет корректного состава. Получите образец из залежи большой буровой установкой.":"Missing valid composition. Mine a deposit with the large mining drill.");
+        add("tooltip.hbm_m.bedrock_ore.density",ruResearch?"%s: %s на образец":"%s: %s per sample");
+        add("tooltip.hbm_m.bedrock_fragment.mass",ruResearch?"Сохраняет исходный материал. Выход соответствует исходным квантам вещества.":"Retains its material identity and original material-quanta yield.");
+        add("tooltip.hbm_m.bedrock_fragment.melt",ruResearch?"Плавьте в тигле; точное соотношение показано в JEI. Дробный выход сохраняется.":"Smelt in a crucible; see the exact JEI batch. Fractional molten yield is preserved.");
+        add("tooltip.hbm_m.bedrock_fragment.recover",ruResearch?"Нет расплава: используйте указанный рецепт восстановления с питанием.":"No molten form: use its documented powered recovery recipe.");
+        add("item.hbm_m.powder_bauxite",ruResearch?"Бокситовая пыль":"Bauxite Dust");
+        add("item.hbm_m.powder_fire",ruResearch?"Красный фосфор":"Red Phosphorus");
+        add("item.hbm_m.ingot_borax",ruResearch?"Слиток буры":"Borax Ingot");
+        add("item.hbm_m.ingot_redstone",ruResearch?"Редстоуновый слиток":"Redstone Ingot");
+        String[] fragmentRussian={"Железо","Медь","Титан","Боксит","Криолит","Хлорокальцит","Литий","Натрий","Вольфрам","Свинец","Золото","Бериллий","Висмут","Тантал","Кобальт","Редкоземельная руда","Бор","Лантан","Ниобий","Неодим","Стронций","Цирконий","Уран","Торий","Радий","Полоний","Технеций","Уран-238","Уголь","Сера","Бурый уголь","Селитра","Флюорит","Фосфор","Кремний","Редстоун","Киноварь","Содалит","Асбест","Алмаз","Изумруд","Бура","Молизит"};
+        for(var kind:com.hbm_m.item.industrial.BedrockOreFragments.Kind.values()){
+            String english=switch(kind){case RAREEARTH->"Rare Earth";case TANTALIUM->"Tantalum";case LANTHANIUM->"Lanthanum";case KNO->"Saltpeter";case U238->"Uranium-238";default->kind.id().substring(0,1).toUpperCase(java.util.Locale.ROOT)+kind.id().substring(1);};
+            add("item.hbm_m.bedrock_ore_fragment_"+kind.id(),ruResearch?"Фрагмент бедроковой руды: "+fragmentRussian[kind.ordinal()]:"Bedrock Fragment: "+english);
+        }
+        add("jei.hbm_m.slopper.example",ruResearch?"Пример: выход зависит от NBT.":"Example: NBT-dependent yields.");
+        add("jei.hbm_m.slopper.source",ruResearch?"Источник — большая буровая.":"Mine deposits with the large drill.");
+        add("jei.hbm_m.slopper.fractions",ruResearch?"Дробные доли сохраняются.":"Fractions persist between cycles.");
+        add("jei.hbm_m.slopper.power",ruResearch?"База: 600 т; 200 HE/т":"Base: 600 ticks; 200 HE/t");
+        add("jei.hbm_m.slopper.fluid",ruResearch?"1000 мБ воды → 1000 мБ шлама":"1000 mB water → 1000 mB slop");
+        add("jei.hbm_m.slopper.upgrades",ruResearch?"Улучшения: скорость и выход.":"Upgrades: speed and yield.");
+        if(ruResearch){
+            add(ModItems.BEDROCK_ORE_BASE.get(),"Неразделённая бедроковая руда");
+            add("item.hbm_m.bedrock_ore.grade.base.name","Бедроковая руда: %s");
+            String[] types={"Лёгкие металлы","Тяжёлые металлы","Редкоземельные элементы","Актиниды","Неметаллы","Кристаллы"};
+            for(var type:com.hbm_m.worldgen.BedrockOreDensity.Type.values()){
+                add("item.hbm_m.bedrock_ore.type."+type.key()+".name",types[type.ordinal()]);
+                add(com.hbm_m.item.industrial.ItemBedrockOreBase.outputItem(type),"Бедроковая руда: "+types[type.ordinal()]);
+            }
+        }
+        add("jei.hbm_m.crucible_casting",ruResearch?"Литьё в литейной ёмкости":"Foundry Basin Casting");
+        add("gui.hbm_m.rotary.molten",ruResearch?"Расплав %s: %s / %s мБ":"Molten %s: %s / %s mB");
+        add("gui.hbm_m.rotary.empty",ruResearch?"пусто":"empty");
+        add("gui.hbm_m.rotary.selection_blocked",ruResearch?"Сначала верните оставшуюся технологическую жидкость.":"Recover the retained process fluid before changing its type.");
+        add("gui.hbm_m.rotary.fuel",ruResearch?"Топливо: %s / %s тактов обработки":"Fuel: %s / %s processing ticks");
+        add("jei.hbm_m.rotary.molten",ruResearch?"Расплав: %s":"Molten: %s");
+        add("jei.hbm_m.rotary.steam",ruResearch?"%s мБ пара/т; %s тактов":"%s mB steam/t; %s ticks");
+        add("jei.hbm_m.rotary.fuel",ruResearch?"Твёрдое топливо; без HE":"Solid fuel required; no HE");
+        add("jei.hbm_m.rotary.cast",ruResearch?"Отлейте в литейной ёмкости. Форма сохраняется.":"Cast in a foundry basin. Mold is reusable.");
+    }
+
+    private void addCompressorTranslations(boolean ru){
+        addFusionTranslations(ru);
+        add("container.hbm_m.compressor",ru?"Компрессор":"Compressor");
+        add("gui.hbm_m.compressor.short_title",ru?"Компрессор":"Compressor");
+        add("gui.hbm_m.compressor.recover",ru?"Вернуть жидкость (пауза)":"Recover fluid (pause)");
+        add("gui.hbm_m.compressor.resume",ru?"Продолжить сжатие":"Resume compression");
+        add("gui.hbm_m.compressor.recovery_info",ru?"Пауза сохраняет работу. Жидкость под давлением возвращается только через совместимые трубы HBM.":"Pause preserves paid work. Pressurized contents can be recovered only through pressure-aware HBM pipes.");
+        add("gui.hbm_m.compressor.pressure",ru?"Давление: %s PU":"Pressure: %s PU");
+        add("gui.hbm_m.compressor.actual_stage","%s → %s PU");
+        add("gui.hbm_m.compressor.stage",ru?"Вход %s PU; обычный выход %s PU":"Input %s PU; generic output %s PU");
+        add("gui.hbm_m.compressor.energy",ru?"%s / %s HE; расход %s HE/т":"%s / %s HE; draw %s HE/t");
+        add("gui.hbm_m.compressor.progress",ru?"Сжатие: %s / %s тактов":"Compression: %s / %s ticks");
+        add("jei.hbm_m.compressor.fluid",ru?"%s при %s PU":"%s at %s PU");
+        add("jei.hbm_m.compressor.cost",ru?"База: %s т; %s HE/т":"Base: %s ticks; %s HE/t");
+        add("jei.hbm_m.compressor.generic",ru?"Обычный режим: 1000 мБ, P → P+1.":"Generic: 1000 mB, P → P+1.");
+        add("jei.hbm_m.compressor.native",ru?"Давление сохраняют трубы HBM.":"Pressurized fluid needs HBM pipes.");
+        add("jei.hbm_m.compressor.upgrades",ru?"Улучшения: скорость, энергия, разгон.":"Upgrades: speed, power, overdrive.");
+        add("subtitles.hbm_m.compressor_stroke",ru?"Ход поршня компрессора":"Compressor piston strikes");
+    }
+
+    private void addDarkFusionTranslations(boolean ru) {
+        if (ru) {
+            add(ModBlocks.DFC_CORE.get(), "Ядро тёмного синтеза");
+            add(ModBlocks.DFC_EMITTER.get(), "Излучатель тёмного синтеза");
+            add(ModBlocks.DFC_INJECTOR.get(), "Инжектор тёмного синтеза");
+            add(ModBlocks.DFC_RECEIVER.get(), "Приёмник тёмного синтеза");
+            add(ModBlocks.DFC_STABILIZER.get(), "Стабилизатор тёмного синтеза");
+        }
+        add("death.attack.ams", ru ? "%1$s попал под выброс тёмного синтеза" : "%1$s was caught in a dark fusion pulse");
+        add("death.attack.ams_core", ru ? "%1$s попал в луч тёмного синтеза" : "%1$s stepped into a dark fusion beam");
+        add("gui.hbm_m.dfc.apply_setting", ru ? "Применить настройку луча" : "Apply beam setting");
+        add("gui.hbm_m.dfc.arm", ru ? "Пуск" : "Arm");
+        add("gui.hbm_m.dfc.balance", ru ? "Запуск: %s. Расход: %s. Пик: %s." : "Startup: %s. Sustain: %s. Peak gross: %s.");
+        add("gui.hbm_m.dfc.beam", ru ? "Длина луча: %s блок." : "Beam length: %s blocks");
+        add("gui.hbm_m.dfc.charge", ru ? "Буфер: %s / %s" : "Buffer: %s / %s");
+        add("gui.hbm_m.dfc.core_toggle_help", ru ? "Запустить или остановить реактор. Для зажигания нужны топливо, охлаждение, поле и полный пусковой заряд." : "Arm or stop the reactor. Ignition waits for fuel, cooling, containment, and the full startup charge.");
+        add("gui.hbm_m.dfc.detail.coolant", ru ? "Перед пуском подайте криогель в излучатель и приёмник." : "Feed cryogel to the emitter and receiver before firing.");
+        add("gui.hbm_m.dfc.detail.fuel", ru ? "Подайте оба вида топлива через инжектор." : "Supply both fuel tanks through the injector.");
+        add("gui.hbm_m.dfc.detail.inserts", ru ? "Установите два катализатора и сердечник, а в стабилизатор — линзу." : "Fit two reaction catalysts and a core insert. Fit a lens in the stabilizer.");
+        add("gui.hbm_m.dfc.detail.offline", ru ? "Включите ядро и излучатель." : "Arm the core and its emitter to begin.");
+        add("gui.hbm_m.dfc.detail.output_full", ru ? "Подключите кабель к приёмнику, чтобы отводить энергию." : "Connect an energy cable to a receiver face to draw its output.");
+        add("gui.hbm_m.dfc.detail.running", ru ? "Стабилизированная реакция питает приёмник." : "The stabilized reaction is delivering power to the receiver.");
+        add("gui.hbm_m.dfc.detail.setup", ru ? "Расположите излучатель и приёмник по разные стороны ядра. Направьте инжектор и стабилизатор на ядро. Освободите путь лучей." : "Align the emitter and receiver across the core. Aim an injector and stabilizer at the core. Keep every beam path clear.");
+        add("gui.hbm_m.dfc.detail.startup_energy", ru ? "Зарядите излучатель и стабилизатор. Пуск требует 400T FE." : "Charge the emitter and stabilizer. Startup uses 400T FE in total.");
+        add("gui.hbm_m.dfc.detail.sustain_energy", ru ? "Подайте на излучатель и стабилизатор суммарно 100T FE/т." : "Sustain the emitter and stabilizer with 100T FE/t in total.");
+        add("gui.hbm_m.dfc.detail.unstable", ru ? "Снизьте мощность излучателя, восстановите стабилизатор или остановите реакцию." : "Reduce emitter strength, restore the stabilizer, or stop firing.");
+        add("gui.hbm_m.dfc.emitter_armed", ru ? "Излучатель готов" : "Emitter armed");
+        add("gui.hbm_m.dfc.emitter_offline", ru ? "Излучатель выключен" : "Emitter off");
+        add("gui.hbm_m.dfc.emitter_toggle_help", ru ? "Включить или выключить излучатель" : "Switch the emitter on or off");
+        add("gui.hbm_m.dfc.empty_tank", ru ? "Пустой бак" : "Empty tank");
+        add("gui.hbm_m.dfc.field", ru ? "Поле: %s%%" : "Field: %s%%");
+        add("gui.hbm_m.dfc.fuel_beam", ru ? "Луч топлива: %s блок." : "Fuel beam: %s blocks");
+        add("gui.hbm_m.dfc.gross", ru ? "Выработка: %s" : "Gross output: %s");
+        add("gui.hbm_m.dfc.heat", ru ? "Нагрев: %s%%" : "Heat: %s%%");
+        add("gui.hbm_m.dfc.purge_a", ru ? "Слить топл. А" : "Purge fuel A");
+        add("gui.hbm_m.dfc.purge_b", ru ? "Слить топл. Б" : "Purge fuel B");
+        add("gui.hbm_m.dfc.purge_confirm", ru ? "Подтвердить" : "Confirm purge");
+        add("gui.hbm_m.dfc.purge_help", ru ? "Слить содержимое бака инжектора. Нажмите дважды для подтверждения." : "Discard this injector tank’s contents. Click twice to confirm.");
+        add("gui.hbm_m.dfc.purge_core_help", ru ? "Остановите реактор перед сливом топлива. Нажмите дважды для подтверждения." : "Stop the reactor before discarding this fuel. Click twice to confirm.");
+        add("gui.hbm_m.dfc.purge_short_a", ru ? "Слив А" : "Purge A");
+        add("gui.hbm_m.dfc.purge_short_b", ru ? "Слив Б" : "Purge B");
+        add("gui.hbm_m.dfc.purge_short_confirm", ru ? "Слить" : "Confirm");
+        add("gui.hbm_m.dfc.setting", ru ? "Настройка луча, 1–100%" : "Beam setting, 1–100%");
+        add("gui.hbm_m.dfc.status.coolant", ru ? "Нужен криогель" : "Awaiting cryogel");
+        add("gui.hbm_m.dfc.status.fuel", ru ? "Нужно топливо" : "Awaiting fuel");
+        add("gui.hbm_m.dfc.status.inserts", ru ? "Нужны вставки" : "Install inserts");
+        add("gui.hbm_m.dfc.status.offline", ru ? "Выключен" : "Offline");
+        add("gui.hbm_m.dfc.status.output_full", ru ? "Выходной буфер полон" : "Output buffer full");
+        add("gui.hbm_m.dfc.status.running", ru ? "Работает" : "Running");
+        add("gui.hbm_m.dfc.status.setup", ru ? "Проверьте схему" : "Check alignment");
+        add("gui.hbm_m.dfc.status.startup_energy", ru ? "Нужен пусковой заряд" : "Awaiting startup charge");
+        add("gui.hbm_m.dfc.status.sustain_energy", ru ? "Нужно питание" : "Awaiting sustain power");
+        add("gui.hbm_m.dfc.status.unstable", ru ? "Удержание нарушено!" : "Containment failing!");
+        add("gui.hbm_m.dfc.stop", ru ? "Стоп" : "Stop");
+        add("gui.hbm_m.dfc.tank", ru ? "%s / %s мБ" : "%s / %s mB");
+        add("tooltip.hbm_m.dfc.core", ru ? "Расположите излучатель и приёмник по разные стороны ядра. Направьте инжектор и стабилизатор на ядро." : "Align an emitter and receiver across the core. Aim a fuel injector and stabilizer into it.");
+        add("tooltip.hbm_m.dfc.emitter", ru ? "Подайте энергию и криогель. Направьте через ядро на приёмник." : "Power and cool with cryogel. Aim through the core at the receiver.");
+        add("tooltip.hbm_m.dfc.injector", ru ? "Подаёт два вида топлива в ядро по лучу." : "Feed two reaction fluids into the core along its beam.");
+        add("tooltip.hbm_m.dfc.receiver", ru ? "Подайте криогель. Разместите напротив излучателя за ядром и отводите энергию." : "Cool with cryogel. Face the emitter across the core and draw power from the receiver.");
+        add("tooltip.hbm_m.dfc.stabilizer", ru ? "Подайте питание, установите линзу и направьте на ядро." : "Power the stabilizer, install a lens, and aim it at the core.");
+    }
+
+    private void addFusionConversionTranslations(boolean ru){
+        addDarkFusionTranslations(ru);
+        addPlasmaForgeTranslations(ru);
+        add(ModBlocks.ITER.get(), ru ? "Термоядерный реактор ITER" : "ITER Fusion Reactor");
+        add("tooltip.hbm_m.iter.power", ru ? "Запуск: %s FE. Мощность: %s FE/т." : "Startup: %s FE. Output: %s FE/t.");
+        add("tooltip.hbm_m.iter.control", ru ? "ПКМ пустой рукой: запуск или остановка." : "Right-click with an empty hand to start or stop.");
+        add("gui.hbm_m.iter.charging", ru ? "Заряд ITER: %s / %s FE" : "ITER startup charge: %s / %s FE");
+        add("gui.hbm_m.iter.started", ru ? "ITER запущен." : "ITER started.");
+        add("gui.hbm_m.iter.stopped", ru ? "ITER остановлен." : "ITER stopped.");
+        add("gui.hbm_m.iter.draining", ru ? "Перед запуском заберите %s FE остаточной энергии." : "Draw the remaining %s FE before charging for another start.");
+        add(ModItems.WIRE_DENSE_SCHRABIDATE.get(),ru?"Плотный шрабидатный провод":"Dense Schrabidate Wire");
+        add("container.hbm_m.fusion_breeder",ru?"Термоядерный бридер":"Fusion Breeder");
+        add("gui.hbm_m.fusion_breeder.flux",ru?"Получено: %s нейтронов/т":"Received: %s flux/t");
+        add("gui.hbm_m.fusion_breeder.progress",ru?"%s / %s нейтронов; нужно больше порога":"%s / %s flux; must exceed the threshold");
+        add("gui.hbm_m.fusion_mhdt.plasma",ru?"Плазма: %s / %s TU/т":"Plasma: %s / %s TU/t");
+        add("gui.hbm_m.fusion_mhdt.generated",ru?"Выработано: %s FE/т":"Generated: %s FE/t");
+        add("gui.hbm_m.fusion_mhdt.stored",ru?"Запас: %s / %s FE":"Stored: %s / %s FE");
+        add("gui.hbm_m.fusion_mhdt.low_plasma",ru?"Мало плазмы для полной скорости ротора":"Plasma below rotor speed threshold");
+        add("gui.hbm_m.fusion_mhdt.cooling",ru?"Недостаточное охлаждение":"Insufficient cooling");
+        add("tooltip.hbm_m.fusion_mhdt.recovery",ru?"Shift+ПКМ пустой рукой: пауза и возврат жидкостей.":"Sneak-use with an empty hand: pause and recover fluids.");
+        add("jei.hbm_m.fusion_breeder.work",ru?"За партию: больше %s нейтронов":"Per batch: more than %s flux");
+        add("jei.hbm_m.fusion_breeder.live",ru?"Нужны нейтроны работающего реактора.":"Needs live reactor neutrons.");
+        add("jei.hbm_m.fusion_breeder.priority",ru?"Твёрдое сырьё имеет приоритет.":"Solid input takes priority.");
+        add("jei.hbm_m.fusion_breeder.recovery",ru?"Пауза позволяет забрать жидкости.":"Pause to recover retained fluids.");
+        add("jei.hbm_m.fusion_breeder.reset",ru?"После партии работа сбрасывается.":"Work resets after one batch.");
+        add("jei.hbm_m.fusion_mhdt.info",ru?"Живая плазма, не жидкий ингредиент.":"Live plasma, not a fluid ingredient.");
+        add("gui.hbm_m.fusion.startup",ru?"Запуск расходует %s FE.":"Startup consumes %s FE.");
+        add("jei.hbm_m.fusion_mhdt.ratio",ru?"До %s FE/т от плазмы.":"Up to %s FE/t from plasma.");
+        add("jei.hbm_m.fusion_mhdt.coolant",ru?"Холодный ПФМ: %s мБ/т → тёплый.":"Cold PFC: %s mB/t → warm PFC.");
+        add("jei.hbm_m.fusion_mhdt.enabled",ru?"Расход хладагента при включении.":"Uses coolant while enabled.");
+        add("jei.hbm_m.fusion_mhdt.storage",ru?"Энергия хранится до передачи.":"Generated energy is retained.");
+        add("jei.hbm_m.fusion_mhdt.recovery",ru?"Shift+ПКМ: пауза и возврат.":"Sneak-use: pause for recovery.");
+    }
+    private void addPlasmaForgeTranslations(boolean ru){
+        add("container.hbm_m.plasma_forge",ru?"Плазменная кузня":"Plasma Forge");
+        add(ModItems.UPGRADE_TEMPLATE.get(),ru?"Основа улучшения":"Upgrade Template");
+        add("gui.hbm_m.solderer.progress",ru?"Работа: %s / %s тактов":"Progress: %s / %s ticks");
+        add("gui.hbm_m.solderer.collision",ru?"Защита от совпадения рецептов: %s":"Recipe collision prevention: %s");
+        add("gui.hbm_m.solderer.collision_hint",ru?"Не запускает сухой рецепт, пока в баке есть жидкость.":"Prevents dry recipes from processing while fluid is retained.");
+        add("gui.hbm_m.solderer.reserved",ru?"Слот зарезервирован: эффекты улучшений ещё не перенесены. Старые предметы можно забрать.":"Reserved: upgrade effects are not ported. Existing items can be recovered.");
+        add("gui.hbm_m.plasma_forge.selector",ru?"Рецепты кузни":"Forge Recipes");
+        add("gui.hbm_m.plasma_forge.search",ru?"Поиск рецептов кузни":"Search forge recipes");
+        add("gui.hbm_m.plasma_forge.ignition",ru?"Нужно живой плазмы: %s TU/т":"Live plasma required: %s TU/t");
+        add("gui.hbm_m.plasma_forge.cost",ru?"%s тактов; %s HE/т":"%s ticks; %s HE/t");
+        add("gui.hbm_m.plasma_forge.fluid",ru?"%s мБ %s при %s PU":"%s mB %s at %s PU");
+        add("gui.hbm_m.plasma_forge.blueprint",ru?"Нужен чертёж: %s":"Requires blueprint pool: %s");
+        add("gui.hbm_m.plasma_forge.received",ru?"Плазма: %s / %s TU/т":"Plasma: %s / %s TU/t");
+        add("gui.hbm_m.plasma_forge.booster",ru?"Изотоп: %s / %s активных тактов":"Isotope: %s / %s active ticks");
+        add("gui.hbm_m.plasma_forge.booster_hint",ru?"Изотопный ускоритель: скорость ×4, прежний расход HE/т.":"Booster isotope: 4× speed, unchanged HE/t.");
+        add("jei.hbm_m.plasma_forge.cost",ru?"%s т × %s HE/т":"%s t × %s HE/t");
+        add("jei.hbm_m.plasma_forge.ignition",ru?"Плазма ≥ %s TU/т":"Plasma ≥ %s TU/t");
+        add("jei.hbm_m.plasma_forge.live",ru?"Нужна живая плазма, не FE.":"Needs live plasma, not just FE.");
+        add("jei.hbm_m.plasma_forge.booster",ru?"Изотоп: ×4 скорость, те же HE/т.":"Isotope: 4× speed, same HE/t.");
+        add("jei.hbm_m.plasma_forge.unpooled",ru?"Чертёж не нужен.":"No blueprint required.");
+        add("jei.hbm_m.plasma_forge.pooled",ru?"Чертёж: %s":"Blueprint: %s");
+        add(ModItems.CS137_POWDER.get(),ru?"Цезий-137 (порошок)":"Caesium-137 Powder");
+        add(ModItems.HEAVY_DUTY_ELEMENT.get(),ru?"Сверхпрочный элемент":"Heavy Duty Element");
+        add(ModItems.PLATE_CAST_SCHRABIDATE.get(),ru?"Литая шрабидатная пластина":"Cast Schrabidate Plate");
+        add(ModItems.I131_POWDER.get(),ru?"Йод-131 (порошок)":"Iodine-131 Powder");
+        add(ModItems.XE135_POWDER.get(),ru?"Ксенон-135 (порошок)":"Xenon-135 Powder");
+    }
+    private void addFusionTranslations(boolean ru){
+        addIcfTranslations(ru);
+        addFusionConversionTranslations(ru);
+        add("jei.hbm_m.crucible_alloying",ru?"Сплавление в тигле":"Crucible Alloying");
+        add("jei.hbm_m.crucible_alloying.batch",ru?"Точных реакций: %s":"Exact reactions: %s");
+        add("jei.hbm_m.combination.heat_work",ru?"Работа: %s TU":"Heat work: %s TU");
+        add("jei.hbm_m.combination.compat_ticks",ru?"Совместимый рецепт: %s т":"Compatibility recipe: %s t");
+        add("jei.hbm_m.combination.source",ru?"Источник тепла нужен снизу.":"Place a heat source below.");
+        add("jei.hbm_m.combination.rate",ru?"Скорость зависит от тепла, не FE.":"Speed follows heat, not FE.");
+        add("jei.hbm_m.combination.gas",ru?"Жидкость или газ должны помещаться в бак.":"Keep room for the fluid coproduct.");
+        add("container.hbm_m.fusion_torus",ru?"Термоядерный реактор":"Fusion Reactor Vessel");
+        add("container.hbm_m.fusion_klystron",ru?"Клистрон":"Klystron");
+        add("gui.hbm_m.fusion.energy",ru?"%s / %s HE":"%s / %s HE");
+        add("gui.hbm_m.fusion.ignition",ru?"Поджиг: %s KyU/т":"Ignition: %s KyU/t");
+        add("gui.hbm_m.fusion.thermal",ru?"Плазма: %s TU/т":"Plasma: %s TU/t");
+        add("hud.hbm_m.machine_energy", ru ? "Энергия: %s / %s FE" : "Energy: %s / %s FE");
+        add("hud.hbm_m.machine_idle", ru ? "Остановлен" : "Idle");
+        add("hud.hbm_m.machine_item", "%s × %s");
+        add("hud.hbm_m.machine_running", ru ? "Работает" : "Running");
+        add("config.jade.plugin_hbm_m.multiblock_details", ru ? "Данные многоблочных машин HBM" : "HBM multiblock details");
+        add("gui.hbm_m.fusion.flux",ru?"Нейтронный поток: %s/т":"Neutron flux: %s/t");
+        add("gui.hbm_m.fusion.magnet",ru?"Расход: %s HE/т":"Consumption: %s HE/t");
+        add("gui.hbm_m.fusion.fuel",ru?"%s мБ/т %s":"%s mB/t %s");
+        add("gui.hbm_m.fusion.cycle",ru?"Продукты за %s тактов:":"Coproducts per %s ticks:");
+        add("gui.hbm_m.fusion.fraction",ru?"Расход топлива: %s%%":"Fuel consumption: %s%%");
+        add("gui.hbm_m.fusion.received",ru?"Получено: %s KyU/т":"Received: %s KyU/t");
+        add("gui.hbm_m.fusion.recover",ru?"Остановить синтез для возврата жидкостей. Оплаченная работа сохраняется.":"Pause processing for fluid recovery. Paid work is preserved.");
+        add("gui.hbm_m.fusion.resume",ru?"Продолжить работу":"Resume processing");
+        add("gui.hbm_m.fusion.recovery_state",ru?"Возврат жидкостей (пауза): %s":"Fluid recovery (paused): %s");
+        add("gui.hbm_m.fusion.selector",ru?"Режимы синтеза":"Fusion Recipes");
+        add("gui.hbm_m.fusion.search",ru?"Поиск режима синтеза":"Search fusion phases");
+        add("gui.hbm_m.fusion.clear",ru?"Убрать режим, не удаляя жидкости":"Clear phase without voiding fluids");
+        add("gui.hbm_m.fusion.target",ru?"Целевая мощность клистрона":"Klystron output target");
+        add("gui.hbm_m.fusion.target_hint",ru?"0–1000000 KyU/т; 0 выключает поджиг.":"0–1000000 KyU/t; 0 switches heating off.");
+        add("gui.hbm_m.fusion.air",ru?"Воздух: %s / %s мБ":"Air: %s / %s mB");
+        add("gui.hbm_m.fusion.connected",ru?"Соединено: %s":"Connected: %s");
+        add("gui.hbm_m.fusion.fluid",ru?"%s: %s / %s мБ":"%s: %s / %s mB");
+        add("jei.hbm_m.fusion.per_tick",ru?"Топливо: мБ/т":"Fuel: mB/t");
+        add("jei.hbm_m.fusion.per_cycle",ru?"за %s т":"per %s t");
+        add("jei.hbm_m.fusion.magnet",ru?"Магниты: %s HE/т":"Magnets: %s HE/t");
+        add("jei.hbm_m.fusion.ignition",ru?"Поджиг: %s KyU/т":"Ignition: %s KyU/t");
+        add("jei.hbm_m.fusion.output",ru?"%s TU/т; поток %s/т":"%s TU/t; %s flux/t");
+        add("jei.hbm_m.fusion.cooling",ru?"Магниты ≤123 K; холодный ПФМ.":"Cool magnets to 123 K with cold PFC.");
+        add("jei.hbm_m.fusion.thermal",ru?"TU превращает в пар плазменный котёл.":"TU output needs a plasma boiler.");
+        add("jei.hbm_m.fusion.construct",ru?"Соберите катушки, оболочку и моторы.":"Build the coil/blanket/motor shell.");
+        add("jei.hbm_m.fusion_boiler.cost",ru?"%s TU за 1000 мБ":"%s TU per 1000 mB");
+        add("jei.hbm_m.fusion_boiler.rate",ru?"Скорость зависит от плазмы.":"Rate follows incoming plasma.");
+        add("jei.hbm_m.fusion_boiler.chain",ru?"Пар подайте в турбину.":"Send steam through turbines.");
+        add("jei.hbm_m.fusion_boiler.recovery",ru?"Shift+ПКМ: пауза для возврата.":"Sneak-use: pause for recovery.");
+        add("jei.hbm_m.fusion.assembly",ru?"Постройте 484 сваренные катушки BSCCO, 160 блоков оболочки, 280 блоков труб и ядро. Ядро показывает клетки сборки.":"Build 484 welded BSCCO coils, 160 blankets, 280 piping blocks and one core. The core displays the real construction cells.");
+        add("subtitles.hbm_m.fusion_reactor",ru?"Вращаются магниты термоядерного реактора":"Fusion reactor magnets spin");
+        add("subtitles.hbm_m.boiler_groan",ru?"Котёл гудит":"Boiler groans");
+        add(ModItems.WIRE_DENSE_BSCCO.get(),ru?"Плотный провод BSCCO":"Dense BSCCO Wire");
+        add(ModItems.PELLET_CHARGED.get(),ru?"Заряженные гранулы":"Charged Pellets");
+        add(ModItems.POWDER_CHLOROPHYTE.get(),ru?"Хлорофитовая пыль":"Chlorophyte Powder");
+        add(ModItems.NUGGET_COPPER.get(),ru?"Медный самородок":"Copper Nugget");
+        add(ModItems.NUGGET_CALCIUM.get(),ru?"Кальциевый самородок":"Calcium Nugget");
+        add(ModItems.NUGGET_STRONTIUM.get(),ru?"Стронциевый самородок":"Strontium Nugget");
+        add("tooltip.hbm_m.blowtorch.invalid",ru?"Неверные данные горелки; заправка и сварка отключены.":"Invalid torch data; refilling and welding disabled.");
+        add("gui.hbm_m.combination.fluid_output",ru?"Газовый продукт пиролиза":"Pyrolysis gas output");
+        add("gui.hbm_m.combination.fluid_compat",ru?"Жидкость совместимого рецепта / возврат":"Compatibility recipe fluid / recovery");
+        add("gui.hbm_m.combination.work_heat",ru?"Работа: %s / %s TU":"Heat work: %s / %s TU");
+        add("gui.hbm_m.combination.work_ticks",ru?"Работа: %s / %s тактов":"Compatibility work: %s / %s ticks");
+        add("gui.hbm_m.combination.heat",ru?"Тепло: %s / %s TU":"Stored heat: %s / %s TU");
+        add("gui.hbm_m.combination.heat_source",ru?"Нужен настоящий источник тепла снизу, не FE.":"Requires a real heat source below, not FE.");
+        add("tooltip.hbm_m.blowtorch.fuel",ru?"%s: %s / %s мБ":"%s: %s / %s mB");
+        add("tooltip.hbm_m.blowtorch.welding",ru?"Сварка катушек: три литые стальные пластины оплачивают две сварки по три слитка. Каждый раз нужно топливо.":"Weld raw coils: three cast steel plates pay for two 3-ingot welds. Fuel is required each time.");
+        add("tooltip.hbm_m.blowtorch.credit",ru?"Осталась одна оплаченная сталью сварка.":"One steel-paid coil weld remains.");
+        String[] keys={"dd","do","dt","tcl","h3","th4","cl","dhc","bf","stellar"};String[] en={"Deuterium Plasma","Deuterium-Oxygen Plasma","Deuterium-Tritium Plasma","Tritium-Chlorine Plasma","Helium-3 Plasma","Tritium-Helium-4 Plasma","Chlorine Plasma","DHC Plasma","Balefire Plasma","Stellar Plasma"};String[] russian={"Дейтериевая плазма","Дейтерий-кислородная плазма","Дейтерий-тритиевая плазма","Тритий-хлорная плазма","Плазма гелия-3","Тритий-гелиевая плазма","Хлорная плазма","Плазма ДГК","Плазма адского пламени","Звёздная плазма"};for(int i=0;i<keys.length;i++)add("recipe.hbm_m.fusion."+keys[i],ru?russian[i]:en[i]);
+        if(ru){add(ModBlocks.FUSION_COMPONENT.get(),"Сверхпроводящие катушки BSCCO");add(ModBlocks.FUSION_COMPONENT_BSCCO_WELDED.get(),"Сваренные катушки BSCCO");add(ModBlocks.FUSION_COMPONENT_BLANKET.get(),"Оболочка термоядерного реактора");add(ModBlocks.FUSION_COMPONENT_MOTOR.get(),"Трубы термоядерного реактора");add(ModBlocks.STRUCT_TORUS_CORE.get(),"Ядро корпуса термоядерного реактора");}
+    }
+    private void addOilProcessingTranslations(boolean ru){
+        add("container.hbm_m.vacuum_distill",ru?"Вакуумная дистилляция":"Vacuum Distillation");
+        add("gui.hbm_m.oil_processing.select",ru?"Выберите сырьё":"Select feed fluid");
+        add("gui.hbm_m.oil_processing.search",ru?"Поиск сырья":"Search feeds");
+        add("gui.hbm_m.oil_processing.recover",ru?"Пауза и слив с сохранением давления.":"Pause and recover contents at their actual pressure.");
+        add("gui.hbm_m.oil_processing.resume",ru?"Возобновить работу":"Resume processing");
+        add("gui.hbm_m.oil_processing.selection_blocked",ru?"Слейте жидкости; уберите конфликтующий идентификатор.":"Recover retained fluids and remove a conflicting identifier.");
+        add("gui.hbm_m.oil_processing.fluid",ru?"%s / %s мБ; давление %s":"%s / %s mB; pressure %s");
+        add("gui.hbm_m.oil_processing.energy",ru?"Энергия: %s / %s HE":"Energy: %s / %s HE");
+        add("gui.hbm_m.oil_processing.deprecated",ru?"Не используется: нужен родной трубопровод с давлением %s. Обычные канистры не подходят.":"Retired slot: native pipes at pressure %s are required. Ordinary canisters cannot carry this input.");
+        add("jei.hbm_m.oil_processing.vacuum_cost",ru?"100 мБ P2 + 10 000 HE за такт.":"100 mB P2 + 10,000 HE per tick.");
+        add("jei.hbm_m.oil_processing.hydro_cost",ru?"100 мБ сырья + %s мБ H2 P1; 20 000 HE / 2 такта.":"100 mB feed + %s mB H2 P1; 20,000 HE / 2 ticks.");
+        add("jei.hbm_m.oil_processing.vacuum_native",ru?"Вход P2: только родные трубы.":"P2 input: native pipes only.");
+        add("jei.hbm_m.oil_processing.hydro_native",ru?"H2 P1: родные трубы, не канистры.":"P1 hydrogen: native pipes, not canisters.");
+        add("jei.hbm_m.oil_processing.atomic",ru?"Все продукты выдаются вместе.":"All products are delivered atomically.");
+        add("jei.hbm_m.oil_processing.recovery",ru?"Пауза и слив не меняют давление.":"Pause and recovery never relabel pressure.");
+        add("jei.hbm_m.oil_processing.catalyst",ru?"Катализатор не расходуется.":"Catalyst is reusable.");
+        add("subtitles.hbm_m.vacuum_boiler",ru?"Вакуумная колонна работает":"Vacuum column operates");
+    }
+    private void addCokerTranslations(boolean ru){
+        addOilProcessingTranslations(ru);
+        add("container.hbm_m.coker",ru?"Коксователь":"Coker");
+        add(ModItems.PETROLEUM_COKE.get(),ru?"Нефтяной кокс":"Petroleum Coke");
+        add(ModItems.COAL_COKE.get(),ru?"Угольный кокс":"Coal Coke");
+        add(ModItems.LIGNITE_COKE.get(),ru?"Бурый кокс":"Lignite Coke");
+        add(ModItems.COAL_BRIQUETTE.get(),ru?"Брикет угля":"Coal Briquette");
+        add(ModItems.LIGNITE_BRIQUETTE.get(),ru?"Брикет бурого угля":"Lignite Briquette");
+        add(ModItems.WOOD_BRIQUETTE.get(),ru?"Брикет древесных опилок":"Sawdust Briquette");
+        add("subtitles.hbm_m.combination_operate",ru?"Комбинированная печь гудит":"Combination Oven roars");
+        add("subtitles.hbm_m.electric_hum",ru?"Электронагреватель гудит":"Electric Heater hums");
+        add("gui.hbm_m.electric_heater.heat","%s TU");
+        add("gui.hbm_m.electric_heater.consumption","%s HE/t");
+        add("gui.hbm_m.electric_heater.generation","%s TU/t");
+        add("gui.hbm_m.electric_heater.setting",ru?"Режим: %s/10 (отвёртка)":"Setting: %s/10 (screwdriver)");
+        add("gui.hbm_m.electric_heater.recovery",ru?"Режим восстановления: нажмите пустой рукой с приседанием для перестройки.":"Recovery mode: sneak-use with an empty hand to rebuild.");
+        add("gui.hbm_m.electric_heater.unknown_state",ru?"Неизвестное состояние: работа приостановлена, данные сохранены.":"Unknown state: processing paused; original data preserved.");
+        add("container.hbm_m.electric_heater.rebuild_hint",ru
+                ?"Старый электронагреватель: запасы сохранены. Нажмите пустой рукой с приседанием, чтобы перестроить."
+                :"Legacy electric heater: stored resources are preserved. Sneak-use with an empty hand to rebuild.");
+        add("container.hbm_m.electric_heater.rebuild_blocked",ru
+                ?"Перестройка невозможна: все 12 ячеек должны быть загружены и свободны."
+                :"Rebuild blocked: all 12 cells must be loaded and clear.");
+        add("container.hbm_m.electric_heater.rebuilt",ru?"Электронагреватель перестроен.":"Electric heater rebuilt.");
+        add("container.hbm_m.combination_oven.rebuild_hint",ru
+                ?"Старая печь: содержимое, тепло и работа сохранены. Заберите их или нажмите пустой рукой с приседанием, чтобы перестроить."
+                :"Legacy oven: contents, heat and work are preserved. Recover them, or sneak-use with an empty hand to rebuild.");
+        add("container.hbm_m.combination_oven.rebuild_blocked",ru
+                ?"Перестройка невозможна: все 18 ячеек должны быть загружены и свободны. Соседние блоки не изменены."
+                :"Cannot rebuild: all 18 cells must be loaded and clear. Neighbor blocks were not changed.");
+        add("container.hbm_m.combination_oven.rebuilt",ru
+                ?"Комбинированная печь перестроена; сохранённые содержимое, тепло и работа восстановлены."
+                :"Combination Oven rebuilt; retained contents, heat and work restored.");
+        add("gui.hbm_m.coker.select",ru?"Выберите сырьё":"Select feed fluid");
+        add("gui.hbm_m.coker.search",ru?"Поиск сырья":"Search feeds");
+        add("gui.hbm_m.coker.recover",ru?"Пауза и слив обоих баков.":"Pause processing and recover both tanks.");
+        add("gui.hbm_m.coker.resume",ru?"Возобновить работу":"Resume processing");
+        add("gui.hbm_m.coker.selection_blocked",ru?"Слейте оставшиеся жидкости; уберите или замените конфликтующий идентификатор.":"Recover retained fluids; remove or change a conflicting installed identifier.");
+        add("gui.hbm_m.coker.work",ru?"Работа: %s / %s ТЕ":"Work: %s / %s TU");
+        add("gui.hbm_m.coker.heat",ru?"Тепло: %s / %s ТЕ":"Heat: %s / %s TU");
+        add("jei.hbm_m.coker.work",ru?"20 000 ТЕ работы на порцию.":"20,000 TU work per operation.");
+        add("jei.hbm_m.coker.real_heat",ru?"Источник тепла снизу; без FE.":"Real heat source below; no FE.");
+        add("jei.hbm_m.coker.atomic",ru?"Предмет и жидкость выдаются вместе.":"Item and liquid outputs are atomic.");
+        add("jei.hbm_m.coker.recovery",ru?"Пауза и слив сохраняют содержимое.":"Pause and recovery preserve contents.");
+        add("jei.hbm_m.coker.fuel",ru?"Теплота топлива: %s ТЕ/ведро.":"Source fuel heat: %s TU/bucket.");
+        add("jei.hbm_m.coker.quantity",ru?"Вход: %s мБ; сопутствующая жидкость: %s мБ.":"Feed: %s mB; liquid coproduct: %s mB.");
+    }
+    private void addCatalyticReformerTranslations(boolean ru){
+        addCokerTranslations(ru);
+        add("container.hbm_m.catalytic_reformer",ru?"Каталитический риформер":"Catalytic Reformer");
+        add("gui.hbm_m.catalytic_reformer.short_title",ru?"Риформер":"Reformer");
+        add("gui.hbm_m.catalytic_reformer.select",ru?"Выберите сырьё":"Select feed fluid");
+        add("gui.hbm_m.catalytic_reformer.search",ru?"Поиск сырья":"Search feeds");
+        add("gui.hbm_m.catalytic_reformer.recover",ru?"Пауза и слив всех четырёх баков.":"Pause processing; recover all four tanks.");
+        add("gui.hbm_m.catalytic_reformer.resume",ru?"Возобновить работу":"Resume processing");
+        add("gui.hbm_m.catalytic_reformer.selection_blocked",ru?"Сначала слейте несовместимые жидкости.":"Recover retained fluids before changing the feed.");
+        add("gui.hbm_m.catalytic_reformer.energy","%s / %s HE");
+        add("jei.hbm_m.catalytic_reformer.batch",ru?"100 мБ сырья + 20 000 HE за порцию.":"100 mB feed + 20,000 HE per batch.");
+        add("jei.hbm_m.catalytic_reformer.rate",ru?"Одна порция за мировой такт.":"One batch per world tick.");
+        add("jei.hbm_m.catalytic_reformer.catalyst",ru?"Катализатор не расходуется.":"Catalyst is required, not consumed.");
+        add("jei.hbm_m.catalytic_reformer.outputs",ru?"Все три продукта сохраняются вместе.":"All three products are retained together.");
+        add("jei.hbm_m.catalytic_reformer.blocked",ru?"Полный выход: пауза без потерь.":"Any full output pauses without voiding.");
+    }
+    private void addCrackingTowerTranslations(boolean ru){
+        addCatalyticReformerTranslations(ru);
+        add("container.hbm_m.cracking_tower",ru?"Установка каталитического крекинга":"Catalytic Cracker");
+        add("gui.hbm_m.cracking_tower.short_title",ru?"Каталит. крекинг":"Catalytic Cracker");
+        add("gui.hbm_m.cracking_tower.select",ru?"Выберите сырьё":"Select feed fluid");
+        add("gui.hbm_m.cracking_tower.search",ru?"Поиск сырья":"Search feeds");
+        add("gui.hbm_m.cracking_tower.recover",ru?"Пауза / слив":"Pause / recover");
+        add("gui.hbm_m.cracking_tower.resume",ru?"Возобновить":"Resume processing");
+        add("gui.hbm_m.cracking_tower.recovery_info",ru?"Пауза останавливает крекинг и разрешает слив сырья и пара. Содержимое не исчезает.":"Pause cracking to recover both feeds as well as all outputs. No contents are discarded.");
+        add("gui.hbm_m.cracking_tower.selection_blocked",ru?"Сначала слейте несовместимые жидкости.":"Recover incompatible retained fluids before changing the feed.");
+        add("gui.hbm_m.cracking_tower.passive",ru?"Паровой процесс: без FE. До двух порций каждые 5 тактов; все три выхода обязательны.":"Steam-driven, no FE. Up to two batches per 5 ticks; all three outputs are required.");
+        add("gui.hbm_m.cracking_tower.tank","%s %s: %s / %s mB");
+        add("jei.hbm_m.cracking_tower.batch",ru?"Порция: 100 мБ сырья + 200 мБ пара.":"Batch: 100 mB feed + 200 mB steam.");
+        add("jei.hbm_m.cracking_tower.rate",ru?"До двух порций за 5 тактов; без FE.":"Up to two batches per 5 ticks; no FE.");
+        add("jei.hbm_m.cracking_tower.spent",ru?"Каждая порция возвращает 2 мБ отраб. пара.":"Each batch returns 2 mB spent steam.");
+        add("jei.hbm_m.cracking_tower.blocked",ru?"Любой полный выход ждёт: без потерь.":"Any full output pauses work: no voiding.");
+        add("jei.hbm_m.cracking_tower.recover",ru?"Пауза позволяет слить все 5 баков.":"Recovery pause drains all five tanks.");
+    }
+    private void addAshFoundationTranslations(boolean ru){
+        addCrackingTowerTranslations(ru);
+        add(ModItems.CRUDE_TAR.get(),ru?"Нефтяная смола":"Crude Oil Tar");
+        add(ModItems.CRACK_TAR.get(),ru?"Крекинговая смола":"Cracked Oil Tar");
+        add(ModItems.WOOD_TAR.get(),ru?"Древесная смола":"Wood Tar");
+        add(ModItems.PARAFFIN_TAR.get(),ru?"Парафин":"Paraffin");
+        add(ModBlocks.OIL_SAND.get(),ru?"Нефтеносный песок":"Oil Sand");
+        add(ModItems.SOLID_FUEL.get(),ru?"Твёрдое топливо":"Solid Fuel");
+        add(ModItems.SOLID_FUEL_BF.get(),ru?"Твёрдое топливо адского пламени":"Solid Fuel (Balefire)");
+        add("tooltip.hbm_m.solid_fuel.furnace",ru?"Печь: %s тактов топлива (%s плавок).":"Furnace: %s fuel ticks (%s smelts).");
+        add("tooltip.hbm_m.solid_fuel.rotary",ru?"Вращающаяся печь: %s тактов; нагрев ×%s.":"Rotary Furnace: %s fuel ticks; heat ×%s.");
+        add(ModBlocks.SOLIDIFIER.get(),ru?"Отвердитель":"Solidifier");
+        add("container.hbm_m.solidifier",ru?"Отвердитель":"Solidifier");
+        add("jei.hbm_m.solidifier.cost",ru?"%s т × %s HE/т = %s HE":"%s t × %s HE/t = %s HE");
+        add("jei.hbm_m.solidifier.heat",ru?"Теплота: %s ТЕ/ведро.":"Fluid heat: %s TU/bucket.");
+        add("jei.hbm_m.solidifier.quantity",ru?"Вход: %s мБ; штраф 25%%.":"Rounded input: %s mB; 25%% penalty.");
+        add("jei.hbm_m.solidifier.upgrades",ru?"Скорость / экономия: до III.":"Speed / Power: up to III.");
+        add("jei.hbm_m.solidifier.retained",ru?"Выход занят: работа ждёт.":"Blocked output pauses paid work.");
+        add("jei.hbm_m.solidifier.catalog",ru?"Источник: %s обычных + %s топливных.":"Source: %s static + %s fuel rules.");
+        add("jei.hbm_m.solidifier.unavailable",ru?"Недоступных топливных правил: %s.":"Unavailable configured fuel rules: %s.");
+        add(ModBlocks.ASHPIT.get(),ru?"Зольник":"Ashpit");
+        add(ModItems.FLY_ASH_POWDER.get(),ru?"Зола-унос":"Fly Ash");
+        add(ModItems.COAL_ASH_POWDER.get(),ru?"Угольная зола":"Coal Ash");
+        add(ModItems.MISC_ASH_POWDER.get(),ru?"Смешанная зола":"Mixed Ash");
+        add("container.hbm_m.firebox",ru?"Топка":"Firebox");
+        add("gui.hbm_m.solid_heater.heat","%s / %s TU");
+        add("gui.hbm_m.solid_heater.burn",ru?"%s TU/t; осталось %s с":"%s TU/t; %s s remaining");
+        add("gui.hbm_m.solid_heater.fuels",ru?"Два топливных гнезда. Используется одно топливо за раз.":"Two fuel slots; one fuel item burns at a time.");
+        add("gui.hbm_m.solid_heater.coal_bonus",ru?"Уголь, лигнит и кокс: 1,25× время и 2× нагрев.":"Coal, lignite and coke: 1.25× duration and 2× heat.");
+        add("gui.hbm_m.solid_heater.special_bonus",ru?"Твёрдое: 1,5×/3×; ракетное: 1,5×/5×; балефайр: 0,5×/15×.":"Solid: 1.5×/3×; rocket: 1.5×/5×; balefire: 0.5×/15×.");
+        add("gui.hbm_m.solid_fuel_heater.recovery",ru?"Режим восстановления: нажмите пустой рукой с приседанием для перестройки.":"Recovery mode: sneak-use with an empty hand to rebuild.");
+        add("gui.hbm_m.solid_fuel_heater.unknown_state",ru?"Неизвестное состояние: работа приостановлена, исходные данные сохранены.":"Unknown state: processing paused; original data preserved.");
+        add("container.hbm_m.solid_fuel_heater.rebuild_hint",ru?"Старый нагреватель: запасы сохранены. Заберите их или нажмите пустой рукой с приседанием для перестройки.":"Legacy heater: stored resources are preserved. Recover them or sneak-use with an empty hand to rebuild.");
+        add("container.hbm_m.solid_fuel_heater.rebuild_blocked",ru?"Перестройка невозможна: все 9 ячеек должны быть загружены и свободны.":"Rebuild blocked: all 9 cells must be loaded and clear.");
+        add("container.hbm_m.solid_fuel_heater.rebuilt",ru?"Нагреватель перестроен.":"Heater rebuilt.");
+        add("jei.hbm_m.solid_heater.title",ru?"Твердотопливный нагрев":"Solid-fuel Heating");
+        add("jei.hbm_m.solid_heater.fuel",ru?"Топливо: %s т.; с поправкой: %s т.":"Furnace: %s ticks; adjusted: %s ticks");
+        add("jei.hbm_m.solid_heater.heat",ru?"Горение: %s т. × %s TU/t":"Burn: %s ticks × %s TU/t");
+        add("jei.hbm_m.solid_heater.ash",ru?"Розжиг: %s ед. золы (%s)":"Ignition ash: %s units (%s)");
+        add("jei.hbm_m.solid_heater.total",ru?"Без отсечки: %s TU (с розжигом)":"Full unclipped: %s TU (incl. ignition)");
+        add("jei.hbm_m.solid_heater.capacity",ru?"Лимит %s TU; полный: пауза.":"Cap %s TU; full: pause.");
+        add("jei.hbm_m.solid_heater.physical",ru?"Тепло вверх; не FE и не крафт.":"Heat to consumer above; no FE/crafting.");
+        add("jei.hbm_m.solid_heater.supply",ru?"Теплопередача снизу и тара топлива сохраняются.":"Below-core heat transfer and fuel containers are conserved.");
+        add("jei.hbm_m.solid_heater.remainder",ru?"Зола: %s; запас %s/%s (зольник снизу).":"Whole ash: %s; banked %s/%s (Ashpit below).");
+        add("jei.hbm_m.solid_heater.ash_wood",ru?"древесная":"wood");
+        add("jei.hbm_m.solid_heater.ash_coal",ru?"угольная":"coal");
+        add("jei.hbm_m.solid_heater.ash_misc",ru?"смешанная":"mixed");
+        add(ModItems.PISTON_PNEUMATIC.get(),ru?"Пневматический поршень":"Pneumatic Piston");
+        add("container.hbm_m.ashpit",ru?"Зольник":"Ashpit");
+        add("container.hbm_m.chimney_industrial",ru?"Промышленная дымовая труба":"Industrial Chimney");
+        add("gui.hbm_m.ashpit.capture",ru?"Установите промышленную трубу прямо над зольником. Золу можно только извлекать.":"Place the Industrial Chimney directly above. All five ash slots are take-only.");
+        add("gui.hbm_m.ashpit.fly",ru?"Остаток золы-уноса: %s / %s мБ дыма":"Fly-ash residue: %s / %s mB smoke");
+        add("gui.hbm_m.ashpit.soot",ru?"Остаток сажи: %s / %s мБ дыма":"Soot residue: %s / %s mB smoke");
+        add("jei.hbm_m.ashpit.title",ru?"Улавливание золы и сажи":"Ash and Soot Capture");
+        add("jei.hbm_m.ashpit.below",ru?"Зольник прямо под трубой.":"Ashpit directly under the stack.");
+        add("jei.hbm_m.ashpit.paid",ru?"Дым: работа комбин. печи.":"Smoke comes from paid oven work.");
+        add("jei.hbm_m.ashpit.no_power",ru?"Труба и зольник не требуют FE.":"Stack and ashpit require no FE.");
+        add("jei.hbm_m.ashpit.local",ru?"Без глобального загрязнения.":"No global pollution simulation.");
+        add("jei.hbm_m.ashpit.unsupported",ru?"Другие исходные зольники не перенесены.":"Other original ash sources unported.");
+    }
+    private void addIcfTranslations(boolean ru){
+        addAshFoundationTranslations(ru);
+        add("gui.hbm_m.icf.short_title",ru?"ICF-реактор":"ICF Reactor");
+        add("gui.hbm_m.icf_laser.cells_emitters",ru?"Ячейки %s; излучатели %s":"Cells %s; emitters %s");
+        add("gui.hbm_m.icf_laser.capacitors_turbos",ru?"Конденсаторы %s; турбо %s":"Capacitors %s; turbos %s");
+        add(ModItems.WIRE_DENSE_NEODYMIUM.get(),ru?"Плотный неодимовый провод":"Dense Neodymium Wire");
+        add(ModItems.WIRE_DENSE_DINEUTRONIUM.get(),ru?"Плотный динейтрониевый провод":"Dense Dineutronium Wire");
+        add(ModItems.WIRE_DENSE_STAR_METAL.get(), ru ? "Плотный провод из звёздного металла" : "Dense Starmetal Wire");
+        add(ModItems.CRYSTAL_CIRCUIT.get(), ru ? "Кристаллическая микросхема" : "Crystal Circuit");
+        add(ModItems.SAT_SCIENCE_ASSEMBLER.get(), ru ? "Космическая лаборатория — сборщик 0G" : "Space Laboratory - 0G Assembler");
+        add(ModItems.ORBITAL_ASSEMBLY_CRYSTAL_CIRCUIT.get(), ru ? "Орбитальная сборка: кристаллическая микросхема" : "Orbital Assembly: Crystal Circuit Kit");
+        add(ModItems.SAT_SCIENCE_SENSOR.get(), ru ? "Космическая лаборатория — сенсорный модуль" : "Space Laboratory - Sensor Relay");
+        add("message.hbm_m.satellite.sensor_status", ru
+                ? "Сенсорных модулей: %s. Сбор орбитальных данных: %s%%."
+                : "Sensor relays: %s. Orbital data collection: %s%%.");
+        add("message.hbm_m.satellite.orbit_data_ready", ru
+                ? " Орбитальные данные готовы."
+                : " Orbital data ready.");
+        add(ModItems.DISK_EMPTY.get(), ru ? "Пустой диск" : "Blank Data Disk");
+        add(ModItems.DISK_FLIGHT_DATA.get(), ru ? "Диск с данными полёта" : "Disk with Flight Data");
+        add(ModItems.DISK_ORBIT_DATA.get(), ru ? "Диск с орбитальными данными" : "Disk with Orbital Data");
+        add("tooltip.hbm_m.orbital_assembly.assembler", ru
+                ? "Запустите на частоте действующего орбитального научного зонда."
+                : "Launch on the frequency of an orbiting Science Probe.");
+        add("tooltip.hbm_m.orbital_assembly.kit", ru
+                ? "Отправьте к научному зонду. Готовую схему примет посадочная площадка на той же частоте."
+                : "Send to a Science Probe. Collect the circuit at a Cargo Landing Pad on the same frequency.");
+        add("message.hbm_m.satellite.assembly_no_module", ru
+                ? "Комплектов в очереди: %s. Требуется сборщик 0G."
+                : "Kits queued: %s. Send a 0G Assembler to start production.");
+        add("message.hbm_m.satellite.assembly_idle", ru
+                ? "Сборщиков 0G: %s. Ожидание комплектов."
+                : "0G assemblers: %s. Waiting for kits.");
+        add("message.hbm_m.satellite.assembly_working", ru
+                ? "Сборщиков 0G: %s. Комплектов в очереди: %s. До завершения: %s с."
+                : "0G assemblers: %s. Kits queued: %s. Circuit ready in %s seconds.");
+        add("message.hbm_m.satellite.assembly_ready", ru
+                ? "Сборщиков 0G: %s. Готовая схема ожидает посадочную площадку. Осталось комплектов: %s."
+                : "0G assemblers: %s. Circuit awaiting a Cargo Landing Pad. Remaining kits: %s.");
+        add(ModItems.BATTERY_QUANTUM.get(), ru ? "Квантовый аккумулятор" : "Quantum Battery");
+        add(ModItems.WIRE_DENSE_MAGNETIZED_TUNGSTEN.get(),ru?"Плотный провод намагниченного вольфрама":"Dense Magnetized Tungsten Wire");
+        add("container.hbm_m.mixer",ru?"Промышленный миксер":"Industrial Mixer");
+        add("gui.hbm_m.icf_laser.state.assembled",ru?"собран":"assembled");
+        add("gui.hbm_m.icf_laser.state.unassembled",ru?"не собран":"unassembled");
+        add("gui.hbm_m.icf_laser.state.unsealed",ru?"негерметичный корпус":"unsealed casing");
+        add("gui.hbm_m.icf_laser.state.unloaded",ru?"часть корпуса не загружена":"unloaded structure");
+        add("gui.hbm_m.icf_laser.state.too_large",ru?"корпус слишком большой":"structure too large");
+        add("gui.hbm_m.icf_laser.state.empty",ru?"нет компонентов":"no components");
+        add("jei.hbm_m.icf_chain.cost",ru?"%s т × %s HE/т = %s HE":"%s ticks × %s HE/t = %s HE");
+        add("jei.hbm_m.icf_chain.retained",ru?"Нет места на выходе — пауза, не сброс.":"Full outputs pause; nothing is vented.");
+        add("jei.hbm_m.mixer.automatic",ru?"Автовыбор по сырью; фильтр выхода необязателен.":"Inputs select automatically; output filter optional.");
+        add("jei.hbm_m.pyro.tar_fix",ru?"Исправлено: сохраняются ОБА газа из исходного рецепта.":"Fix: retain BOTH source-declared tar gases.");
+        add("jei.hbm_m.pyro.upgrades",ru?"Улучшения меняют время и расход HE.":"Upgrades change duration and HE/t.");
+        add(ModItems.COAL_TAR.get(),ru?"Каменноугольная смола":"Coal Tar");
+        add("container.hbm_m.pyrooven",ru?"Пиролизная печь":"Pyrolysis Oven");
+        add("gui.hbm_m.pyro.power",ru?"Энергия: %s / %s HE; расход %s HE/т":"Energy: %s / %s HE; consumption %s HE/t");
+        add("gui.hbm_m.pyro.coproducts",ru?"Электрическая печь. Все побочные газы сохраняются; заполненный выход останавливает процесс.":"Electric oven. All gas coproducts are retained; a full output pauses processing.");
+        add("subtitles.hbm_m.pyro_operate",ru?"Работает пиролизная печь":"Pyrolysis oven operates");
+        add("jei.hbm_m.icf.press.distinct",ru?"Два разных компонента топлива.":"Two different fuel components.");
+        add("jei.hbm_m.icf.press.amount",ru?"Каждого: 1000 мБ или 1 ед.":"Each: 1000 mB or 1 full unit.");
+        add("jei.hbm_m.icf.press.passive",ru?"Без FE; одна капсула за партию.":"No FE; one capsule per batch.");
+        add("jei.hbm_m.icf.press.priority",ru?"Жидкость имеет приоритет.":"Fluid takes priority over solids.");
+        add("jei.hbm_m.icf.press.muon",ru?"Один мюон: %s капсул.":"Muon canister: %s pellet charges.");
+        add("jei.hbm_m.icf.vessel.ignition",ru?"Лазер ≥ %s TU/т":"Laser ≥ %s TU/t");
+        add("jei.hbm_m.icf.vessel.reactivity",ru?"Нагрев = лазер × %s":"Heat = paid laser × %s");
+        add("jei.hbm_m.icf.vessel.depletion",ru?"Работа капсулы: %s TU":"Pellet work: %s TU");
+        add("jei.hbm_m.icf.vessel.coolant",ru?"Тепло нагревает хладагент.":"Heat drives coolant heating.");
+        add("jei.hbm_m.icf.vessel.stellar",ru?"Синтез создаёт звёздный поток.":"Fusion produces stellar flux.");
+        add("jei.hbm_m.icf.vessel.no_fe",ru?"Реактор не выдаёт FE.":"Not an FE generator.");
+        add("jei.hbm_m.icf.vessel.loss",ru?"Потери тепла: 0,1%/т.":"Heat loss: 0.1% each tick.");
+        add("gui.hbm_m.mixer.automatic",ru?"Рецепт выбирается по сырью. Идентификатор необязателен и задаёт выходную жидкость.":"Inputs select the recipe automatically. An optional identifier filters the output fluid.");
+        add(ModItems.SOOT_POWDER.get(),ru?"Сажа":"Soot");
+        add(ModItems.FULLERENE_ASH.get(),ru?"Фуллереновая зола":"Fullerene Ash");
+        add(ModItems.WIRE_LEAD.get(),ru?"Тонкая свинцовая проволока":"Fine Lead Wire");
+        add(ModItems.WIRE_ZIRCONIUM.get(),ru?"Тонкая циркониевая проволока":"Fine Zirconium Wire");
+        add("gui.hbm_m.icf_laser.energy",ru?"Энергия: %s / %s HE":"Energy: %s / %s HE");
+        add("gui.hbm_m.icf_laser.power",ru?"Лазер: %s TU/т; дальность %s":"Laser: %s TU/t; distance %s");
+        add("gui.hbm_m.icf_laser.components",ru?"Ячейки %s; излучатели %s; конденсаторы %s; турбо %s":"Cells %s; emitters %s; capacitors %s; turbo %s");
+        add("gui.hbm_m.icf_laser.assembled",ru?"Собран: %s":"Assembled: %s");
+        add("gui.hbm_m.icf_laser.paused",ru?"Лазер остановлен":"Laser paused");
+        add("gui.hbm_m.icf_laser.status",ru?"ICF: %s; ячейки %s; излучатели %s":"ICF: %s; cells %s; emitters %s");
+        add("container.hbm_m.icf",ru?"Инерциальный термоядерный реактор":"Inertial Confinement Fusion");
+        add("container.hbm_m.icf_press",ru?"Пресс капсул ICF":"ICF Pellet Press");
+        add("gui.hbm_m.icf.recover",ru?"Остановить переработку для возврата жидкостей.":"Pause processing to recover retained fluids.");
+        add("gui.hbm_m.icf.resume",ru?"Продолжить работу":"Resume processing");
+        add("gui.hbm_m.icf.laser",ru?"Лазер: %s / %s TU/т":"Laser: %s / %s TU/t");
+        add("gui.hbm_m.icf.heat",ru?"Тепло: %s / %s TU":"Heat: %s / %s TU");
+        add("gui.hbm_m.icf.heatup",ru?"Нагрев от синтеза: %s TU/т":"Fusion heating: %s TU/t");
+        add("gui.hbm_m.icf.cooling",ru?"Хладагент: %s мБ/т → %s мБ/т":"Coolant: %s mB/t → %s mB/t");
+        add("gui.hbm_m.icf.power",ru?"Выработка: %s / %s FE/т":"Electrical output: %s / %s FE/t");
+        add("gui.hbm_m.icf.power_buffer",ru?"Запас: %s / %s FE (выход под ядром)":"Buffer: %s / %s FE (output below core)");
+        add("gui.hbm_m.icf.muon",ru?"Мюоны: %s / %s капсул":"Muon charge: %s / %s pellets");
+        add("gui.hbm_m.icf.press.top_bottom",ru?"Твёрдое сырьё A: сверху или снизу":"Solid fuel A: top or bottom");
+        add("gui.hbm_m.icf.press.sides",ru?"Твёрдое сырьё B: сбоку":"Solid fuel B: horizontal sides");
+        add("tooltip.hbm_m.icf.invalid",ru?"Неизвестное или повреждённое топливо ICF":"Unknown or invalid ICF fuel state");
+        add("tooltip.hbm_m.icf.fuel",ru?"Топливо: %s / %s":"Fuel: %s / %s");
+        add("tooltip.hbm_m.icf.depletion",ru?"Выгорание: %s%%":"Depletion: %s%%");
+        add("tooltip.hbm_m.icf.ignition",ru?"Нужно лазера: %s TU/т":"Laser required: %s TU/t");
+        add("tooltip.hbm_m.icf.reactivity",ru?"Множитель нагрева: ×%s":"Heating multiplier: ×%s");
+        add("tooltip.hbm_m.icf.muon",ru?"Мюонный катализ: порог лазера вчетверо ниже":"Muon-catalyzed: quarter laser threshold");
+        for(var fuel:com.hbm_m.recipe.IcfFuel.values()){String english=switch(fuel){case HYDROGEN->"Hydrogen";case DEUTERIUM->"Deuterium";case TRITIUM->"Tritium";case HELIUM3->"Helium-3";case HELIUM4->"Helium-4";case LITHIUM->"Lithium";case BERYLLIUM->"Beryllium";case BORON->"Boron";case CARBON->"Carbon";case OXYGEN->"Oxygen";case SODIUM->"Sodium";case CHLORINE->"Chlorine";case CALCIUM->"Calcium";};String russian=switch(fuel){case HYDROGEN->"Водород";case DEUTERIUM->"Дейтерий";case TRITIUM->"Тритий";case HELIUM3->"Гелий-3";case HELIUM4->"Гелий-4";case LITHIUM->"Литий";case BERYLLIUM->"Бериллий";case BORON->"Бор";case CARBON->"Углерод";case OXYGEN->"Кислород";case SODIUM->"Натрий";case CHLORINE->"Хлор";case CALCIUM->"Кальций";};add("icffuel.hbm_m."+fuel.id(),ru?russian:english);}
+        add("block.hbm_m.icf_laser_casing",ru?"Корпус лазера ICF":"ICF Laser Casing");
+        add("block.hbm_m.icf_laser_port",ru?"Силовой порт лазера ICF":"ICF Laser Power Port");
+        add("block.hbm_m.icf_laser_cell",ru?"Ячейка лазера ICF":"ICF Laser Cell");
+        add("block.hbm_m.icf_laser_emitter",ru?"Излучатель лазера ICF":"ICF Laser Emitter");
+        add("block.hbm_m.icf_laser_capacitor",ru?"Конденсатор лазера ICF":"ICF Laser Capacitor");
+        add("block.hbm_m.icf_laser_turbocharger",ru?"Турбонаддув лазера ICF":"ICF Laser Turbocharger");
+        add("block.hbm_m.icf_block",ru?"Собранный лазер ICF":"Assembled ICF Laser");
+        if(ru){add(ModBlocks.ICF_COMPONENT.get(),"Стабилизирующий элемент ICF");add(ModBlocks.ICF_COMPONENT_STRUCTURE.get(),"Корпус ICF");add(ModBlocks.ICF_COMPONENT_STRUCTURE_BOLTED.get(),"Корпус ICF (на болтах)");add(ModBlocks.ICF_COMPONENT_VESSEL.get(),"Стенка камеры ICF");add(ModBlocks.ICF_COMPONENT_VESSEL_WELDED.get(),"Стенка камеры ICF (сваренная)");add(ModBlocks.ICF_CONTROLLER.get(),"Контроллер лазера ICF");add(ModBlocks.MACHINE_ICF_PRESS.get(),"Пресс капсул ICF");add(ModBlocks.STRUCT_ICF_CORE.get(),"Строительное ядро реактора ICF");add(ModItems.ICF_PELLET.get(),"Топливная капсула ICF");add(ModItems.ICF_PELLET_DEPLETED.get(),"Выгоревшая капсула ICF");add(ModItems.ICF_PELLET_EMPTY.get(),"Пустая капсула ICF");}
+    }
+
+    private void addMissileMenuTranslations(boolean ru) {
+        add(ModBlocks.LAUNCHPAD_SOYUZ.get(), ru ? "Рельсовая площадка Союза" : "Soyuz Rail Launch Pad");
+        add("gui.hbm_m.soyuz_rail.empty", ru ? "Нет ракеты" : "No rocket");
+        add("gui.hbm_m.soyuz_rail.loading", ru ? "Установка ракеты" : "Loading rocket");
+        add("gui.hbm_m.soyuz_rail.awaiting_fuel", ru ? "Ожидание топлива" : "Awaiting fuel");
+        add("gui.hbm_m.soyuz_rail.fueling", ru ? "Заправка" : "Fueling");
+        add("gui.hbm_m.soyuz_rail.ready", ru ? "Готов к пуску" : "Ready");
+        add("gui.hbm_m.soyuz_rail.countdown", ru ? "Обратный отсчёт" : "Countdown");
+        add("gui.hbm_m.missile_assembly.energy", ru ? "Энергия: %s FE" : "Energy: %s FE");
+        add("gui.hbm_m.launch_pad.solid", ru ? "Твёрдое топливо: %s / %s" : "Solid propellant: %s / %s");
+        add("gui.hbm_m.launch_pad.recover_fuel", ru ? "Снимите ракету и откачайте жидкость." : "Remove the missile, then pump the old fluid out.");
+        String[][] status = {
+                {"valid", "Ready to build (5,000 FE)", "Готово к сборке (5000 FE)"},
+                {"missing_chip", "Insert a guidance chip.", "Установите плату наведения."},
+                {"missing_warhead", "Insert a warhead.", "Установите боеголовку."},
+                {"missing_fuselage", "Insert a fuselage.", "Установите корпус."},
+                {"missing_thruster", "Insert a thruster.", "Установите двигатель."},
+                {"invalid_fins", "Use matching fins, or leave the slot empty.", "Подберите стабилизаторы или оставьте слот пустым."},
+                {"unknown_definition", "A part has no loaded definition.", "Не загружено описание детали."},
+                {"invalid_chip", "Wrong part in the guidance slot.", "Не та деталь в слоте наведения."},
+                {"invalid_warhead", "Wrong part in the warhead slot.", "Не та деталь в слоте боеголовки."},
+                {"invalid_fuselage", "Wrong part in the fuselage slot.", "Не та деталь в слоте корпуса."},
+                {"invalid_thruster", "Wrong part in the thruster slot.", "Не та деталь в слоте двигателя."},
+                {"warhead_connector_mismatch", "Warhead and fuselage sizes do not match.", "Размеры боеголовки и корпуса не совпадают."},
+                {"warhead_too_heavy", "Thruster cannot lift this warhead.", "Двигатель не поднимет эту боеголовку."},
+                {"fins_connector_mismatch", "Fins do not fit this fuselage.", "Стабилизаторы не подходят к корпусу."},
+                {"thruster_connector_mismatch", "Thruster and fuselage sizes do not match.", "Размеры двигателя и корпуса не совпадают."},
+                {"fuel_mismatch", "Thruster and fuselage use different fuels.", "Двигатель и корпус используют разное топливо."},
+                {"waiting_for_power", "Build paused: supply power.", "Сборка приостановлена: подайте питание."},
+                {"building", "Assembling missile…", "Сборка ракеты…"},
+                {"clear_output", "Take the missile from the output.", "Заберите ракету из выходного слота."}
+        };
+        for (var row : status) add("gui.hbm_m.missile_assembly.status." + row[0], row[ru ? 2 : 1]);
+    }
+
+    private void addBombMenuTranslations(boolean ru) {
+        add("gui.hbm_m.bomb.fuse_seconds", ru ? "Взведена — %s с" : "Armed — %s s");
+        add("gui.hbm_m.bomb.ready", ru ? "Собрана — не взведена" : "Ready — disarmed");
+        add("gui.hbm_m.bomb.incomplete", ru ? "Не все детали установлены" : "Missing components");
+        add("gui.hbm_m.bomb.accepts", ru ? "Подходящие детали:" : "Accepted components:");
+        if (ru) {
+            add(ModBlocks.DET_CHARGE.get(), "Подрывной заряд (компонент)");
+            add(ModBlocks.DET_NUKE.get(), "Ядерный заряд (компонент)");
+        }
+    }
+
+    private void addRbmkThermalColumnTranslations(boolean ruResearch) {
+        add("gui.hbm_m.rbmk_cooler.cold", ruResearch ? "Холод" : "Cold");
+        add("gui.hbm_m.rbmk_cooler.warm", ruResearch ? "Тёплый" : "Warm");
+        add("gui.hbm_m.rbmk_cooler.cold_full", ruResearch ? "Холодный перфторметил" : "Cold Perfluoromethyl");
+        add("gui.hbm_m.rbmk_cooler.warm_full", ruResearch ? "Тёплый перфторметил" : "Warm Perfluoromethyl");
+        add("gui.hbm_m.rbmk_cooler.amount", ruResearch ? "%s / %s мВ" : "%s / %s mB");
+        add("gui.hbm_m.rbmk_cooler.heat", "%s°C");
+        add("gui.hbm_m.rbmk_cooler.rate", ruResearch ? "50 мВ/такт" : "50 mB/t");
+        add("gui.hbm_m.rbmk_cooler.area", "5 × 5");
+        add("gui.hbm_m.rbmk_cooler.process", ruResearch ? "50 мВ холодного → 50 мВ тёплого за такт" : "50 mB cold → 50 mB warm per tick");
+        add("gui.hbm_m.rbmk_cooler.cooling", ruResearch ? "−200°C на колонну; не ниже 20°C" : "−200°C per column; minimum 20°C");
+        add("gui.hbm_m.rbmk_heater.recover", ruResearch ? "Слив" : "Recover");
+        add("gui.hbm_m.rbmk_heater.run", ruResearch ? "Пуск" : "Run");
+        add("gui.hbm_m.rbmk_heater.heat", ruResearch ? "Температура колонны: %s°C" : "Column temperature: %s°C");
+        add("gui.hbm_m.rbmk_heater.operations", ruResearch ? "Оплаченных операций за такт: %s" : "Paid operations this tick: %s");
+        add("gui.hbm_m.rbmk_heater.no_fe", ruResearch ? "Нагревает жидкость; не вырабатывает FE напрямую." : "Heats fluid; does not generate FE directly.");
+        add("gui.hbm_m.rbmk_heater.recovery_help", ruResearch ? "Слив приостанавливает нагрев и заливку; оба бака можно опорожнить через порты."
+                : "Recovery pauses heating and filling; both tanks can be drained through the ports.");
+        add("gui.hbm_m.rbmk_heater.retarget_help", ruResearch ? "Перед выбором другой жидкости опорожните оба бака."
+                : "Empty both tanks before selecting a different fluid.");
+        add("gui.hbm_m.rbmk_heater.quarantined", ruResearch ? "Ошибка сохранения" : "Saved state quarantined");
+        add("gui.hbm_m.rbmk_heater.quarantined_help", ruResearch ? "Неизвестное или повреждённое состояние сохранено без изменений; обработка и заливка отключены."
+                : "Unknown or malformed saved state is preserved unchanged; processing and filling are disabled.");
+        add("gui.hbm_m.rbmk_heater.identifier", ruResearch ? "Многоразовый идентификатор жидкости" : "Reusable fluid identifier");
+    }
+
+    private void addRbmkPresentationTranslations(boolean ruResearch) {
+        addRbmkTelemetryTranslations(ruResearch);
+        add("trait.rbmk.source", ruResearch ? "Самозапускающийся" : "Self-igniting");
+        add("trait.rbmk.depletion", ruResearch ? "Выгорание: %s" : "Depletion: %s");
+        add("trait.rbmk.xenon", ruResearch ? "Ксеноновое отравление: %s" : "Xenon poisoning: %s");
+        add("trait.rbmk.splitsWith", ruResearch ? "Поглощает: %s" : "Splits with: %s");
+        add("trait.rbmk.splitsInto", ruResearch ? "Испускает: %s" : "Emits: %s");
+        add("trait.rbmk.neutron.fast", ruResearch ? "Быстрые нейтроны" : "Fast neutrons");
+        add("trait.rbmk.neutron.slow", ruResearch ? "Медленные нейтроны" : "Slow neutrons");
+        add("trait.rbmk.neutron.any", ruResearch ? "Любые нейтроны" : "Any neutrons");
+        add("trait.rbmk.fluxFunc", ruResearch ? "Функция потока: %s" : "Flux function: %s");
+        add("trait.rbmk.funcType", ruResearch ? "Тип функции: %s" : "Function type: %s");
+        add("trait.rbmk.xenonGen", ruResearch ? "Образование ксенона: %s" : "Xenon generation: %s");
+        add("trait.rbmk.xenonBurn", ruResearch ? "Выгорание ксенона: %s" : "Xenon burnoff: %s");
+        add("trait.rbmk.heat", ruResearch ? "Нагрев на единицу потока: %s" : "Heat per flux: %s");
+        add("trait.rbmk.diffusion", ruResearch ? "Теплопередача: %s" : "Heat diffusion: %s");
+        add("trait.rbmk.skinTemp", ruResearch ? "Оболочка: %s" : "Cladding temperature: %s");
+        add("trait.rbmk.coreTemp", ruResearch ? "Сердцевина: %s" : "Core temperature: %s");
+        add("trait.rbmk.melt", ruResearch ? "Температура плавления: %s" : "Melting point: %s");
+        add("desc.item.wasteCooling", ruResearch ? "Горячий топливный стержень" : "Hot fuel rod — let it cool before disassembly");
+        add("gui.hbm_m.rbmk_control.insert", ruResearch ? "Вставить" : "Insert");
+        add("gui.hbm_m.rbmk_control.withdraw", ruResearch ? "Извлечь" : "Withdraw");
+        add("gui.hbm_m.rbmk_control.level", ruResearch ? "Положение: %s%%" : "Withdrawal: %s%%");
+        add("gui.hbm_m.rbmk_control.target", ruResearch ? "Цель: %s%%" : "Target: %s%%");
+        add("gui.hbm_m.rbmk_control.short_status", ruResearch ? "%s%%, цель: %s%%" : "%s%% out | Target %s%%");
+        add("gui.hbm_m.rbmk_control.clear_group", ruResearch ? "Убрать цветовую группу" : "Clear color group");
+        String[] groups = ruResearch ? new String[]{"Красная", "Жёлтая", "Зелёная", "Синяя", "Фиолетовая"}
+                : new String[]{"Red", "Yellow", "Green", "Blue", "Purple"};
+        for (int i = 0; i < groups.length; i++) add("gui.hbm_m.rbmk.group." + i,
+                ruResearch ? groups[i] + " группа" : groups[i] + " control group");
+        add(ModBlocks.RBMK_DISPLAY_BLANK.get(), ruResearch ? "РБМК Основа панели" : "RBMK Instrument Panel Base");
+        add("gui.hbm_m.rbmk_display.linked", ruResearch ? "Дисплей РБМК подключён." : "RBMK wall display linked.");
+        add("gui.hbm_m.rbmk_display.invalid_link", ruResearch ? "Отметьте колонну РБМК не далее 64 блоков." : "Mark a loaded RBMK column within 64 blocks first.");
+    }
+
+    private void addRbmkRadioTranslations(boolean ru) {
+        add(ModItems.CIRCUIT_NUMITRON.get(), ru ? "Нумитронная схема" : "Numitron Circuit");
+        add(ModBlocks.RADIO_TORCH_READER.get(), ru ? "Считыватель радиосигнала" : "Redstone-over-Radio Reader");
+        add(ModBlocks.RADIO_TORCH_RECEIVER.get(), ru ? "Приёмник радиосигнала" : "Redstone-over-Radio Receiver");
+        add(ModBlocks.RADIO_TORCH_SENDER.get(), ru ? "Передатчик радиосигнала" : "Redstone-over-Radio Sender");
+        add("sounds.hbm_m.subtitle.rbmk_lever_start", ru ? "Рычаг РБМК движется" : "RBMK lever moves");
+        add("sounds.hbm_m.subtitle.rbmk_lever_stop", ru ? "Рычаг РБМК защёлкивается" : "RBMK lever latches");
+        add("sounds.hbm_m.subtitle.rbmk_lever_spark", ru ? "Рычаг РБМК искрит" : "RBMK lever sparks");
+        String[][] strings = {
+                {"apply", "Apply settings", "Сохранить параметры"},
+                {"color", "Six-digit RGB color", "Цвет RGB из шести цифр"},
+                {"label", "Readout label", "Подпись прибора"},
+                {"channel", "Radio channel (case-sensitive)", "Радиоканал (с учётом регистра)"},
+                {"min", "Low end of the dial", "Нижний предел шкалы"},
+                {"max", "High end of the dial", "Верхний предел шкалы"},
+                {"active", "Enable this readout", "Включить прибор"},
+                {"graph_min", "Graph minimum; blank to scale automatically", "Минимум графика; пусто для автомасштаба"},
+                {"graph_max", "Graph maximum; blank to scale automatically", "Максимум графика; пусто для автомасштаба"},
+                {"shorten", "Abbreviate large numbers", "Сокращать большие числа"},
+                {"zero_pad", "Pad with leading zeroes", "Заполнять нулями слева"},
+                {"digit", "Toggle this digit", "Включить или отключить цифру"},
+                {"lamps_first", "Edit lamps 1–3", "Настроить лампы 1–3"},
+                {"lamps_last", "Edit lamps 4–6", "Настроить лампы 4–6"},
+                {"dial_poll", "Polling: return to zero when the channel is silent", "Опрос: обнуление без сигнала"},
+                {"poll", "Toggle polling", "Включить или отключить опрос"},
+                {"metric", "Value from the block behind this reader", "Показатель блока за считывателем"},
+                {"names", "RBMK values: columnheat, extraction, rodheat, depletion, xenon, flux, fastflux, slowflux, feed, steam", "Значения РБМК: columnheat, extraction, rodheat, depletion, xenon, flux, fastflux, slowflux, feed, steam"},
+                {"remap", "Map incoming text to a redstone strength", "Сопоставить текст и силу сигнала"},
+                {"remap_value", "Exact incoming text for this strength", "Точный текст для этой силы сигнала"},
+                {"output", "Redstone output: %s / 15", "Сила сигнала: %s / 15"},
+                {"input", "Redstone input: %s / 15", "Сила входного сигнала: %s / 15"},
+                {"on_signal", "Signal sent when this control is on", "Сигнал при включении"},
+                {"off_signal", "Signal sent when this lever is off", "Сигнал при выключении"},
+                {"control_active", "Enable operation on the faceplate", "Разрешить управление на панели"},
+                {"control_poll", "Keep sending while latched", "Передавать сигнал постоянно"},
+                {"invalid", "Check the limits and colors", "Проверьте пределы и цвета"}
+        };
+        for (String[] entry : strings) add("gui.hbm_m.radio." + entry[0], entry[ru ? 2 : 1]);
+    }
+
+    private void addRbmkAutoControlTranslations(boolean ruResearch) {
+        add("gui.hbm_m.rbmk_auto.curve", ruResearch ? "Кривая" : "Response curve");
+        add("gui.hbm_m.rbmk_auto.scram", ruResearch ? "АЗ-5" : "SCRAM");
+        add("gui.hbm_m.rbmk_auto.resume", ruResearch ? "Автоматика" : "Resume auto");
+        add("gui.hbm_m.rbmk_auto.automatic", ruResearch ? "Авто" : "Auto");
+        add("gui.hbm_m.rbmk_auto.manual", ruResearch ? "Ручн." : "Manual");
+        add("gui.hbm_m.rbmk_auto.status", ruResearch ? "%s°C | %s | %s%%" : "%s°C | %s | %s%%");
+        add("gui.hbm_m.rbmk_auto.withdrawal", ruResearch ? "Извлечение: 0% = закрыто" : "Withdrawal: 0% = inserted");
+        add("gui.hbm_m.rbmk_auto.setting.0", ruResearch ? "Холод, стержень: %s%%" : "Cold rod: %s%%");
+        add("gui.hbm_m.rbmk_auto.setting.1", ruResearch ? "Нагрев, стержень: %s%%" : "Hot rod: %s%%");
+        add("gui.hbm_m.rbmk_auto.setting.2", ruResearch ? "Холод: %s°C" : "Cold heat: %s°C");
+        add("gui.hbm_m.rbmk_auto.setting.3", ruResearch ? "Нагрев: %s°C" : "Hot heat: %s°C");
+        add("gui.hbm_m.rbmk_auto.level_step", ruResearch ? "Шаг извлечения: 5 процентных пунктов" : "Adjust withdrawal by 5 percentage points");
+        add("gui.hbm_m.rbmk_auto.heat_step", ruResearch ? "Шаг температуры: 25°C" : "Adjust temperature by 25°C");
+        add("gui.hbm_m.rbmk_auto.function.linear", ruResearch ? "Линейная" : "Linear");
+        add("gui.hbm_m.rbmk_auto.function.quad_up", ruResearch ? "Квадратичная" : "Quadratic");
+        add("gui.hbm_m.rbmk_auto.function.quad_down", ruResearch ? "Обратная квадратичная" : "Inverse quadratic");
+        add("gui.hbm_m.rbmk_auto.field.0", ruResearch ? "Извлечение при минимальной температуре (%)" : "Withdrawal at minimum heat (%)");
+        add("gui.hbm_m.rbmk_auto.field.1", ruResearch ? "Извлечение при максимальной температуре (%)" : "Withdrawal at maximum heat (%)");
+        add("gui.hbm_m.rbmk_auto.field.2", ruResearch ? "Минимальная температура (°C)" : "Minimum heat (°C)");
+        add("gui.hbm_m.rbmk_auto.field.3", ruResearch ? "Максимальная температура (°C)" : "Maximum heat (°C)");
+        add("gui.hbm_m.rbmk_auto.apply", ruResearch ? "Сохранить параметры" : "Apply curve settings");
+        add("gui.hbm_m.rbmk_auto.invalid_curve", ruResearch ? "Проверьте пределы" : "Check the curve limits");
+    }
+
+    private void addLeviathanTranslations(boolean ru) {
+        add("gui.hbm_m.chungus.automatic", ru ? "Автоматический выбор" : "Automatic");
+        add("gui.hbm_m.chungus.selected", ru ? "Выбранный пар: %s" : "Selected steam: %s");
+        add("gui.hbm_m.chungus.pending", ru ? "Ожидает освобождения баков" : "Waiting for existing steam to clear");
+        add("sounds.hbm_m.subtitle.chungus_lever", ru ? "Щелчок рычага турбины" : "Turbine lever clanks");
+        add("gui.hbm_m.silo_hatch.blocked", ru ? "Люк шахты перекрывает пуск." : "Silo hatch blocks launch. Open it fully first.");
+    }
+
+    private void addRbmkCraneTranslations(boolean ru) {
+        add(ModBlocks.DECO_RBMK.get(), ru ? "Облицовка РБМК" : "RBMK Casing");
+        String key = "gui.hbm_m.rbmk_crane.";
+        add(key + "tool_help", ru ? "Отметьте колонну, затем нажмите на пульт крана." : "Mark a column, then use this on the crane console.");
+        add(key + "center", ru ? "Колонна: %s" : "Selected column: %s");
+        add(key + "linked", ru ? "Колонна привязана." : "Column linked.");
+        add(key + "link_failed", ru ? "Не удалось привязать колонну." : "Cannot link this column.");
+        add(key + "hoist", ru ? "Захват" : "Hoist");
+        add(key + "loaded", ru ? "Стержень" : "Rod aboard");
+        add(key + "no_cargo", ru ? "Нет груза" : "No cargo");
+        add(key + "stage.travel", ru ? "В пути" : "Travelling");
+        add(key + "stage.lower", ru ? "Опускание" : "Lowering");
+        add(key + "stage.raise", ru ? "Подъём" : "Raising");
+        add(key + "target.unlinked", ru ? "Нет привязки" : "Not linked");
+        add(key + "target.unloaded", ru ? "Не загружено" : "Chunk unloaded");
+        add(key + "target.not_column", ru ? "Нет колонны" : "No loadable column");
+        add(key + "target.lid_closed", ru ? "Крышка закрыта" : "Lid closed");
+        add(key + "target.obstructed", ru ? "Путь перекрыт" : "Hoist obstructed");
+        add(key + "target.too_hot", ru ? "Слишком горячо" : "Rod too hot");
+        add(key + "target.empty", ru ? "Нет стержня" : "No rod");
+        add(key + "target.rejected", ru ? "Не подходит" : "Target rejects rod");
+        add(key + "target.pick_up", ru ? "Можно взять" : "Ready to pick up");
+        add(key + "target.deposit", ru ? "Можно уложить" : "Ready to deposit");
+    }
+
+    private void addPpeTranslations(boolean russian) {
+        add("item.hbm_m.envsuit_helmet", russian ? "Шлем защитного костюма M1TTY" : "M1TTY Environment Suit Helmet");
+        add("item.hbm_m.envsuit_plate", russian ? "Нагрудник защитного костюма M1TTY" : "M1TTY Environment Suit Chestplate");
+        add("item.hbm_m.envsuit_legs", russian ? "Поножи защитного костюма M1TTY" : "M1TTY Environment Suit Leggings");
+        add("item.hbm_m.envsuit_boots", russian ? "Ботинки защитного костюма M1TTY" : "M1TTY Environment Suit Boots");
+        add("tooltip.hbm_m.envsuit.diving", russian ? "Заряженный комплект даёт воздух, ускоряет плавание и улучшает видимость под водой."
+                : "Charged full set supplies air, propels swimming, and lights your view underwater.");
+        add("config.hbm_m.field.respiratorOverlayOpacity", russian ? "Непрозрачность визора" : "Respirator visor opacity");
+        add("config.hbm_m.field.respiratorOverlayOpacity.tooltip",
+                russian ? "0 отключает визор, не изменяя защиту костюма."
+                        : "Set to 0 to hide the visor without changing your armor's protection.");
+        add("subtitles.hbm_m.filter_screw", russian ? "Установлен фильтр" : "Respirator filter clicks into place");
+        add("item.hbm_m.suit_battery", russian ? "Переносная батарея костюма" : "Portable Suit Battery");
+        add("tooltip.hbm_m.suit_battery.charge", russian ? "Даёт до 150 000 HE каждой части костюма."
+                : "Adds up to 150,000 HE to each worn piece.");
+        add("tooltip.hbm_m.suit_battery.requirements", russian ? "ПКМ: расходуется при зарядке полного комплекта силовой брони."
+                : "Right-click with a matching powered set equipped. Consumed only if armor needs charge.");
+        add("subtitles.hbm_m.suit_battery", russian ? "Костюм заряжается" : "Suit battery charges armor");
+        add("item.hbm_m.hev_helmet", russian ? "Шлем HEV Mark IV" : "HEV Mark IV Helmet");
+        add("item.hbm_m.hev_plate", russian ? "Нагрудник HEV Mark IV" : "HEV Mark IV Chestplate");
+        add("item.hbm_m.hev_legs", russian ? "Поножи HEV Mark IV" : "HEV Mark IV Leggings");
+        add("item.hbm_m.hev_boots", russian ? "Ботинки HEV Mark IV" : "HEV Mark IV Boots");
+        add("overlay.hbm_m.hev.vitals", "+%s    ||%s%%");
+        add("overlay.hbm_m.hev.dose", russian ? "Доза: %s рад" : "Dose: %s RAD");
+        add("overlay.hbm_m.hev.rate", russian ? "Среда: %s рад/с" : "Ambient: %s RAD/s");
+        add("item.hbm_m.paa_mining_chestplate", russian ? "Горный нагрудник PaA" : "PaA Mining Chestplate");
+        add("item.hbm_m.paa_mining_leggings", russian ? "Горные поножи PaA" : "PaA Mining Leggings");
+        add("item.hbm_m.paa_mining_boots", russian ? "Горные ботинки PaA" : "PaA Mining Boots");
+        add("tooltip.hbm_m.paa_mining_set", russian ? "3 части: Спешка I. Шлем не нужен. Это не химзащита."
+                : "3 mining pieces: Haste I. No helmet and no hazmat seal.");
+        add("tooltip.hbm_m.paa_battle_set", russian ? "4 части боевого комплекта: химзащита."
+                : "4 matching Battle Hazmat pieces: chemical protection.");
+        add("tooltip.hbm_m.paa_seal.active", russian ? "Комплект герметичен (4/4)." : "Suit seal active (4/4).");
+        add("tooltip.hbm_m.paa_seal.missing", russian ? "Для герметизации нужны: %s" : "Missing matching pieces: %s");
+        add("tooltip.hbm_m.paa_seal.helmet", russian ? "шлем" : "helmet");
+        add("tooltip.hbm_m.paa_seal.chestplate", russian ? "нагрудник" : "chestplate");
+        add("tooltip.hbm_m.paa_seal.leggings", russian ? "поножи" : "leggings");
+        add("tooltip.hbm_m.paa_seal.boots", russian ? "ботинки" : "boots");
+        add("tooltip.hbm_m.paa_plate_source", russian ? "Золотой слиток + композитная пластина в доменной печи HBM."
+                : "Gold ingot + mixed plate in the HBM Blast Furnace.");
+        add("jei.hbm_m.paa_battle_guide", russian
+                ? "Боевой комплект: шлем, нагрудник, поножи и ботинки. Нужно 23 пластины PaA. Шлему также нужны стеклянные панели и железная пластина. Горная броня PaA не обеспечивает герметичность."
+                : "Battle Hazmat: helmet, chestplate, leggings and boots. The full set takes 23 PaA plates; the helmet also needs panes and an iron plate. PaA Mining armor does not seal the suit.");
+        add("tooltip.hbm_m.classic_power.filter", russian ? "Встроенный фильтр воздуха. Защиты от ослепления нет."
+                : "Built-in air filtration. No glare protection.");
+        add("tooltip.hbm_m.classic_power.visor", russian ? "Встроенный фильтр воздуха и защита от ослепления."
+                : "Built-in air filtration and glare protection.");
+        add("tooltip.hbm_m.schrabidium_armor.set", russian
+                ? "Полный комплект: защита от урона, скорость, прыгучесть, сила и спешка."
+                : "Full suit: damage reduction, Speed, Jump Boost, Strength and Haste.");
+        add("tooltip.hbm_m.euphemium.set", russian ? "Полный комплект: защита от урона, восстановление и мягкое падение."
+                : "Full set: prevents ordinary damage, restores health and food, and slows falls.");
+        add("tooltip.hbm_m.euphemium.seal", russian ? "Встроенная герметизация. Фильтр не требуется."
+                : "Sealed helmet. No cartridge required.");
+        add("tooltip.hbm_m.watch.stopped", russian ? "Часы остановились в 2:34." : "The cracked watch stopped at 2:34.");
+        add(ModBlocks.MACHINE_WASTE_DRUM.get(), russian ? "Бочка охлаждения топлива" : "Spent Fuel Pool Drum");
+        add("gui.hbm_m.spent_fuel_pool.wet", russian ? "Есть вода" : "Water present");
+        add("gui.hbm_m.spent_fuel_pool.dry", russian ? "Нужна вода" : "Needs adjacent water");
+        add("jei.hbm_m.spent_fuel_pool", russian
+                ? "Поставьте рядом с водой для охлаждения извлечённых стержней РБМК. Вода не расходуется."
+                : "Place beside water to cool removed RBMK rods below 50 °C without consuming water or changing burnup.");
+        add("tooltip.hbm_m.book_of_boxcars", russian
+                ? "Издание 4, страницы с золотым обрезом. ПКМ: открыть."
+                : "Fourth edition, gold-lined pages. Right-click to open.");
+        add("jei.hbm_m.boxcars", russian ? "Книга Вагонов" : "Book of Boxcars");
+        add("jei.hbm_m.boxcars_order", russian ? "Слоты читаются слева направо, сверху вниз."
+                : "Fill the slots in order, from left to right and top to bottom.");
+        add("jei.hbm_m.boxcars_vault", russian ? "Книгу и печатные штампы можно найти в метеоритных хранилищах."
+                : "Find the book and printing stamps in Meteor Vaults. Their surface markers lead down to the loot.");
+        for (int i = 0; i < ModItems.BOXCAR_PAGES.size(); i++) {
+            add(ModItems.BOXCAR_PAGES.get(i).get(), (russian ? "Книга Вагонов: страница " : "Book of Boxcars: Page ") + (i + 1));
+            add(ModItems.BOXCAR_STAMPS.get(i).get(), (russian ? "Печатный штамп: часть " : "Printing Press Stamp: Part ") + (i + 1));
+        }
+        if (russian) add(ModItems.BOOK_OF_.get(), "Книга Вагонов");
+        add(ModBlocks.GEM_RICH_BASALT.get(), russian ? "Самоцветный базальт" : "Gem-Rich Basalt");
+        add(ModBlocks.ORE_ALEXANDRITE.get(), russian ? "Александритовая руда" : "Alexandrite Ore");
+        add(ModItems.PARTS_LEGENDARY.get(), russian ? "Легендарные детали I" : "Tier 1 Legendary Parts");
+        add(ModItems.PARTS_LEGENDARY_TIER2.get(), russian ? "Легендарные детали II" : "Tier 2 Legendary Parts");
+        add(ModItems.RPA_HELMET.get(), russian ? "Шлем силовой брони Оставшихся" : "Remnants Power Armor Helmet");
+        add(ModItems.RPA_PLATE.get(), russian ? "Нагрудник силовой брони Оставшихся" : "Remnants Power Armor Chestplate");
+        add(ModItems.RPA_LEGS.get(), russian ? "Поножи силовой брони Оставшихся" : "Remnants Power Armor Leggings");
+        add(ModItems.RPA_BOOTS.get(), russian ? "Ботинки силовой брони Оставшихся" : "Remnants Power Armor Boots");
+        add(ModItems.NCRPA_HELMET.get(), russian ? "Шлем силовой брони рейнджера НКР" : "NCR Ranger Power Armor Helmet");
+        add(ModItems.NCRPA_PLATE.get(), russian ? "Нагрудник силовой брони рейнджера НКР" : "NCR Ranger Power Armor Chestplate");
+        add(ModItems.NCRPA_LEGS.get(), russian ? "Поножи силовой брони рейнджера НКР" : "NCR Ranger Power Armor Leggings");
+        add(ModItems.NCRPA_BOOTS.get(), russian ? "Ботинки силовой брони рейнджера НКР" : "NCR Ranger Power Armor Boots");
+        add("tooltip.hbm_m.ncrpa.optics", russian ? "Полный заряженный комплект: ночное зрение при включённом VATS."
+                : "Full powered set: night vision while VATS is active.");
+        add("tooltip.hbm_m.ncrpa.sprint", russian ? "Нагрудник увеличивает скорость спринта."
+                : "Chestplate assists sprinting.");
+        add("tooltip.hbm_m.ncrpa.source", russian ? "Редкая добыча из красной комнаты." : "Rare Red Room treasure.");
+        add(ModItems.GUN_PA_MELEE.get(), russian ? "Контроллер ближнего боя силовой брони" : "Power Armor - Melee Controller");
+        add("tooltip.hbm_m.remnant_melee.equip", russian ? "Требует полный комплект брони Оставшихся или рейнджера НКР. Заряд не расходуется."
+                : "Requires a matching Remnants or NCR Ranger set. No suit charge required.");
+        add("tooltip.hbm_m.remnant_melee.controls", russian ? "%s: комбо. %s: сильный удар."
+                : "%s: combo. %s: heavy strike.");
+        add("subtitles.hbm_m.remnant_punch", russian ? "Перчатка силовой брони бьёт" : "Servo fist hits");
+        add("subtitles.hbm_m.remnant_blade", russian ? "Клинок силовой брони бьёт" : "Ranger blade strikes");
+        add("item.hbm_m.gun_pa_ranged", russian ? "Пульт запуска ракет рейнджера НКР" : "NCR Ranger Ranged Controller");
+        add("item.hbm_m.ammo_rocket_he", russian ? "Осколочно-фугасная ракета" : "High-Explosive Rocket");
+        add("item.hbm_m.ammo_rocket_heat", russian ? "Кумулятивная ракета" : "Shaped Charge Rocket");
+        add("item.hbm_m.ammo_rocket_demo", russian ? "Штурмовая ракета" : "Demolition Rocket");
+        add("item.hbm_m.ammo_rocket_inc", russian ? "Зажигательная ракета" : "Incendiary Rocket");
+        add("item.hbm_m.ammo_rocket_phosphorus", russian ? "Ракета с белым фосфором" : "White Phosphorus Rocket");
+        add("entity.hbm_m.ncr_rocket", russian ? "Ракета рейнджера НКР" : "NCR Ranger Rocket");
+        add("tooltip.hbm_m.ncr_ranged.equip", russian ? "Нужен полный комплект рейнджера НКР. Заряд брони не расходуется."
+                : "Requires the full NCR Ranger suit. Does not spend suit charge.");
+        add("tooltip.hbm_m.ncr_ranged.controls", russian ? "%s: наведение взглядом. %s: прямой пуск."
+                : "%s: guide with your aim. %s: fire straight.");
+        add("tooltip.hbm_m.ncr_ranged.ammo", russian ? "Использует первую подходящую ракету с панели или из инвентаря."
+                : "Uses the first compatible rocket in your hotbar or inventory.");
+        add("tooltip.hbm_m.ncr_ranged.suit", russian ? "Полный комплект позволяет использовать пульт запуска ракет НКР."
+                : "The full set can use the NCR Ranger Ranged Controller.");
+        add("tooltip.hbm_m.ncr_rocket.he", russian ? "Взрыв поражает блоки и существ." : "Blast affects terrain and nearby targets.");
+        add("tooltip.hbm_m.ncr_rocket.heat", russian ? "Усиленный урон при прямом попадании." : "Extra damage on a direct hit.");
+        add("tooltip.hbm_m.ncr_rocket.demo", russian ? "Разрушает блоки; поражает существ только у точки удара."
+                : "Breaks terrain; harms targets only near the impact center.");
+        add("tooltip.hbm_m.ncr_rocket.inc", russian ? "Оставляет горящую область на 15 секунд."
+                : "Leaves a burning patch for 15 seconds.");
+        add("tooltip.hbm_m.ncr_rocket.phosphorus", russian ? "Оставляет горящую область на 30 секунд."
+                : "Leaves a longer-burning patch for 30 seconds.");
+        add("subtitles.hbm_m.ncr_launch", russian ? "Рейнджер запускает ракету" : "Ranger rocket launches");
+        add("subtitles.hbm_m.ncr_dry", russian ? "Пульт запуска щёлкает" : "Ranger controller clicks");
+        add("tooltip.hbm_m.bismuth.unpowered", russian ? "Полный комплект работает без батарей. %s — рывок."
+                : "Full suit works without power. Press %s to dash.");
+        add("tooltip.hbm_m.bottled_cloud", russian ? "Мод нагрудника: +12,5% скорости и три рывка."
+                : "Chestplate upgrade: +12.5% speed and three rechargeable dashes.");
+        add("tooltip.hbm_m.bottled_cloud.source", russian ? "Добыча с Человека в маске. Установка на бронестоле."
+                : "Dropped by the Mask Man. Install at the Armor Modification Table.");
+        add("subtitles.hbm_m.suit_dash", russian ? "Рывок брони" : "Armor dashes");
+        add(ModBlocks.OSMIRIDIUM_TEKTITE.get(), russian ? "Осмиридиевый тектит" : "Osmiridium-Infused Tektite");
+        add(ModItems.POWDER_TEKTITE.get(), russian ? "Тектитовый порошок" : "Tektite Powder");
+        add(ModItems.POWDER_IMPURE_OSMIRIDIUM.get(), russian ? "Неочищенный порошок осмиридия" : "Impure Osmiridium Powder");
+        add("tooltip.hbm_m.recipe_pressure", russian ? "Необходимое давление: %s PU" : "Required pressure: %s PU");
+        addAcceleratorTranslations(russian);
+        add("tooltip.hbm_m.steamsuit_fuel", russian ? "Пар: %s / %s мВ" : "Steam: %s / %s mB");
+        add("jei.hbm_m.hot_ingot_cooling.title", russian ? "Остывание слитков" : "Ingot Cooling");
+        add("jei.hbm_m.hot_ingot_cooling.carry", russian ? "Остывает в инвентаре" : "Cool in your inventory");
+        add("tooltip.hbm_m.hot_ingot_cooling", russian ? "После остывания: %s" : "Cools into: %s");
+        for (int fold = 0; fold < ModItems.CHAINSTEEL_FOLDS; fold++) {
+            if (fold > 0) add(ModItems.dustedSteel(fold, false).get(),
+                    (russian ? "Пыльная сталь (сложений: " : "Dusted Steel (Folds: ") + fold + "/10)");
+            add(ModItems.dustedSteel(fold, true).get(),
+                    (russian ? "Горячая пыльная сталь (сложений: " : "Hot Dusted Steel (Folds: ") + fold + "/10)");
+        }
+        add("key.hbm_m.lunar_jetpack", russian ? "Переключить полёт брони" : "Toggle Suit Flight");
+        add("message.hbm_m.jetpack.on", russian ? "Ранец включён" : "Jetpack enabled");
+        add("message.hbm_m.jetpack.off", russian ? "Ранец выключен" : "Jetpack disabled");
+        add("tooltip.hbm_m.jetpack.fly", russian ? "Вертикальная тяга." : "Vertical thrust.");
+        add("tooltip.hbm_m.jetpack.break", russian ? "Автоматическое торможение в воздухе. Красться — отключить; красться с прыжком — зависнуть."
+                : "Automatically brakes in midair. Sneak to descend; sneak + jump to hover.");
+        add("tooltip.hbm_m.jetpack.vector", russian ? "Направляет тягу по взгляду." : "Steer in the direction you look.");
+        add("tooltip.hbm_m.jetpack.boost", russian ? "Усиленная направленная тяга с большим расходом топлива."
+                : "Stronger vectored thrust with higher fuel consumption.");
+        add("item.hbm_m.jetpack_modular", russian ? "Модульный реактивный ранец" : "Modular Jetpack");
+        var jetpackPartNames = russian ? java.util.List.of("Бак угольного газа", "Керосиновый бак", "Бак реактивного топлива",
+                "Дополнительные баки", "Малые двигатели", "Большой двигатель", "Стабилизатор", "Крылья ранца")
+                : java.util.List.of("Coal Gas Jetpack Tank", "Kerosene Jetpack Tank", "Reformed Kerosene Jetpack Tank",
+                "Jetpack Extension Tanks", "Jetpack Thrusters", "Large Jetpack Thruster", "Jetpack Stabilizer", "Jetpack Wings");
+        for (var part : com.hbm_m.armormod.item.ModularJetpackItem.Part.values())
+            add("item.hbm_m." + part.registryPath(), jetpackPartNames.get(part.ordinal()));
+        add("tooltip.hbm_m.jetpack.modular", russian ? "Управление тягой зависит от установленного модуля."
+                : "Tilt to steer, fit a stabilizer for vertical lift, or fit wings to glide.");
+        add("tooltip.hbm_m.jetpack.modular.no_tank", russian ? "Топливный бак не установлен." : "No fuel tank installed.");
+        add("tooltip.hbm_m.jetpack.modular.no_thruster", russian ? "Двигатель не установлен." : "No thruster installed.");
+        add("tooltip.hbm_m.jetpack.modular.fitted", russian ? "Установлено: %s" : "Fitted: %s");
+        add("tooltip.hbm_m.jetpack.modular.install", russian ? "Используйте, надев модульный ранец." : "Use while wearing a Modular Jetpack.");
+        add("tooltip.hbm_m.jetpack.modular.purge", russian ? "Замена основного бака сбрасывает оставшееся топливо."
+                : "Replacing the main tank discards the remaining fuel.");
+        add("tooltip.hbm_m.jetpack.modular.extension", russian ? "Добавляет 6000 мВ к установленному баку." : "Adds 6,000 mB to an installed tank.");
+        add("tooltip.hbm_m.jetpack.controls", russian ? "%s — тяга; %s — переключить полёт." : "Hold %s for thrust; %s toggles flight.");
+        add("tooltip.hbm_m.jetpack.fuel", "%s: %s / %s mB");
+        add("tooltip.hbm_m.jetpack.fit", russian ? "Наденьте или установите в нагрудник. Заправка: красться и использовать ранец с топливом в другой руке."
+                : "Wear it or fit it to a chestplate. Sneak-use with fuel in your other hand to refill.");
+        add("tooltip.hbm_m.jetpack.reserve", russian ? "Используйте для заправки надетого ранца: до 1000 мВ керосина."
+                : "Use to refill a worn jetpack with up to 1,000 mB of kerosene.");
+        add("tooltip.hbm_m.wings.fit", russian ? "Наденьте или установите в нагрудник." : "Wear them or fit them to a chestplate.");
+        add("tooltip.hbm_m.wings.limp", russian ? "Замедляют падение и защищают от урона. Удерживайте %s для планирования."
+                : "Slows falls and prevents fall damage. Hold %s while falling to glide.");
+        add("tooltip.hbm_m.wings.murky", russian ? "Полёт без топлива, зависание и защита от падения." : "Fuel-free thrust, hovering and fall protection.");
+        add("tooltip.hbm_m.wings.murky_controls", russian ? "%s — взлёт; %s — спуск (вместе — зависание); %s — переключение полёта."
+                : "Hold %s to climb, %s to descend, or both to hover. %s toggles flight.");
+        add("message.hbm_m.wings.on", russian ? "Полёт на крыльях включён" : "Wing flight enabled");
+        add("message.hbm_m.wings.off", russian ? "Полёт на крыльях выключен" : "Wing flight disabled");
+        add("subtitles.hbm_m.jetpack_thrust", russian ? "Шум реактивного ранца" : "Jetpack fires");
+        add("subtitles.hbm_m.jetpack_tank", russian ? "Заправка реактивного ранца" : "Jetpack refills");
+        add("key.hbm_m.mining_lamp", russian ? "Переключить лампу шахтёрского шлема" : "Toggle Mining Lamp");
+        add("tooltip.hbm_m.no9.threshold", russian ? "Поглощает %s ед. блокируемого урона" : "Absorbs %s points of blockable damage");
+        add("tooltip.hbm_m.no9.lamp", russian ? "%s: переключить направленную лампу" : "%s: toggle the aimed lamp");
+        add(ModItems.NOSSY_HAT.get(), russian ? "Шикарная шляпа" : "Fabulous Hat");
+        add("tooltip.hbm_m.nossy_hat.source", russian
+                ? "Редкая добыча при убийстве зомби или кадавра."
+                : "Rare find when you defeat a zombie or husk.");
+        add("tooltip.hbm_m.ash_goggles", russian ? "Уменьшают видимый пепел рядом с отложениями Дигаммы"
+                : "Reduces haze around Digamma Ash deposits");
+        add("jei.hbm_m.drx_ash", russian
+                ? "DRX-лазер оставляет пепел в мягком твёрдом блоке под преградой. Для обжига должны быть включены тепловые опасности."
+                : "A powered DRX FEL leaves ash in soft solid ground beneath an obstruction. Enable Hot Hazards for beam scorching.");
+        add("tooltip.hbm_m.lunar.jetpack", russian
+                ? "Полный заряженный комплект: прыжок включает тягу, приседание в воздухе — планирование."
+                : "Charged full set: hold Jump to climb; crouch while falling to glide.");
+        add("message.hbm_m.lunar.jetpack_on", russian ? "Лунный ранец включён" : "Lunar jetpack enabled");
+        add("message.hbm_m.lunar.jetpack_off", russian ? "Лунный ранец выключен" : "Lunar jetpack disabled");
+        add("message.hbm_m.dnt.rocket_on", russian ? "Реактивные ботинки включены" : "DNT rocket boots enabled");
+        add("message.hbm_m.dnt.rocket_off", russian ? "Реактивные ботинки выключены" : "DNT rocket boots disabled");
+        add("subtitles.hbm_m.dnt_thrust", russian ? "Реактивные ботинки гудят" : "DNT rocket boots fire");
+        add("tooltip.hbm_m.dnt.protection", russian ? "Заряженный комплект: герметичная броня, блокирует обычный урон и 99,9 % урона от взрывов" : "Powered set: air seal, blocks ordinary hits and 99.9% of blast damage");
+        add("tooltip.hbm_m.dnt.rocket_boots", russian ? "%s: взлёт. %s: быстрое снижение. %s: переключить полёт." : "%s: boost. %s: descend faster. %s: toggle flight.");
+        add("subtitles.hbm_m.lunar_thrust", russian ? "Гудит лунный реактивный ранец" : "Lunar jetpack fires");
+        add(ModItems.TANK_XENON.get(), russian ? "Стальной баллон с ксеноном (1 000 мБ)" : "Xenon Tank (1,000 mB)");
+        add(ModBlocks.ORE_NETHER_FIRE.get(), russian ? "Незерская фосфорная руда" : "Nether Phosphorus Ore");
+        add("tooltip.hbm_m.lunar.shutdown", russian
+                ? "После разрядки рабочего комплекта снимите повязку за 5 секунд."
+                : "If a running suit loses power, remove the eyepatch within 5 seconds.");
+        add("message.hbm_m.lunar.shutdown_warning", russian
+                ? "Авария: снимите повязку или зарядите костюм (5 сек.)!"
+                : "Lunar power failure: remove eyepatch or recharge (5s)!");
+        add("death.attack.lunar", russian ? "%1$s забыл зарядить жизненно важные органы." : "%1$s forgot to charge their vital organs.");
+        if (russian) {
+            add(ModItems.BJ_HELMET.get(), "Повязка с тепловизором");
+            add(ModItems.BJ_PLATE.get(), "Лунная кибернетическая броня");
+            add(ModItems.BJ_PLATE_JETPACK.get(), "Лунная кибернетическая броня с ранцем");
+            add(ModItems.BJ_LEGS.get(), "Лунные кибернетические ноги");
+            add(ModItems.BJ_BOOTS.get(), "Лунные шипованные ботинки");
+        }
+        add("tooltip.hbm_m.dieselsuit_fuel", russian ? "Дизель: %s / %s мВ" : "Diesel: %s / %s mB");
+        add("tooltip.hbm_m.dieselsuit_use", russian
+                ? "Принимает обычный и крекинговый дизель. Бонусы требуют четыре заправленные части."
+                : "Accepts diesel and cracked diesel. Set bonuses require four fueled pieces.");
+        if (russian) {
+            add(ModItems.DIESELSUIT_HELMET.get(), "Дизельный шлем с датчиками");
+            add(ModItems.DIESELSUIT_PLATE.get(), "Дизельный нагрудный привод");
+            add(ModItems.DIESELSUIT_LEGS.get(), "Дизельные поножи с сервоприводами");
+            add(ModItems.DIESELSUIT_BOOTS.get(), "Дизельные ботинки на каблуках");
+        }
+        add("tooltip.hbm_m.meteorite_heat", russian ? "Нагрев: %s%%. Для ковки нужно не менее 50%%."
+                : "Heat: %s%%. Smithing requires at least 50%%.");
+        add("tooltip.hbm_m.tungsten_crate.transmutation", russian
+                ? "Гамма-лазер ЛСЭ превращает полониевые заготовки в ярхонит."
+                : "A gamma FEL beam turns Polonium Billets into Yharonite here.");
+        add("gui.hbm_m.tungsten_crate.beam_progress", russian
+                ? "Облучение: %s / %s" : "Paid beam exposure: %s / %s");
+        add("jei.hbm_m.tungsten_beam.title", russian ? "Лучевая обработка" : "FEL Beam Treatment");
+        add("jei.hbm_m.tungsten_beam.pulses", russian ? "Импульсы гамма-луча: %s" : "Powered gamma pulses: %s");
+        add("jei.hbm_m.tungsten_beam.align", russian ? "Наведите луч на ящик" : "Aim beam into the crate");
+        add("jei.hbm_m.ancient_scrap", russian
+                ? "Ищите под пустынной пирамидой Древней гробницы. Нужна алмазная кирка или лучше. Осторожно: радиоактивный газ."
+                : "Look below the desert pyramid of an Ancient Tomb. Bring a diamond-tier pickaxe or better. Beware radioactive tomb gas.");
+        add("tooltip.hbm_m.demon_core_open.land", russian
+                ? "Уроните предмет на твёрдый пол: он закроется и вернёт отвёртку."
+                : "Drop onto a solid floor to close it and recover the screwdriver.");
+        add("jei.hbm_m.demon_core_drop.title", russian ? "Закрытие ядра" : "Closing the Core");
+        add("jei.hbm_m.demon_core_drop.land", russian ? "Уроните на твёрдый пол" : "Drop onto a solid floor");
+        add("jei.hbm_m.albion_collision.title", russian ? "Столкновения в Альбионе" : "Albion Collisions");
+        add("gui.hbm_m.exposure.energy", russian ? "Энергия: %s / %s; %s за такт" : "Energy: %s / %s; %s per tick");
+        add("gui.hbm_m.exposure.doses", russian ? "Частицы: %s / %s" : "Particle doses: %s / %s");
+        add("gui.hbm_m.exposure.idle", russian ? "Ожидание материала" : "Waiting for material");
+        add("gui.hbm_m.exposure.no_particle", russian ? "Нужна капсула с частицей" : "A particle capsule is required");
+        add("gui.hbm_m.exposure.wrong_feed", russian ? "Материал несовместим с частицей" : "Material does not match the stored particle");
+        add("gui.hbm_m.exposure.shell_blocked", russian ? "Выход пустых капсул заблокирован" : "Empty capsule output is blocked");
+        add("gui.hbm_m.exposure.product_blocked", russian ? "Выход продукта заблокирован" : "Product output is blocked");
+        add("gui.hbm_m.exposure.no_power", russian ? "Не хватает энергии" : "Not enough power to keep processing");
+        add("gui.hbm_m.exposure.incomplete", russian ? "Секция камеры отсутствует или не загружена" : "Part of the chamber is missing or unloaded");
+        add("gui.hbm_m.exposure.running", russian ? "Идёт облучение" : "Exposing material");
+        add("jei.hbm_m.exposure.batch", russian ? "Одна капсула: восемь облучений" : "One capsule: eight exposures");
+        add("jei.hbm_m.exposure.cost", russian ? "%s тактов при %s энергии за такт" : "%s ticks at %s energy per tick");
+        add("jei.hbm_m.albion_collision.injector", russian ? "Ввод" : "Injector");
+        add("jei.hbm_m.albion_collision.detector_shells", russian ? "Капсулы детектора" : "Detector shells");
+        add("jei.hbm_m.albion_collision.momentum", russian ? "Мин. импульс: %s" : "Min. momentum: %s");
+        add("jei.hbm_m.albion_collision.coolant", russian ? "Хладагент ПФМ, ≤123 K" : "Cold PFM coolant, ≤123 K");
+        if (russian) {
+            add(ModItems.DEMON_CORE_OPEN.get(), "Приоткрытое ядро Дьявола");
+            add(ModItems.DEMON_CORE_CLOSED.get(), "Закрытое ядро Дьявола");
+        }
+        if (russian) {
+            add(ModBlocks.ANCIENT_SCRAP.get(), "Древний металлолом");
+            add(ModBlocks.GAS_RADON_TOMB.get(), "Газ древней гробницы");
+        }
+        add("tooltip.hbm_m.steamsuit_use", russian
+                ? "Заправляйте обычным паром. Полный комплект даёт Спешку V и герметичность."
+                : "Fill with regular HBM steam. A full fueled set grants Haste V and seals against airborne hazards.");
+        add("tooltip.hbm_m.hazmat_kit.equip", russian ? "ПКМ: надеть костюм. Старая броня будет возвращена." : "Right-click to equip the suit and recover your old armor.");
+        add("message.hbm_m.hazmat_kit.bound", russian ? "Нельзя заменить броню с проклятием несъёмности." : "The kit cannot replace armor with Curse of Binding.");
+        add("effect.hbm_m.berylliosis", russian ? "Бериллиоз" : "Berylliosis");
+        add("sounds.hbm_m.player.cough", russian ? "Игрок кашляет" : "Player coughs");
+        add("message.hbm_m.beryllium_dust", russian ? "Бериллиевая пыль! Отойдите или наденьте полный защитный костюм." : "Beryllium dust! Step away or wear a full protective suit.");
+        add("effect.hbm_m.asbestos_cancer", russian ? "Рак от воздействия асбеста" : "Asbestos-Related Cancer");
+        add("effect.hbm_m.stability", russian ? "Стабильность" : "Stability");
+        add(ModItems.PILL_IODINE.get(), russian ? "Таблетка йода" : "Iodine Pill");
+        add(ModItems.RADX.get(), russian ? "Рад-Х" : "Rad-X");
+        add("effect.hbm_m.iodine", russian ? "Йодная защита" : "Iodine Protection");
+        add("effect.hbm_m.radx", russian ? "Защита Рад-Х" : "Rad-X Protection");
+        add(ModItems.RADAWAY_STRONG.get(), russian ? "Усиленный антирадин" : "Strong RadAway");
+        add(ModItems.RADAWAY_FLUSH.get(), russian ? "Супер-антирадин" : "Elite RadAway");
+        if (russian) {
+            add(ModItems.IV_EMPTY.get(), "Пустой пакет для инфузий");
+            add(ModItems.IV_BLOOD.get(), "Пакет крови");
+            add(ModBlocks.MUSH.get(), "Светящийся гриб");
+        }
+        add("tooltip.hbm_m.radaway.duration", russian
+                ? "Снимает накопленную дозу радиации HBM в течение %s с."
+                : "Removes accumulated HBM radiation over %s seconds.");
+        add("tooltip.hbm_m.radaway.reusable_bag", russian ? "Пустой пакет можно использовать снова."
+                : "Returns a reusable IV Bag.");
+        add("tooltip.hbm_m.radiation_prevention.reduction", russian
+                ? "Снижает обычную дозу радиации HBM на %s%% на %s с."
+                : "Reduces ordinary HBM radiation intake by %s%% for %s seconds.");
+        add("tooltip.hbm_m.radiation_prevention.future_only", russian
+                ? "Не лечит накопленную дозу. Действует только сильнейший бонус препарата."
+                : "Does not remove accumulated dose. Only the strongest medicine bonus applies.");
+        add(ModItems.FIVE_HTP.get(), russian ? "Таблетки энтерамина" : "Enteramine Pills");
+        add(ModItems.IRON_CLADDING.get(), russian ? "Железная обшивка" : "Iron Cladding");
+        add("tooltip.hbm_m.cmb_set", russian ? "Полный комплект: Скорость III, Спешка III, Сила V."
+                : "Full set: Speed III, Haste III and Strength V.");
+        add(ModItems.DNT_SCRAP_HELMET.get(), russian ? "Кустарный динейтрониевый шлем" : "Scrap Dineutronium Helmet");
+        add(ModItems.DNT_SCRAP_CHESTPLATE.get(), russian ? "Кустарный динейтрониевый нагрудник" : "Scrap Dineutronium Chestplate");
+        add(ModItems.DNT_SCRAP_LEGGINGS.get(), russian ? "Кустарные динейтрониевые поножи" : "Scrap Dineutronium Leggings");
+        add(ModItems.DNT_SCRAP_BOOTS.get(), russian ? "Кустарные динейтрониевые ботинки" : "Scrap Dineutronium Boots");
+        if (russian) {
+            add(ModItems.JACKT.get(), "Чертовски стильная баллистическая куртка");
+            add(ModItems.JACKT2.get(), "Чертовски стильная баллистическая куртка 2: Токийский Дрифт");
+            add(ModItems.ZIRCONIUM_LEGS.get(), "Циркониевые штаны");
+        }
+        add("tooltip.hbm_m.digamma_robes", russian ? "Защита от сильной дигаммы: комплект, Стабильность и максимум здоровья меньше 3."
+                : "Advanced Digamma protection: full set, Stability, and below 3 max health.");
+        add("tooltip.hbm_m.digamma_robes.mods", russian ? "Для каждой модифицированной части нужна железная обшивка."
+                : "Any modified piece needs Iron Cladding.");
+        add("tooltip.hbm_m.enteramine", russian ? "Снимает дозу дигаммы и даёт Стабильность на 10 минут."
+                : "Clears Digamma dose and grants Stability for 10 minutes.");
+        add("tooltip.hbm_m.iron_cladding", russian ? "+0,5 сопротивления отбрасыванию" : "+0.5 knockback resistance when worn");
+        add(ModItems.OBSIDIAN_CLADDING.get(), russian ? "Обсидиановая обшивка" : "Obsidian Skin");
+        if (russian) {
+            add(ModItems.ARMOR_POLISH.get(), "Полироль для брони ШайнингАрмор™");
+            add(ModItems.PADS_RUBBER.get(), "Резиновые накладки");
+            add(ModItems.PADS_SLIME.get(), "Слизневые накладки");
+            add(ModItems.PADS_STATIC.get(), "Статические накладки");
+        }
+        add("tooltip.hbm_m.obsidian_cladding", russian ? "Защищает выброшенную броню, но не её владельца."
+                : "Protects dropped armor from damage. Does not protect the wearer.");
+        add("tooltip.hbm_m.armor_polish", russian ? "5%% шанс отменить урон за каждую часть брони. Добыча: оружейники и Красные комнаты."
+                : "5%% chance per worn piece to negate damage. Found in weaponsmiths and Red Rooms.");
+        if (russian) {
+            add(ModItems.BANDAID.get(), "Бархатный пластырь");
+            add(ModItems.SERUM.get(), "Сыворотка");
+        }
+        add("tooltip.hbm_m.bandaid", russian ? "3%% шанс отменить удар и полностью вылечиться за каждую часть брони."
+                : "3%% chance per worn piece to cancel the hit and fully heal.");
+        add("tooltip.hbm_m.serum", russian ? "Снимает Отравление и даёт Силу V на 5 секунд."
+                : "Removes Poison and grants Strength V for 5 seconds.");
+        add("jei.hbm_m.bandaid_source", russian ? "Добыча из Красных комнат или редкий трофей с животных."
+                : "Found in Red Rooms or rarely dropped by animals killed by a player.");
+        add("jei.hbm_m.serum_source", russian ? "Добыча из шахт и Красных комнат или редкий трофей с пещерных пауков."
+                : "Found in mineshafts and Red Rooms, or rarely dropped by cave spiders killed by a player.");
+        if (russian) {
+            add(ModItems.QUARTZ_PLUTONIUM.get(), "Плутонический кварц");
+            add(ModItems.MORNING_GLORY.get(), "Ипомея");
+            add(ModItems.SPIDER_MILK.get(), "Паучье молоко");
+        }
+        add("tooltip.hbm_m.quartz_plutonium", russian ? "Снимает 10 рад накопленной дозы за каждую надетую часть брони при ударе."
+                : "On hit, removes 10 RAD of accumulated dose per worn piece.");
+        add("tooltip.hbm_m.morning_glory", russian ? "Снимает Иссушение; 5%% шанс получить Сопротивление V на 5 секунд при ударе."
+                : "Removes Wither. Each worn piece has a 5%% chance to grant Resistance V for 5 seconds on hit.");
+        add("tooltip.hbm_m.spider_milk", russian ? "Снимает вредные эффекты, но не лечит болезни от промышленных воздействий."
+                : "Removes harmful status effects, but does not cure industrial exposure diseases.");
+        add("jei.hbm_m.quartz_plutonium_source", russian ? "Красные комнаты или редкий бонус при ручном извлечении уранового слитка HBM из печи."
+                : "Found in Red Rooms or as a rare bonus when taking an HBM uranium ingot from a furnace.");
+        add("jei.hbm_m.morning_glory_source", russian ? "Добыча из запертых Красных комнат."
+                : "Found in locked Red Rooms.");
+        add("jei.hbm_m.spider_milk_source", russian ? "Красные комнаты или редкий трофей с убитых игроком пауков."
+                : "Found in Red Rooms or rarely dropped by spiders killed by a player.");
+        if (russian) {
+            add(ModItems.INK.get(), "林 Чернила");
+            add(ModItems.BATHWATER.get(), "Ядовитая мыльная вода");
+            add(ModItems.BATHWATER_MK2.get(), "Ядовитая мыльная вода (с запахом лошади)");
+            add(ModItems.BOTTLE_MERCURY.get(), "Бутылка ртути");
+        }
+        add("tooltip.hbm_m.ink", russian ? "10%% шанс отменить удар и рассыпать цветы за каждую надетую часть брони."
+                : "Each worn piece has a 10%% chance to cancel the hit and drop flowers.");
+        add("tooltip.hbm_m.bathwater", russian ? "Накладывает Отравление III на живого нападающего на 10 секунд."
+                : "Inflicts Poison III on living attackers for 10 seconds.");
+        add("tooltip.hbm_m.bathwater_mk2", russian ? "Накладывает Иссушение V на живого нападающего на 10 секунд."
+                : "Inflicts Wither V on living attackers for 10 seconds.");
+        add("jei.hbm_m.ink_source", russian ? "Рецепт с цветами и полиролью или добыча из Красных комнат."
+                : "Craft with flowers and Armor Polish, or find it in Red Rooms.");
+        add("jei.hbm_m.bathwater_source", russian ? "Редкая добыча из шахт или сундуков деревенских оружейников."
+                : "Rare mineshaft or village weaponsmith chest loot.");
+        add("jei.hbm_m.bathwater_mk2_source", russian ? "Улучшение ядовитой мыльной воды с четырьмя бутылками ртути и ядерными отходами."
+                : "Upgrade Toxic Soapy Water with four mercury bottles and four Nuclear Waste items.");
+        add("jei.hbm_m.mercury_bottle", russian ? "1000 мБ. Для наполнения поставьте стеклянную бутылку в правый вход цистерны HBM."
+                : "1,000 mB. Fill a Glass Bottle in the right input of an HBM Fluid Tank containing mercury.");
+        add(ModItems.WIRE_DENSE_MINGRADE.get(), russian ? "Плотный провод из красной меди" : "Dense Red Copper Wire");
+        add(ModItems.CAPACITOR_GOLD_PACK.get(), russian ? "Золотой конденсаторный блок" : "Gold Capacitor Pack");
+        add(ModItems.CAPACITOR_NIOBIUM_PACK.get(), russian ? "Ниобиевый конденсаторный блок" : "Niobium Capacitor Pack");
+        add(ModItems.CAPACITOR_TANTALUM_PACK.get(), russian ? "Танталовый конденсаторный блок" : "Tantalum Capacitor Pack");
+        add(ModBlocks.ORE_AUSTRALIUM.get(), russian ? "Австралиевая руда" : "Australium Ore");
+        if (russian) add(ModItems.AUSTRALIUM_III.get(), "Продлитель жизни Mk III");
+        add("tooltip.hbm_m.life_extender.shield", russian ? "Защитный экран поглощает до %s ед. урона." : "Adds a rechargeable %s-point damage shield.");
+        add(ModBlocks.MACHINE_TRANSFORMER.get(), russian ? "Трансформатор" : "Transformer");
+        add(ModBlocks.METEOR_BATTERY.get(), russian ? "Метеоритная батарея" : "Meteor Battery");
+        add("tooltip.hbm_m.back_tesla.set", russian ? "Слот нагрудника. Требует полный заряженный комплект силовой брони."
+                : "Chestplate upgrade slot. Requires a complete charged powered suit.");
+        add("tooltip.hbm_m.back_tesla.range", russian ? "Разряды до 5 блоков. Энергию расходует нагрудник."
+                : "Arcs to nearby targets within 5 blocks, using chestplate charge.");
+        add("jei.hbm_m.tesla_coil", russian ? "Радиус 10 блоков. Подайте энергию или поставьте на метеоритную батарею."
+                : "10-block range. Connect HBM power or Forge Energy, or place above a Meteor Battery.");
+        add("message.hbm_m.tesla.energy", russian ? "Катушка Теслы: %s / %s HE" : "Tesla Coil: %s / %s HE");
+        add("subtitles.hbm_m.tesla", russian ? "Треск катушки Теслы" : "Tesla coil crackles");
+        add("tooltip.hbm_m.queen_of_spades.effect", russian ? "Один шанс из трёх полностью отразить удар любой силы."
+                : "One-in-three chance to block a hit completely, regardless of its damage.");
+        add("tooltip.hbm_m.queen_of_spades.fit", russian ? "Слот шлема на шлеме или нагруднике. Не защищает от пустоты."
+                : "Helmet upgrade slot on a helmet or chestplate. Does not block void damage.");
+        add("jei.hbm_m.queen_of_spades.source", russian ? "Редкая награда из запертой Красной комнаты. Не создаётся."
+                : "Rare reward from a locked Red Room. Not craftable.");
+        add("tooltip.hbm_m.neutrino_lens.link", russian ? "Скопируйте частоту орбитального сканера в менеджере частот."
+                : "Copy an Orbital Depth Scanner's frequency in the Satellite ID Manager.");
+        add("tooltip.hbm_m.neutrino_lens.use", russian ? "Особый слот шлема. Отмечает ресурсы при работающем спутнике."
+                : "Helmet Special slot. Marks resources and landmarks while the linked scanner is in orbit.");
+        add("marker.hbm_m.neutrino.alexandrite", russian ? "Александрит" : "Alexandrite");
+        add("marker.hbm_m.neutrino.oil", russian ? "Нефть" : "Oil");
+        add("marker.hbm_m.neutrino.bedrock_oil", russian ? "Глубинная нефть" : "Bedrock Oil");
+        add("marker.hbm_m.neutrino.coltan", russian ? "Колтан" : "Coltan");
+        add("marker.hbm_m.neutrino.schist", russian ? "Сланец" : "Schist");
+        add("marker.hbm_m.neutrino.australium", russian ? "Австралий" : "Australium");
+        add("marker.hbm_m.neutrino.end_portal", russian ? "Портал в Энд" : "End Portal");
+        add("marker.hbm_m.neutrino.volcano", russian ? "Ядро вулкана" : "Volcano Core");
+        add("marker.hbm_m.neutrino.pink_log", russian ? "Розовое бревно" : "Pink Log");
+        add("marker.hbm_m.neutrino.treasure", russian ? "Сокровище!" : "A Treasure!");
+        add("marker.hbm_m.neutrino.crate", russian ? "Ящик с припасами" : "Supply Crate");
+        add("marker.hbm_m.neutrino.bedrock_ore", russian ? "Глубинная руда" : "Bedrock Ore");
+        add("tooltip.hbm_m.life_extender.recharge", russian ? "Слот броневставки нагрудника. Восстановление через %s сек. без урона."
+                : "Chestplate Insert slot. Starts recharging after %s seconds without a hit.");
+        add("jei.hbm_m.australium_deposit", russian ? "Месторождение в обычном мире: примерно X −400, Z −400, высота 15–29. Переплавьте руду в самородки."
+                : "Overworld deposit near X: -400, Z: -400, between Y: 15 and 29. Smelt the ore to recover nuggets.");
+        add("jei.hbm_m.armor_battery_install", russian
+                ? "Установите в слот батареи силовой брони. Установка не заряжает броню; при снятии лишний заряд теряется."
+                : "Fit it into a powered armor piece's Battery slot. Fitting does not create charge. Removing it loses any charge above the lower limit.");
+        if (russian) {
+            add(ModItems.LODESTONE.get(), "Магнитный камень для брони");
+            add(ModItems.HORSESHOE_MAGNET.get(), "Подковообразный магнит");
+            add(ModItems.INDUSTRIAL_MAGNET.get(), "Промышленный магнит");
+        }
+        add("key.hbm_m.armor_magnet", russian ? "Включить или отключить магнит брони" : "Toggle Armor Magnet");
+        add("message.hbm_m.armor_magnet.on", russian ? "Магнит брони включён" : "Armor magnet on");
+        add("message.hbm_m.armor_magnet.off", russian ? "Магнит брони отключён" : "Armor magnet off");
+        add("tooltip.hbm_m.armor_magnet", russian ? "Притягивает предметы с расстояния %s блоков, если установлен на надетой броне."
+                : "Pulls dropped items within %s blocks while fitted to worn armor.");
+        add("jei.hbm_m.armor_lodestone", russian ? "Редкая находка при ручном извлечении железного слитка из печи."
+                : "Rare find when manually taking an iron ingot from a furnace.");
+        if (russian) add(ModItems.WD40.get(), "ВТ-40");
+        add("tooltip.hbm_m.vt40_health", russian ? "+2 сердца при ношении." : "+2 hearts while fitted and worn.");
+        add("tooltip.hbm_m.vt40_wear", russian ? "80% шанс сохранить 1 единицу прочности надетой брони."
+                : "80% chance to prevent one point of wear on this armor.");
+        add("jei.hbm_m.vt40_source", russian ? "Редкая добыча с киберкрабов, убитых игроком. Сборщики находятся в метеоритных хранилищах."
+                : "Rare drop from player-killed Cyber Crabs. Their assemblers are in newly generated Meteor Vaults.");
+        add("tooltip.hbm_m.armor_health_bonus", russian ? "%s доп. сердец при ношении." : "+%s hearts while worn.");
+        add("tooltip.hbm_m.armor_health_fit", russian ? "Особый модуль, только для нагрудника." : "Special upgrade for chest armor only.");
+        add("tooltip.hbm_m.armor_health_nostalgia", russian ? "Ностальгия" : "Nostalgia");
+        if (russian) {
+            add(ModItems.PROTECTION_CHARM.get(), "Амулет защиты");
+            add(ModItems.METEOR_CHARM.get(), "Метеоритный амулет");
+        }
+        add("tooltip.hbm_m.charm.deflect", russian ? "Отводит обычные метеоры от владельца. При таком падении блоки не разрушаются."
+                : "Diverts natural meteors aimed at you and prevents those impacts from breaking blocks.");
+        add("tooltip.hbm_m.charm.prevent", russian ? "Не даёт обычным метеорам падать на владельца."
+                : "Prevents natural meteors from picking you as their target.");
+        add("tooltip.hbm_m.charm.half", russian ? "Вдвое уменьшает урон испорченного передатчика." : "Halves damage from Corrupted Broadcasters.");
+        add("tooltip.hbm_m.charm.immune", russian ? "Защищает от урона испорченного передатчика." : "Stops damage from Corrupted Broadcasters.");
+        add("tooltip.hbm_m.gold_cutter.worn", russian ? "На броне обезвреживает криперов в пределах %s блоков. Каждый даёт один запал."
+                : "When fitted, disarms creepers within %s blocks. Each yields one Safety Fuse.");
+        add("tooltip.hbm_m.gold_cutter.pedestal", russian ? "На пьедестале обезвреживает криперов в пределах %s блоков, но не даёт запалов."
+                : "On a pedestal, disarms creepers within %s blocks without dropping fuses.");
+        add("tooltip.hbm_m.creeper_defuser.hand", russian ? "Нажмите ПКМ по криперу, чтобы обезвредить его и получить запал."
+                : "Right-click a creeper to disarm it and recover a Safety Fuse.");
+        add("tooltip.hbm_m.charm.area", russian ? "На пьедестале защищает от метеоров на расстоянии %s блоков по каждой горизонтальной оси."
+                : "On a pedestal, protects against natural meteors within %s blocks along each horizontal axis.");
+        add("jei.hbm_m.charm_pedestal", russian
+                ? "Нажмите ПКМ, чтобы положить амулет на пьедестал, и заберите его пустой рукой. Действует в загруженном чанке, до %s блоков по каждой горизонтальной оси. От передатчиков и орбитальных ударов не защищает."
+                : "Right-click to display a charm; use an empty hand to take it back. While the pedestal is loaded, it protects targets from natural meteor strikes within %s blocks along each horizontal axis. It does not protect against broadcasters or orbital strikes.");
+        add("jei.hbm_m.corrupted_broadcaster", russian ? "Редкая находка в Красной комнате. Вызывает тошноту и наносит урон рядом с блоком."
+                : "Rare Red Room reward. Causes nausea and damages creatures near the placed block.");
+        add("jei.hbm_m.heart_piece_source", russian ? "Редкая добыча из данжей и храмов или с враждебных мобов (шанс 1 к 1000 при убийстве игроком)."
+                : "Rare dungeon, desert pyramid, and jungle temple chest loot. Also a 1-in-1,000 drop from hostile mobs killed by a player.");
+        add("jei.hbm_m.coin_creeper_source", russian ? "Шанс 1 к 3 при гибели ядерного крипера. Обычный крипер может мутировать от радиации HBM."
+                : "1-in-3 drop from a Nuclear Creeper. Ordinary creepers can mutate after exposure to HBM radiation.");
+        if (russian) {
+            add(ModItems.SCRUMPY.get(), "Бутылка скрампи");
+            add(ModItems.WILD_P.get(), "Виски «Дикий Пегас»");
+            add(ModItems.SHACKLES.get(), "Кандалы");
+        }
+        add("tooltip.hbm_m.armor_revive_fit", russian ? "Особый модуль, только для поножей." : "Special upgrade for leggings only.");
+        add("tooltip.hbm_m.armor_revive", russian ? "Спасает от смертельного удара и на 3 секунды даёт сопротивление." : "Survive a lethal hit and gain 3 seconds of Resistance.");
+        add("tooltip.hbm_m.armor_revive_charges", russian ? "Осталось воскрешений: %s" : "Revives left: %s");
+        add("tooltip.hbm_m.shackles", russian ? "Воскрешает ценой радиации, пока доза ниже предела. Не спасает от смертельной радиации."
+                : "Revives at a rising radiation cost while below the dose limit. Does not stop lethal radiation.");
+        add("tooltip.hbm_m.shackles_next_cost", russian ? "Следующее воскрешение: +%s рад" : "Next revival: +%s RAD");
+        add("message.hbm_m.armor_revived", russian ? "Вас спасло: %s" : "%s saved you");
+        add("jei.hbm_m.scrumpy_source", russian ? "Редкая добыча из данжей, пустынных храмов и Красных комнат."
+                : "Rare loot in dungeon and desert pyramid chests and Red Rooms.");
+        add("jei.hbm_m.wild_p_source", russian ? "Редкая награда из запертой Красной комнаты."
+                : "Rare reward from a locked Red Room.");
+        add("tooltip.hbm_m.armor_pads.fall", russian ? "Меньше урона от падения на %s%% при ношении."
+                : "Reduces fall damage by %s%% while worn.");
+        add("tooltip.hbm_m.armor_pads.static", russian ? "Ходьба немного заряжает полный комплект силовой брони."
+                : "Walking trickle-charges a complete electric armor set.");
+        if (russian) {
+            add(ModItems.GAS_TESTER.get(), "Датчик газа");
+            add(ModItems.NIGHT_VISION.get(), "Очки ночного видения");
+        }
+        add("tooltip.hbm_m.gas_sensor", russian ? "Предупреждает об опасных облаках HBM. Работает в инвентаре или на броне."
+                : "Warns of nearby HBM gas and dust clouds. Works in your inventory or when fitted to armor.");
+        add("message.hbm_m.gas_sensor.warning", russian ? "Датчик: рядом опасное облако!" : "Gas sensor: hazardous cloud nearby!");
+        add("sounds.hbm_m.gas_sensor_alert", russian ? "Датчик газа пищит" : "Gas sensor beeps");
+        add("key.hbm_m.helmet_optics", russian ? "Переключить ночное видение шлема" : "Toggle Helmet Night Vision");
+        add("tooltip.hbm_m.helmet_optics", russian ? "Ночное видение при полном заряженном электрокостюме. Переключение: %s."
+                : "Night vision with a full powered electric suit. Toggle: %s.");
+        add("message.hbm_m.helmet_optics.on", russian ? "Ночное видение шлема включено" : "Helmet night vision on");
+        add("message.hbm_m.helmet_optics.off", russian ? "Ночное видение шлема выключено" : "Helmet night vision off");
+        add("tooltip.hbm_m.servos.chest", russian ? "Нагрудник: Спешка %s, +%s%% к урону атаки."
+                : "Chestplate: Haste %s, +%s%% attack damage.");
+        add("tooltip.hbm_m.servos.legs", russian ? "Поножи: Прыгучесть %s, +%s%% к скорости."
+                : "Leggings: Jump Boost %s, +%s%% movement speed.");
+        add("tooltip.hbm_m.liquidator_medal", russian ? "Снимает 10 рад/с накопленной дозы, пока надет нагрудник."
+                : "Removes 10 RAD/s of accumulated dose while the chestplate is worn.");
+        add("tooltip.hbm_m.rbmk_fuel_debris", russian ? "Можно собрать после расплавления загруженного топливного канала РБМК."
+                : "Recoverable after a fueled RBMK channel melts down.");
+        if (russian) {
+            add(ModItems.SERVO_SET.get(), "Комплект сервоприводов");
+            add(ModItems.SERVO_SET_DESH.get(), "Комплект дешевых сервоприводов");
+            add(ModItems.MEDAL_LIQUIDATOR.get(), "Медаль ликвидатора");
+        }
+        add("message.hbm_m.red_room.key", russian ? "Нужен красный или треснувший ключ." : "This Red Room needs a Red Key or Cracked Key.");
+        add("message.hbm_m.red_room.blocked", russian ? "Место для награды занято. Ключ не потрачен." : "Clear the reward space first. Your key was not used.");
+        add("text.autoconfig.hbm_m.option.enableExpeditionSites", russian ? "Тайники и красные комнаты" : "Military gear caches and Red Rooms");
+        add("structure.hbm_m.expedition_gear_cache", russian ? "Военный тайник" : "Military Gear Cache");
+        add("structure.hbm_m.red_room", russian ? "Красная комната" : "Red Room");
+        add(ModItems.INGOT_GH336.get(), russian ? "Слиток гиорсия-336" : "Ghiorsium-336 Ingot");
+        add("tooltip.hbm_m.insert.damage", russian ? "%s%% получаемого урона" : "%s%% incoming damage");
+        add("tooltip.hbm_m.insert.projectile", russian ? "%s%% урона от снарядов" : "%s%% projectile damage");
+        add("tooltip.hbm_m.insert.explosion", russian ? "%s%% урона от взрывов" : "%s%% explosion damage");
+        add("tooltip.hbm_m.insert.speed", russian ? "%s%% скорости передвижения" : "%s%% movement speed");
+        add("tooltip.hbm_m.insert.polonium", russian ? "При ношении: %s рад/с внутри брони" : "While worn: %s RAD/s inside the armor");
+        add("tooltip.hbm_m.insert.wear", russian ? "Прочность: %s/%s" : "Hits remaining: %s/%s");
+        add("tooltip.hbm_m.injector_knife", russian ? "Постепенно уменьшает макс. здоровье до 2, пока надет нагрудник."
+                : "Gradually reduces max health to 2 while the chestpiece is worn.");
+        add("tooltip.hbm_m.injector_5htp", russian ? "При дозе дигаммы от 5 однократно лечит и даёт Стабильность."
+                : "At 5 Digamma dose, triggers once to reduce dose and grant Stability.");
+        add("message.hbm_m.asbestos_dust", russian ? "Асбестовая пыль! Отойдите или наденьте защитный нагрудник." : "Airborne asbestos! Step away or equip a protective chestplate.");
+        add("tooltip.hbm_m.siox.exposure", russian ? "Сбрасывает накопленное воздействие асбестовой пыли HBM."
+                : "Clears built-up HBM airborne asbestos exposure.");
+        add("tooltip.hbm_m.siox.active", russian ? "Не снимает действующие эффекты."
+                : "Does not remove active effects.");
+        add("tooltip.hbm_m.asbestos_protection", russian ? "Защищает от воздействия асбестовой пыли" : "Blocks airborne asbestos exposure");
+        add("tooltip.hbm_m.fire_proximity_set", russian
+                ? "Полный комплект: поглощает %s ед. урона от огня и %s%% оставшегося урона"
+                : "Full suit: blocks the first %s fire damage and %s%% of the remainder");
+        add("tooltip.hbm_m.respirator.install", russian ? "Щёлкните ПКМ, надев маску, чтобы установить фильтр" : "Right-click while wearing a compatible mask to install");
+        add("tooltip.hbm_m.respirator.empty", russian ? "Фильтр не установлен" : "No filter installed");
+        add("tooltip.hbm_m.respirator.loaded", russian ? "%s: ресурс %s/%s (снимите маску, затем Shift + ПКМ для извлечения)" : "%s: %s/%s uses (hold the mask and sneak-right-click to remove)");
+        add("tooltip.hbm_m.respirator.coarse_dust", russian ? "Крупная пыль" : "Rated for coarse dust");
+        add("tooltip.hbm_m.respirator.fine_dust", russian ? "Мелкая пыль" : "Rated for fine dust");
+        add("tooltip.hbm_m.respirator.lung_gas", russian ? "Газы, поражающие лёгкие" : "Rated for lung gases");
+        add("tooltip.hbm_m.respirator.blistering_gas", russian ? "Кожно-нарывные газы" : "Rated for blistering gases");
+        add("tooltip.hbm_m.respirator.monoxide", russian ? "Угарный газ" : "Rated for monoxide");
+        add("tooltip.hbm_m.respirator.biological", russian ? "Биологические аэрозоли" : "Rated for biological aerosols");
+        add("tooltip.hbm_m.respirator.glare", russian ? "Защищает от ослепления предметами HBM" : "Blocks blinding glare from HBM items");
+        add("message.hbm_m.respirator.filter_spent", russian ? "Фильтр исчерпан! Покиньте облако или замените фильтр." : "Respirator filter spent! Leave the cloud or replace it.");
+    }
+
+    private void addRbmkTelemetryTranslations(boolean ruResearch) {
+        String rbmkTelemetry = "gui.hbm_m.rbmk.telemetry.";
+        add(rbmkTelemetry + "total_flux", ruResearch ? "Суммарный поток" : "Total neutron flux");
+        add(rbmkTelemetry + "column_heat", ruResearch ? "Температура колонн" : "Column temperature");
+        add(rbmkTelemetry + "fuel_heat", ruResearch ? "Температура оболочки топлива" : "Fuel skin temperature");
+        add(rbmkTelemetry + "depletion", ruResearch ? "Выгорание топлива" : "Fuel burnup");
+        add(rbmkTelemetry + "xenon", ruResearch ? "Ксеноновое отравление" : "Xenon poisoning");
+        add(rbmkTelemetry + "flux", ruResearch ? "Средний поток нейтронов" : "Average neutron flux");
+        add(rbmkTelemetry + "rod_level", ruResearch ? "Положение стержней" : "Control rod withdrawal");
+        add(rbmkTelemetry + "no_data", ruResearch ? "Нет данных" : "No data");
+        add(rbmkTelemetry + "all_columns", ruResearch ? "Все доступные колонны" : "All available columns");
+        add(rbmkTelemetry + "columns", ruResearch ? "Назначено колонн: %s" : "Assigned columns: %s");
+        add(rbmkTelemetry + "history_controls", ruResearch ? "ЛКМ: режим; ПКМ: назначить колонны" : "Left click: cycle metric. Right click: assign selection.");
+        add(rbmkTelemetry + "cycle_metric", ruResearch ? "Нажмите для смены режима" : "Click to cycle metric");
+        add(rbmkTelemetry + "assign_panel", ruResearch ? "Назначить выбранные колонны" : "Click to assign selected columns");
+    }
+
     @Override
     protected void addTranslations() {
         // Меню конфигурации (ConfigScreen) — общий блок для обеих локалей.
         addConfigTranslations();
+        addRuntimeFixTranslations();
+        boolean ruResearch = "ru_ru".equals(locale);
+        addLaserTranslations(ruResearch);
+        addRbmkPresentationTranslations(ruResearch);
+        addRbmkRadioTranslations(ruResearch);
+        addLeviathanTranslations(ruResearch);
+        addRbmkCraneTranslations(ruResearch);
+        addPpeTranslations(ruResearch);
+        addStorageDrumTranslations(ruResearch);
+        addWatzTranslations(ruResearch);
+        addOreProcessingTranslations(ruResearch);
+        add("container.hbm_m.refinery", ruResearch ? "Нефтеперерабатывающий завод" : "Oil Refinery");
+        add("gui.hbm_m.fraction_tower.select", ruResearch ? "Выбрать исходную жидкость" : "Select fractionation feed");
+        add("gui.hbm_m.fraction_tower.search", ruResearch ? "Поиск исходных жидкостей" : "Search feed fluids");
+        add("gui.hbm_m.fraction_tower.bottom_only", ruResearch ? "Настройте нижний сегмент башни." : "Configure the bottom tower segment.");
+        add("gui.hbm_m.fraction_tower.recover", ruResearch ? "Вернуть жидкости" : "Recover fluids");
+        add("gui.hbm_m.fraction_tower.resume", ruResearch ? "Продолжить разделение" : "Resume fractionation");
+        add("gui.hbm_m.fraction_tower.recovery_info", ruResearch ? "Остановить всю башню для возврата жидкостей баком или трубой."
+                : "Pause the entire stack so compatible tanks or pipes can recover its fluids.");
+        add("gui.hbm_m.fraction_tower.selection_blocked", ruResearch ? "Опустошите башню перед сменой жидкости." : "Drain the tower stack before selecting another fluid.");
+        add("gui.hbm_m.fraction_tower.passive", ruResearch ? "100 мБ каждые 10 тактов. Питание и нагрев не требуются." : "100 mB every 10 ticks. No power or heat required.");
+        add(ModBlocks.MACHINE_PUREX.get(), ruResearch ? "Установка переработки PUREX" : "PUREX Reprocessing Plant");
+        add("container.hbm_m.purex", ruResearch ? "Переработка PUREX" : "PUREX Reprocessing");
+        add("gui.hbm_m.purex.recipe_selector", ruResearch ? "Рецепты PUREX" : "PUREX recipes");
+        add("gui.hbm_m.purex.search", ruResearch ? "Поиск рецептов PUREX" : "Search PUREX recipes");
+        add("gui.hbm_m.purex.selection_blocked", ruResearch ? "Уберите несовместимые материалы перед сменой рецепта PUREX."
+                : "Drain incompatible materials before changing the PUREX recipe.");
+        add("gui.hbm_m.purex.paused", ruResearch ? "Обработка остановлена. Заберите жидкости баком или трубой либо выберите рецепт."
+                : "Processing paused. Recover input fluids with a tank or pipe, or select a recipe to resume.");
+        add("gui.hbm_m.purex.clear_selection", ruResearch ? "Очистить выбор и остановить для возврата жидкости" : "Clear selection and pause for fluid recovery");
+        add("gui.hbm_m.purex.empty_ingredient", ruResearch ? "Отсутствующий ингредиент" : "Missing ingredient");
+        add(ModItems.WASTE_PLATE_U233.get(), ruResearch ? "Отработавшая пластина U-233" : "Depleted U-233 Plate Fuel");
+        add(ModItems.WASTE_PLATE_U235.get(), ruResearch ? "Отработавшая пластина U-235" : "Depleted U-235 Plate Fuel");
+        add(ModItems.WASTE_PLATE_PU239.get(), ruResearch ? "Отработавшая пластина Pu-239" : "Depleted Pu-239 Plate Fuel");
+        for (var kind : com.hbm_m.item.industrial.ResearchFuelPlateItem.Kind.values()) {
+            String name = switch (kind) { case U233 -> "U-233"; case U235 -> "U-235"; case PU239 -> "Pu-239"; case MOX -> "MOX";
+                case SA326 -> "HES-326"; case RA226BE -> "Ra226Be"; case PU238BE -> "Pu238Be"; };
+            add(com.hbm_m.item.industrial.ResearchSpentFuel.getHot(kind), ruResearch ? "Горячая отработавшая пластина " + name : "Hot Depleted " + name + " Plate Fuel");
+        }
+        add("tooltip.hbm_m.purex.operation", ruResearch ? "Переработка охлаждённого отработанного топлива; все побочные продукты сохраняются."
+                : "Reprocess cooled spent fuel; all coproducts must fit before processing.");
+        add("tooltip.hbm_m.purex.recovery", ruResearch ? "Очистите выбор рецепта для остановки и возврата исходных жидкостей."
+                : "Clear the selected recipe to pause and recover retained input fluids.");
+        add("container.hbm_m.pwr", ruResearch ? "Контроллер PWR" : "PWR Controller");
+        add("subtitles.hbm_m.pwr_reactor", ruResearch ? "Щёлкает счётчик нейтронов PWR" : "PWR neutron counter ticks");
+        add("container.hbm_m.heatex", ruResearch ? "Теплообменник" : "Heat Exchanger");
+        add(ModBlocks.CORIUM_BLOCK.get(), ruResearch ? "Расплав кориума" : "Molten Corium");
+        add("gui.hbm_m.pwr.control.0", ruResearch ? "Сборка" : "Build");
+        add("gui.hbm_m.gas_centrifuge.recover", ruResearch ? "Вернуть газ" : "Recover gas");
+        add("gui.hbm_m.gas_centrifuge.resume", ruResearch ? "Продолжить" : "Resume");
+        add("gui.hbm_m.gas_centrifuge.recovery_info", ruResearch ? "Приостановить обработку и слить исходный газ баком или трубой. Сохранено: %s мБ. При работе разрешён только ввод."
+                : "Pause processing to extract unprocessed gas with a tank or pipe. Stored: %s mB. Normal operation only accepts input.");
+        add("gui.hbm_m.gas_centrifuge.recovery_locked", ruResearch ? "Опустошите обе ступени обогащения и завершите текущий процесс перед возвратом газа."
+                : "Drain both enrichment stages and finish the current process before recovering raw gas.");
+        add("gui.hbm_m.pwr.assembly_error", ruResearch ? "Ошибка сборки PWR: %s" : "PWR assembly failed: %s");
+        add("gui.hbm_m.pwr.control.1", "SCRAM");
+        add("gui.hbm_m.pwr.control.2", ruResearch ? "Сброс" : "Reset");
+        add("gui.hbm_m.pwr.control.3", ruResearch ? "Извлечь" : "Unload");
+        add("gui.hbm_m.pwr.insertion", ruResearch ? "Погружение стержней, %" : "Control rod insertion (%)");
+        add("gui.hbm_m.pwr.pending_spent", ruResearch ? "Сохранено горячих отработавших сборок: %s. Блокировка выхода не останавливает деление."
+                : "Retained hot spent assemblies: %s. Blocked output does not stop fission.");
+        add("gui.hbm_m.pwr.insertion_info", ruResearch ? "0%: извлечены; 100%: погружены. Неконтролируемые связи продолжают реакцию даже после SCRAM."
+                : "0% withdrawn; 100% inserted. Uncontrolled connections can still react after SCRAM.");
+        add("gui.hbm_m.pwr.drain", ruResearch ? "Слить" : "Drain");
+        add("gui.hbm_m.pwr.drain_info", ruResearch ? "Слив холодного контура (только остывший остановленный реактор): %s" : "Cold-loop maintenance drain (cold, fully inserted reactor only): %s");
+        add("gui.hbm_m.pwr.apply", ruResearch ? "Задать" : "Set");
+        add("gui.hbm_m.pwr.flux", ruResearch ? "Поток: %s" : "Flux: %s");
+        add("gui.hbm_m.pwr.heat", ruResearch ? "Ядро: %s / %s TU; корпус: %s TU" : "Core: %s / %s TU; hull: %s TU");
+        add("gui.hbm_m.heatex.amount", ruResearch ? "Макс. циклов охлаждения за шаг (1–24000)" : "Cooling operations per step (1–24000)");
+        add("gui.hbm_m.heatex.delay", ruResearch ? "Задержка охлаждения (1–1200 тиков)" : "Cooling interval (1–1200 ticks)");
+        add("tooltip.hbm_m.pwr.fuel_state.fresh", ruResearch ? "Свежая сборка PWR" : "Fresh PWR fuel assembly");
+        add("tooltip.hbm_m.pwr.fuel_state.hot", ruResearch ? "Горячая отработавшая сборка: охладите в химзаводе" : "Hot spent assembly: cool in a Chemical Plant or Factory");
+        add("tooltip.hbm_m.pwr.fuel_state.depleted", ruResearch ? "Охлаждённая отработавшая сборка" : "Cooled spent PWR fuel assembly");
+        add("tooltip.hbm_m.pwr.fuel_heat", ruResearch ? "Тепло на единицу потока: %s TU" : "Heat per flux: %s TU");
+        add("tooltip.hbm_m.pwr.fuel_yield", ruResearch ? "Ресурс: %s единиц потока" : "Fuel yield: %s flux units");
+        add("tooltip.hbm_m.pwr.fuel_curve.logarithmic", ruResearch ? "Логарифмический отклик (%s)" : "Logarithmic response (%s)");
+        add("tooltip.hbm_m.pwr.fuel_curve.sqrt", ruResearch ? "Корневой отклик (%s)" : "Regularized square-root response (%s)");
+        for (var definition : com.hbm_m.item.industrial.PWRFuelDefinition.values())
+            for (var state : com.hbm_m.item.industrial.PWRFuelItem.State.values()) {
+                String prefix = state == com.hbm_m.item.industrial.PWRFuelItem.State.FRESH ? "" : state == com.hbm_m.item.industrial.PWRFuelItem.State.HOT
+                        ? (ruResearch ? "Горячая " : "Hot ") : (ruResearch ? "Отработавшая " : "Depleted ");
+                add(com.hbm_m.item.industrial.PWRFuels.stack(definition, state, 1).getItem(), prefix + (ruResearch ? "сборка PWR (" : "PWR Fuel Assembly (") + definition.name() + ")");
+            }
+        add("gui.hbm_m.factory.lane", ruResearch ? "Линия %s" : "Recipe lane %s");
+        add("gui.hbm_m.factory.recipe_selector", ruResearch ? "Химзавод: линия %s" : "Chemical Factory: lane %s");
+        add("gui.hbm_m.factory.recovery", ruResearch ? "Очистите выбор рецепта, чтобы слить остатки входных жидкостей через порт."
+                : "Clear this recipe to drain leftover input fluids through its process port.");
+        add("tooltip.hbm_m.factory.operation", ruResearch ? "4 независимые линии; двойная скорость и мощность рецепта."
+                : "4 independent lanes; twice the recipe speed and power per lane.");
+        add("tooltip.hbm_m.factory.cooling", ruResearch ? "100 мВ воды в отработанный пар за такт каждой активной линии."
+                : "Each active lane converts 100 mB water into spent steam per tick.");
+        add("gui.hbm_m.factory.selection_blocked", ruResearch
+                ? "Проверьте чертёж и слейте несовместимые жидкости перед сменой рецепта."
+                : "Check the blueprint and drain incompatible fluids before changing this recipe.");
+        if (ruResearch) {
+            add(ModBlocks.MACHINE_REACTOR.get(), "Реактор-размножитель (не портирован)");
+            add(ModBlocks.MACHINE_REACTOR_SMALL.get(), "Мини-реактор (не портирован)");
+        }
+        add("tooltip.hbm_m.research_fuel", ruResearch ? "Ресурс пластины: %s / %s событий" : "Research fuel: %s / %s events remaining");
+        add("tooltip.hbm_m.research_source", ruResearch ? "Источник нейтронов: запускает соседние пластины" : "Neutron source: starts adjacent fuel plates");
+        add("gui.hbm_m.research.control.0", ruResearch ? "СТОП" : "SCRAM");
+        add("gui.hbm_m.research.control.1", "50%");
+        add("gui.hbm_m.research.control.2", ruResearch ? "Пуск" : "Start");
+        add("gui.hbm_m.research.status", ruResearch ? "Нагрев %s | Вода %s/14 | %s%%" : "Heat %s | Pool %s/14 | %s%%");
+        add("gui.hbm_m.research.flux", ruResearch ? "Поток %s | Облучение %s" : "Flux %s | Irradiation %s");
+        add("gui.hbm_m.research.gas", ruResearch ? "Газ: %s мВ" : "Gas: %s mB");
+        addRbmkAutoControlTranslations(ruResearch);
+        addRbmkThermalColumnTranslations(ruResearch);
+        addBombMenuTranslations(ruResearch);
+        addMissileMenuTranslations(ruResearch);
+        add("jei.hbm_m.neutron_irradiation", ruResearch ? "Нейтронное облучение" : "Neutron Irradiation");
+        add("container.hbm_m.soyuz_launcher",
+                "ru_ru".equals(locale) ? "Стартовая платформа Союза" : "Soyuz Launch Platform");
 
         // Neu portierte, freistehende Pulver ohne Ingot-Gegenstueck (DEV-Tab, zur Durchsicht)
         if ("ru_ru".equals(this.locale)) {
@@ -373,7 +2049,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("item.hbm_m.missile.desc.notLaunchable", "Нельзя запустить с пусковой площадки");
                 add("item.hbm_m.missile.desc.fuel", "Топливо");
                 add("item.hbm_m.missile.desc.fuelCapacity", "Запас топлива");
-                add("item.hbm_m.missile.desc.fluidNotRequiredWip", "Топливо из баков временно не требуется для пуска (WIP)");
+                add("item.hbm_m.missile.desc.padFluidsRequired", "Топливо и окислитель должны быть загружены в баки пусковой площадки");
                 add("item.hbm_m.missile.fuel.solid.prefueled", "Твёрдое топливо (заправлена)");
                 add("item.hbm_m.missile.fuel.ethanol_peroxide", "Этанол + пероксид");
                 add("item.hbm_m.missile.fuel.kerosene_peroxide", "Керосин + пероксид");
@@ -447,10 +2123,10 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("item.hbm_m.liquidator_leggings", "Поножи костюма Ликвидатора");
                 add("item.hbm_m.liquidator_boots", "Ботинки костюма Ликвидатора");
 
-                add("item.hbm_m.paa_helmet", "Боевой защитный шлем PaA");
-                add("item.hbm_m.paa_chestplate", "Защищающая нагрудная пластина из PaA");
-                add("item.hbm_m.paa_leggings", "Укреплённые поножи из PaA");
-                add("item.hbm_m.paa_boots", "''Старые добрые ботинки'' из PaA");
+                add("item.hbm_m.paa_helmet", "Шлем боевого защитного комплекта PaA");
+                add("item.hbm_m.paa_chestplate", "Нагрудник боевого защитного комплекта PaA");
+                add("item.hbm_m.paa_leggings", "Поножи боевого защитного комплекта PaA");
+                add("item.hbm_m.paa_boots", "Ботинки боевого защитного комплекта PaA");
 
                 add("item.hbm_m.starmetal_helmet", "Шлем из звёздного металла");
                 add("item.hbm_m.starmetal_chestplate", "Нагрудник из звёздного металла");
@@ -467,10 +2143,10 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.AJR_LEGGINGS.get(), "Поножи Стальных Рейнджеров");
                 add(ModItems.AJR_BOOTS.get(), "Ботинки Стальных Рейнджеров");
 
-                add(ModItems.BISMUTH_HELMET.get(), "Висмутовый шлем силовой брони");
-                add(ModItems.BISMUTH_CHESTPLATE.get(), "Висмутовый нагрудник силовой брони");
-                add(ModItems.BISMUTH_LEGGINGS.get(), "Висмутовые поножи силовой брони");
-                add(ModItems.BISMUTH_BOOTS.get(), "Висмутовые ботинки силовой брони");
+                add(ModItems.BISMUTH_HELMET.get(), "Висмутовый шлем");
+                add(ModItems.BISMUTH_CHESTPLATE.get(), "Висмутовый нагрудник");
+                add(ModItems.BISMUTH_LEGGINGS.get(), "Висмутовые поножи");
+                add(ModItems.BISMUTH_BOOTS.get(), "Висмутовые ботинки");
 
                 add(ModItems.AJRO_HELMET.get(), "Шлем силовой брони AJR");
                 add(ModItems.AJRO_CHESTPLATE.get(), "Нагрудник силовой брони AJR");
@@ -568,6 +2244,9 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.BLACK_DIAMOND.get(), "Черный алмаз");
                 add(ModBlocks.SMOKE_BOMB.get(), "Семтекс");
                 add(ModItems.TEMPLATE_FOLDER.get(), "Папка шаблонов машин");
+                add("jei.hbm_m.template_folder.title", "Папка шаблонов машин");
+                add("jei.hbm_m.template_folder.select_stamp", "Откройте папку ПКМ и выберите штамп. Папка не расходуется.");
+                add("jei.hbm_m.template_folder.select_product", "Откройте папку ПКМ и выберите нужный предмет. Папка не расходуется.");
                 add(ModItems.ASSEMBLY_TEMPLATE.get(), "Шаблон сборочной машины: %s");
                 add("tooltip.hbm_m.template_broken", "Шаблон сломан!");
                 add("tooltip.hbm_m.created_with_template_folder", "Создано с помощью Папки шаблонов машин");
@@ -640,7 +2319,13 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("tooltip.hbm_m.dudfugas.line1", "Фугасная бомба высокой мощности!");
                 add("tooltip.hbm_m.dudfugas.line6", "Может быть обезврежена");
 
-                add("tooltip.hbm_m.defuser.line1", "Устройство для обезвреживания мин и бомб");
+                add("tooltip.hbm_m.defuser.line1", "ПКМ по неразорвавшейся бомбе: обезвредить и извлечь материалы");
+                add("tooltip.hbm_m.power_armor.charging", "Зарядите каждую деталь в заряднике HBM или Forge Energy");
+                add("jei.hbm_m.limestone_uses", "Известняк: раздробите кусок в верстаке или измельчите пласт в шреддере (4 порошка). Порошок и 3 глины дают 4 цемента. Цемент, песок, гравий и ведро воды дают бетон; химзавод экономнее. Шлак можно измельчить в 4 цемента.");
+                add("jei.hbm_m.mineral_uses", "Гематит даёт железо, малахит — медь, боксит — алюминий. Печь даёт один слиток, шреддер — два порошка. Подходят обе разновидности пласта. С Tinkers' Construct их можно плавить в плавильне и отливать слитки; нужен достаточно горячий источник топлива.");
+                add("tooltip.hbm_m.power_armor.set", "Бонусы требуют полного заряженного комплекта; обычная защита работает без питания");
+                add("jei.hbm_m.dud_salvage", "Нажмите ПКМ дефьюзером по неразорвавшейся бомбе. Ядерная: 4 плутониевые заготовки и 8 шариков ТНТ. Солёная: 2 заготовки, 8 шариков ТНТ и 8 кобальта. Фугасная: 8 стальных пластин и 16 шариков ТНТ. Материалы выпадают рядом с бомбой; берегитесь радиации от плутония.");
+                add("jei.hbm_m.salvaged_nuclear_fuel", "Загрузите 8 шариков ТНТ и 4 плутониевые заготовки из ядерной бомбы прямо в настраиваемую бомбу. Для ядерной реакции нужны минимум 8 шариков ТНТ (16 очков взрывчатки). Или переработайте заготовку в центрифуге: 5 самородков Pu-239 и 1 Pu-240. Из 9 самородков Pu-239 соберите слиток для ядерного модуля. Pu-239 и U-235 также можно загружать напрямую; природный уран не подходит.");
 
                 add("tooltip.hbm_m.crowbar.line1", "Инструмент для вскрытия контейнеров");
                 add("tooltip.hbm_m.crowbar.line2", "Открывает ящики по нажатию ПКМ");
@@ -664,6 +2349,8 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("tooltip.hbm_m.depth_ores_scanner.depth_warning", "Работает на глубине -30 и ниже!");
                 add("tooltip.hbm_m.explosion_defense.unbreakable", "§6Взрывоустойчивость: §cНЕДОЕМИЕ§r");
                 add("tooltip.hbm_m.explosion_defense.value", "§6Взрывоустойчивость: §e%s§r");
+                add("tooltip.hbm_m.radiation_shielding", "Радиационная защита: %s%%");
+                add("tooltip.hbm_m.radiation_shielding_double_slab", "Радиационная защита двойной плиты: %s%%");
 
                 add("tooltip.hbm_m.airstrike.common", "Вызывает авиаудар в целевую точку");
                 add("tooltip.hbm_m.airstrike.normal", "Дождь из случайных гранат");
@@ -1101,7 +2788,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("item.hbm_m.fluid_identifier.info", "Жидкостный идентификатор для:");
                 add("item.hbm_m.fluid_identifier.info2", "Второй тип:");
                 add("toast.hbm_m.fluid_identifier_active", "Текущий тип: %s");
-                add("item.hbm_m.bucket_crude_oil", "Ведро сырой нефти (WIP)");
+                add("item.hbm_m.bucket_crude_oil", "Ведро сырой нефти");
                 add("item.hbm_m.inf_water", "Бочка с бесконечной водой");
                 add("item.hbm_m.inf_water_mk2", "Бочка с бесконечной водой mk2");
 
@@ -1150,6 +2837,8 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.BLADE_TITANIUM.get(), "Титановые лезвия");
                 add(ModItems.BLADE_ALLOY.get(), "Лезвия из продвинутого сплава");
                 add(ModItems.BORAX.get(), "Бура");
+                add(ModItems.LIMESTONE.get(), "Кусок известняка");
+                add(ModItems.MALACHITE_CHUNK.get(), "Кусок малахита");
                 add(ModItems.BALL_TNT.get(), "Взрывчатка");
                 add(ModItems.BOLT_STEEL.get(), "Болт");
                 add(ModItems.CANNED_ASBESTOS.get(), "Консервированный асбест");
@@ -1239,7 +2928,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.PLATE_ADVANCED_ALLOY.get(), "Пластина из продвинутого сплава");
                 add(ModItems.PLATE_ALUMINUM.get(), "Алюминиевая пластина");
                 add(ModItems.PLATE_COPPER.get(), "Медная пластина");
-                add(ModItems.PLATE_BISMUTH.get(), "Висмутовая пластина");
+                add(ModItems.PLATE_BISMUTH.get(), "Композитная висмутовая бронепластина");
                 add(ModItems.PLATE_ARMOR_AJR.get(), "Броневая пластина AJR");
                 add(ModItems.PLATE_ARMOR_DNT.get(), "Броневая пластина DNT");
                 add(ModItems.PLATE_ARMOR_DNT_RUSTED.get(), "Ржавая броневая пластина DNT");
@@ -1318,7 +3007,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("item.hbm_m.crystal_virus", "Кристалл вируса");
                 add("item.hbm_m.crystal_xen", "Ксеноновый кристалл");
 
-                add("item.hbm_m.blueprint_folder", "Папка шаблонов");
+                add("item.hbm_m.blueprint_folder", "Папка чертежей");
                 add("item.hbm_m.blueprint_folder.named", "Папка шаблонов машин");
                 add("item.hbm_m.blueprint_folder.empty", "Пустая папка");
                 add("item.hbm_m.blueprint_folder.obsolete", "Устаревший шаблон (группа удалена)");
@@ -1372,7 +3061,8 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.RESOURCE_ASBESTOS.get(), "Асбестовый кластер");
                 add(ModBlocks.RESOURCE_BAUXITE.get(), "Боксит");
                 add(ModBlocks.RESOURCE_HEMATITE.get(), "Гематит");
-                add(ModBlocks.RESOURCE_LIMESTONE.get(), "Известняк");
+                add(ModBlocks.RESOURCE_LIMESTONE.get(), "Пласт известняка");
+                add(ModBlocks.STONE_RESOURCE_LIMESTONE.get(), "Пласт известняка");
                 add(ModBlocks.RESOURCE_MALACHITE.get(), "Малахит");
                 add(ModBlocks.RESOURCE_SULFUR.get(), "Серный кластер");
                 add("block.hbm_m.anvil_block", "Индустриальная наковальня");
@@ -1416,7 +3106,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("block.hbm_m.advanced_assembly_machine", "Сборочная машина");
                 add("block.hbm_m.block_uranium", "Урановый блок");
                 add(ModBlocks.FLUID_TANK.get(), "Цистерна");
-                add(ModBlocks.BAT9000.get(), "Цистернище");
+                add(ModBlocks.BAT9000.get(), "Большой цилиндрический резервуар ZE-9000");
                 add(ModBlocks.MACHINE_BATTERY_SOCKET.get(), "Аккумуляторный разъём");
                 add(ModBlocks.FLUID_DUCT.get(), "Жидкостная труба (NEO)");
                 add(ModBlocks.FLUID_DUCT_COLORED.get(), "Жидкостная труба (цветная)");
@@ -1433,18 +3123,18 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("gui.hbm_m.fluid_duct.overlay.fluid_empty", "Жидкость не задана");
                 add(ModBlocks.INDUSTRIAL_BOILER.get(), "Промышленный котел");
                 add(ModBlocks.SOLAR_BOILER.get(), "Солнечный котел");
-                    add(ModBlocks.SOLAR_MIRRORS.get(), "Солнечные зеркала (WIP)");
-                    add(ModBlocks.WATZ_POWERPLANT.get(), "Электростанция Ватц (WIP)");
-                    add(ModBlocks.HYDROTREATER.get(), "Гидроочиститель (WIP)");
-                    add(ModBlocks.CATALYTIC_REFORMER.get(), "Каталитический риформер (WIP)");
+                    add(ModBlocks.SOLAR_MIRRORS.get(), "Солнечные зеркала");
+                    add(ModBlocks.WATZ_POWERPLANT.get(), "Реактор WATZ");
+                    add(ModBlocks.HYDROTREATER.get(), "Гидроочиститель");
+                    add(ModBlocks.CATALYTIC_REFORMER.get(), "Каталитический риформер");
                     add(ModBlocks.DEUTERIUM_TOWER.get(), "Башня дейтерия (WIP)");
-                    add(ModBlocks.CHEMICAL_FACTORY.get(), "Химический завод (WIP)");
-                    add(ModBlocks.STEAM_TURBINE.get(), "Паровая турбина (WIP)");
+                    add(ModBlocks.CHEMICAL_FACTORY.get(), "Химический завод");
+                    add(ModBlocks.STEAM_TURBINE.get(), "Паровая турбина");
                     add(ModBlocks.LIQUEFACTOR.get(), "Сжижитель (WIP)");
                     add(ModBlocks.CORE_EMITTER.get(), "Эмиттер ядра (WIP)");
                     add(ModBlocks.CORE_INJECTOR.get(), "Инжектор ядра (WIP)");
                     add(ModBlocks.CORE_RECEIVER.get(), "Приемник ядра (WIP)");
-                    add(ModBlocks.VACUUM_DISTILL.get(), "Вакуумная дистилляция (WIP)");
+                    add(ModBlocks.VACUUM_DISTILL.get(), "Вакуумная дистилляция");
                     add(ModBlocks.TURBOFAN.get(), "Турбовентилятор (WIP)");
 
                     // --- WIP Machines (3D OBJ models) ---
@@ -1453,42 +3143,42 @@ public class ModLanguageProvider extends LanguageProvider {
                     add(ModBlocks.ARC_FURNACE.get(), "Дуговая печь");
                     add(ModBlocks.ASSEMBLY_FACTORY.get(), "Сборочный завод (WIP)");
                     add(ModBlocks.AUTOSAW.get(), "Автопила (WIP)");
-                    add(ModBlocks.BEAMLINE.get(), "Канал пучка (WIP)");
+                    add(ModBlocks.BEAMLINE.get(), "Канал пучка");
                     add(ModBlocks.BOILER.get(), "Котёл (WIP)");
-                    add(ModBlocks.BOILER_FUSION.get(), "Термоядерный котёл (WIP)");
-                    add(ModBlocks.BREEDER_FUSION.get(), "Термоядерный бридер (WIP)");
+                    add(ModBlocks.BOILER_FUSION.get(), "Термоядерный котёл");
+                    add(ModBlocks.BREEDER_FUSION.get(), "Термоядерный бридер");
                     add(ModBlocks.CHIMNEY_BRICK.get(), "Кирпичная труба (WIP)");
-                    add(ModBlocks.CHIMNEY_INDUSTRIAL.get(), "Промышленная труба (WIP)");
-                    add(ModBlocks.COKER.get(), "Коксователь (WIP)");
-                    add(ModBlocks.COLLECTOR.get(), "Коллектор (WIP)");
+                    add(ModBlocks.CHIMNEY_INDUSTRIAL.get(), "Промышленная труба");
+                    add(ModBlocks.COKER.get(), "Коксователь");
+                    add(ModBlocks.COLLECTOR.get(), "Коллектор плазмы");
                     add(ModBlocks.COMBINATION_OVEN.get(), "Комбинированная печь");
                     add("container.hbm_m.combination_oven", "Комбинированная печь");
                     add("container.hbm_m.arc_furnace", "Дуговая печь");
                     add(ModBlocks.COMBUSTION_ENGINE.get(), "Двигатель внутреннего сгорания (WIP)");
-                    add(ModBlocks.COMPRESSOR.get(), "Компрессор (WIP)");
-                    add(ModBlocks.CONDENSER_POWERED.get(), "Электрический конденсатор (WIP)");
+                    add(ModBlocks.COMPRESSOR.get(), "Компрессор");
+                    add(ModBlocks.CONDENSER_POWERED.get(), "Электрический конденсатор");
                     add(ModBlocks.CONVEYOR_PRESS.get(), "Конвейерный пресс (WIP)");
-                    add(ModBlocks.COUPLER.get(), "Сцепка (WIP)");
-                    add(ModBlocks.DETECTOR.get(), "Детектор (WIP)");
+                    add(ModBlocks.COUPLER.get(), "Соединитель плазмы");
+                    add(ModBlocks.DETECTOR.get(), "Детектор частиц");
                     add(ModBlocks.DIESELGEN.get(), "Дизельный генератор (WIP)");
-                    add(ModBlocks.DIPOLE.get(), "Дипольный магнит (WIP)");
+                    add(ModBlocks.DIPOLE.get(), "Дипольный магнит");
                     add(ModBlocks.DRONE.get(), "Дрон (WIP)");
-                    add(ModBlocks.ELECTRIC_HEATER.get(), "Электронагреватель (WIP)");
+                    add(ModBlocks.ELECTRIC_HEATER.get(), "Электронагреватель");
                     add(ModBlocks.ELECTROLYSER.get(), "Электролизер (WIP)");
                     add(ModBlocks.EPRESS.get(), "Экструзионный пресс (WIP)");
-                    add(ModBlocks.EXPOSURE_CHAMBER.get(), "Камера облучения (WIP)");
+                    add(ModBlocks.EXPOSURE_CHAMBER.get(), "Камера облучения");
                     add(ModBlocks.FENSU.get(), "Промышленный вентилятор (WIP)");
                     add(ModBlocks.FENSU2.get(), "Промышленный вентилятор Мк2 (WIP)");
-                    add(ModBlocks.FIREBOX.get(), "Топка (WIP)");
+                    add(ModBlocks.FIREBOX.get(), "Топка");
                     add(ModBlocks.FRACTION_SPACER.get(), "Фракционный разделитель (WIP)");
                     add(ModBlocks.FURNACE_IRON.get(), "Железная печь (WIP)");
                     add(ModBlocks.FURNACE_STEEL.get(), "Стальная печь (WIP)");
-                    add(ModBlocks.HEATEX.get(), "Теплообменник (WIP)");
+                    add(ModBlocks.HEATEX.get(), "Теплообменник");
                     add(ModBlocks.HEPHAESTUS.get(), "Гефест (WIP)");
-                    add(ModBlocks.ICF.get(), "Инерциальный термоядерный синтез (WIP)");
-                    add(ModBlocks.INTAKE.get(), "Воздухозаборник (WIP)");
-                    add(ModBlocks.KLYSTRON.get(), "Клистрон (WIP)");
-                    add(ModBlocks.MHDT.get(), "МГД-турбина (WIP)");
+                    add(ModBlocks.ICF.get(), "Инерциальный термоядерный реактор");
+                    add(ModBlocks.INTAKE.get(), "Воздухозаборник");
+                    add(ModBlocks.KLYSTRON.get(), "Клистрон");
+                    add(ModBlocks.MHDT.get(), "МГД-турбина");
                     add(ModBlocks.MICROWAVE.get(), "Микроволновое реле (WIP)");
                     add(ModBlocks.MINING_LASER.get(), "Горнодобывающий лазер (WIP)");
                     add(ModBlocks.OILBURNER.get(), "Нефтяная горелка (WIP)");
@@ -1496,24 +3186,23 @@ public class ModLanguageProvider extends LanguageProvider {
                     add(ModBlocks.ORBUS.get(), "Орбус (WIP)");
                     add(ModBlocks.ORE_SLOPPER.get(), "Рудный шлаппер");
                     add("container.hbm_m.ore_slopper", "Рудный шлаппер");
-                    add(ModBlocks.PLASMA_FORGE.get(), "Плазменная кузница (WIP)");
-                    add(ModBlocks.PYROOVEN.get(), "Пиролизная печь (WIP)");
-                    add(ModBlocks.QUADRUPOLE.get(), "Квадрупольный магнит (WIP)");
+                    add(ModBlocks.PLASMA_FORGE.get(), "Плазменная кузня");
+                    add(ModBlocks.PYROOVEN.get(), "Пиролизная печь");
+                    add(ModBlocks.QUADRUPOLE.get(), "Квадрупольный магнит");
                     add(ModBlocks.RADGEN.get(), "Радиоизотопный генератор (WIP)");
                     add(ModBlocks.RADIOLYSIS.get(), "Камера радиолиза (WIP)");
-                    add(ModBlocks.REACTOR_SMALL.get(), "Малый реактор (WIP)");
-                    add(ModBlocks.RFC.get(), "Генератор RFC (WIP)");
-                    add(ModBlocks.ROTARY_FURNACE.get(), "Вращающаяся печь (WIP)");
+                    add(ModBlocks.REACTOR_SMALL.get(), "Исследовательский реактор");
+                    add(ModBlocks.RFC.get(), "Резонатор ускорителя");
+                    add(ModBlocks.ROTARY_FURNACE.get(), "Вращающаяся печь");
                     add(ModBlocks.SAWMILL.get(), "Лесопилка (WIP)");
-                    add(ModBlocks.SOLIDIFIER.get(), "Затвердитель (WIP)");
-                    add(ModBlocks.SOURCE.get(), "Источник нейтронов (WIP)");
+                    add(ModBlocks.SOURCE.get(), "Источник частиц");
                     add(ModBlocks.STIRLING.get(), "Двигатель Стирлинга (WIP)");
                     add(ModBlocks.STIRLING_CREATIVE.get(), "Креативный двигатель Стирлинга (WIP)");
                     add(ModBlocks.STIRLING_STEEL.get(), "Стальной двигатель Стирлинга (WIP)");
                     add(ModBlocks.STRAND_CASTER.get(), "Машина непрерывного литья (WIP)");
-                    add(ModBlocks.TORUS.get(), "Тор (WIP)");
+                    add(ModBlocks.TORUS.get(), "Корпус термоядерного реактора");
                     add(ModBlocks.TURBINEGAS.get(), "Газовая турбина (WIP)");
-                    add(ModBlocks.WATZ_PUMP.get(), "Насос WATZ (WIP)");
+                    add(ModBlocks.WATZ_PUMP.get(), "Насос WATZ");
                     add(ModBlocks.CHUNGUS.get(), "Чангус (WIP)");
 
                 add("block.hbm_m.machine_battery", "Энергохранилище");
@@ -1672,7 +3361,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("fluid.hbm_m.oil_coker", "Коксовая нефть");
                 add("fluid.hbm_m.oil_ds", "Обессеренная нефть");
                 add("fluid.hbm_m.reclaimed", "Регенерированное масло");
-                add("fluid.hbm_m.slop", "Нефтяной шлак");
+                add("fluid.hbm_m.slop", "Шлам");
                 add("fluid.hbm_m.lpg", "СУГ (Сжиженный углеводородный газ)");
                 add("fluid.hbm_m.petroil", "Нефтяное масло");
                 add("fluid.hbm_m.petroil_leaded", "Этилированное нефтяное масло");
@@ -1882,7 +3571,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("container.hbm_m.armor_table", "Стол модификации брони");
                 add("container.hbm_m.machine_assembler", "Сборочная машина (Старая)");
                 add("container.hbm_m.advanced_assembly_machine", "Сборочная машина");
-                add(ModBlocks.CRUCIBLE.get(), "Тигель (WIP)");
+                add(ModBlocks.CRUCIBLE.get(), "Тигель");
                 add(ModBlocks.FOUNDRY_BASIN.get(), "Литейный бассейн");
                 add(ModBlocks.FOUNDRY_CHANNEL.get(), "Литейный канал");
                 add("container.hbm_m.crucible", "Тигель");
@@ -1914,12 +3603,12 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.PART_CARBON.get(),    "Частица углерода");
                 add(ModItems.PART_COPPER.get(),    "Частица меди");
                 add(ModItems.PART_PLUTONIUM.get(), "Частица плутония");
-                add(ModBlocks.ZIRNOX.get(), "Зирнокс (WIP)");
-                add(ModBlocks.ARC_WELDER.get(), "Дуговой сварщик (WIP)");
-                add(ModBlocks.SOLDERING_STATION.get(), "Паяльная станция (WIP)");
-                add(ModBlocks.MIXER.get(), "Промышленный миксер (WIP)");
+                add(ModBlocks.ZIRNOX.get(), "Зирнокс");
+                add(ModBlocks.ARC_WELDER.get(), "Дуговой сварщик");
+                add(ModBlocks.SOLDERING_STATION.get(), "Паяльная станция");
+                add(ModBlocks.MIXER.get(), "Промышленный миксер");
                 add(ModBlocks.DERRICK.get(), "Деррик (WIP)");
-                add(ModBlocks.RBMK_CONSOLE.get(), "Пульт РБМК (WIP)");
+                add(ModBlocks.RBMK_CONSOLE.get(), "Пульт РБМК");
                 add(ModBlocks.RBMK_ROD.get(), "РБМК Топливный канал");
                 add(ModBlocks.RBMK_ROD_MOD.get(), "РБМК Топливный канал (с замедлителем)");
                 add(ModBlocks.RBMK_CONTROL.get(), "РБМК Стержень управления");
@@ -1928,6 +3617,8 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.RBMK_ABSORBER.get(), "РБМК Поглотитель");
                 add(ModBlocks.RBMK_REFLECTOR.get(), "РБМК Отражатель");
                 add(ModBlocks.RBMK_COOLER.get(), "РБМК Охладитель");
+                add(ModItems.STEEL_BEAM.get(), "Стальная балка");
+                add(ModBlocks.STEEL_GRATE.get(), "Стальная решётка");
                 add(ModBlocks.RBMK_BOILER.get(), "РБМК Паровой канал");
                 add(ModBlocks.RBMK_HEATER.get(), "РБМК Нагреватель");
                 add(ModBlocks.RBMK_OUTGASSER.get(), "РБМК Канал облучения");
@@ -1963,15 +3654,15 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.RADAR.get(), "Радар (WIP)");
                 add(ModBlocks.LARGE_RADAR.get(), "Большой радар (WIP)");
                 add(ModBlocks.RADAR_SCREEN.get(), "Экран радара");
-                add(ModBlocks.CRACKING_TOWER.get(), "Крекинг башня (WIP)");
-                add(ModBlocks.FRACTION_TOWER.get(), "Фракционная башня (WIP)");
+                add(ModBlocks.CRACKING_TOWER.get(), "Установка каталитического крекинга");
+                add(ModBlocks.FRACTION_TOWER.get(), "Фракционная башня");
                 add(ModBlocks.MINING_DRILL.get(), "Large Mining Drill");
-                add(ModBlocks.FEL.get(), "FEL (WIP)");
-                add(ModBlocks.SILEX.get(), "Silex (WIP)");
+                add(ModBlocks.FEL.get(), "Лазер на свободных электронах");
+                add(ModBlocks.SILEX.get(), "Лазерный разделитель SILEX");
                 add(ModBlocks.CHEMICAL_PLANT.get(), "Химическая установка");
                 add(ModBlocks.CENTRIFUGE.get(), "Центрифуга (WIP)");
                 add(ModBlocks.INDUSTRIAL_TURBINE.get(), "Промышленная турбина");
-                add(ModBlocks.TURBINE.get(), "Турбина (WIP)");
+                add(ModBlocks.TURBINE.get(), "Турбина");
                 add(ModBlocks.SUBSTATION.get(), "Подстанция (WIP)");
                 add("container.hbm_m.wood_burner", "Дровяной генератор");
                 add(ModBlocks.TURRET_SENTRY.get(), "Турель \"Часовой\"");
@@ -2001,9 +3692,8 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("container.hbm_m.solar_mirrors", "Солнечные зеркала");
                 add("msg.hbm_m.solar_mirror.sky_access", "Зеркало освещено солнцем");
                 add("msg.hbm_m.solar_mirror.no_sky_access", "Зеркало затенено");
-                add("container.hbm_m.watz_powerplant", "Электростанция Ватц");
+                add("container.hbm_m.watz_powerplant", "Реактор WATZ");
                 add("container.hbm_m.hydrotreater", "Гидроочиститель");
-                add("container.hbm_m.catalytic_reformer", "Каталитический риформер");
                 add("container.hbm_m.deuterium_tower", "Башня дейтерия");
                 add("container.hbm_m.chemical_factory", "Химический завод");
                 add("container.hbm_m.steam_turbine", "Паровая турбина");
@@ -2012,7 +3702,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("container.hbm_m.core_emitter", "Эмиттер ядра");
                 add("container.hbm_m.core_injector", "Инжектор ядра");
                 add("container.hbm_m.core_receiver", "Приемник ядра");
-                add("container.hbm_m.vacuum_distill", "Вакуумная дистилляция");
                 add("container.hbm_m.turbofan", "Турбовентилятор");
                 add("container.hbm_m.industrial_turbine", "Промышленная турбина");
                 add("container.hbm_m.radar", "Радар (WIP)");
@@ -2040,8 +3729,8 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("tooltip.hbm_m.radar_linker.linked", "Привязан к:");
                 add("tooltip.hbm_m.radar_linker.not_linked", "Не привязан. ПКМ по пусковой установке.");
                 add("message.hbm_m.radar_linker.linked", "Пусковая установка привязана к радару");
-                add("container.hbm_m.fraction_tower", "Фракционная башня (WIP)");
-                add("container.hbm_m.turbine", "Турбина (WIP)");
+                add("container.hbm_m.fraction_tower", "Фракционная башня");
+                add("container.hbm_m.turbine", "Турбина");
                 add("container.hbm_m.substation", "Подстанция (WIP)");
                 add("container.hbm_m.heating_oven", "Нагревательная печь");
                 add("container.hbm_m.machine_battery", "Энергохранилище");
@@ -2137,9 +3826,7 @@ public class ModLanguageProvider extends LanguageProvider {
 
 
                 add("trait.radioactive", "Радиоактивный");
-                add("trait.asbestos", "Содержит асбест");
                 add("trait.blinding", "Ослепление");
-                add("trait.coal", "Угольная пыль");
                 add("trait.digamma", "Дигамма-радиация");
                 add("trait.explosive", "Воспламеняющийся / Взрывоопасный");
                 add("trait.hot", "Пирофорный / Горячий");
@@ -2151,8 +3838,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("hazard.hbm_m.digamma", "[Дигамма]");
                 add("hazard.hbm_m.digamma.format", "%s мДРХ/с");
                 add("hazard.hbm_m.digamma.stack", "Стак: %s мДРХ/с");
-                add("hazard.hbm_m.asbestos", "[Содержит асбест]");
-                add("hazard.hbm_m.coal", "[Угольная пыль]");
                 add("hazard.hbm_m.blinding", "[Ослепление]");
                 add("hazard.hbm_m.hydro_reactive", "[Гидрореактивный]");
                 add("hazard.hbm_m.explosive_on_fire", "[Воспламеняющийся / Взрывоопасный]");
@@ -2162,7 +3847,8 @@ public class ModLanguageProvider extends LanguageProvider {
 
                 add("geiger.title", "СЧЁТЧИК ГЕЙГЕРА");
                 add("geiger.title.dosimeter", "ДОЗИМЕТР");
-                add("geiger.chunkRad", "Текущий уровень радиации в чанке:");
+                add("geiger.chunkRad", "Фоновая радиация после защиты:");
+                add("geiger.localRad", "Излучение ближайших источников после защиты:");
                 add("geiger.envRad", "Общее радиационное заражение среды:");
                 add("geiger.playerRad", "Уровень радиоактивного заражения игрока:");
                 add("geiger.playerRes", "Защищённость игрока:");
@@ -2253,6 +3939,15 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("text.autoconfig.hbm_m.category.general", "Общие настройки");
                 add("text.autoconfig.hbm_m.option.enableRadiation", "Включить радиацию");
                 add("text.autoconfig.hbm_m.option.enableChunkRads", "Включить радиацию в чанках");
+                add("text.autoconfig.hbm_m.category.hazards", "Опасности HBM");
+                add("text.autoconfig.hbm_m.option.enableHotHazard", "Горячие материалы HBM");
+                add("text.autoconfig.hbm_m.option.enableExplosiveHazard", "Взрывоопасные материалы HBM");
+                add("text.autoconfig.hbm_m.option.enableHydroactiveHazard", "Гидрореактивные материалы HBM");
+                add("text.autoconfig.hbm_m.option.enableBlindingHazard", "Ослепляющие материалы HBM");
+                add("text.autoconfig.hbm_m.option.enableToxicGasHazard", "Токсичные газы и разливы HBM");
+                add("text.autoconfig.hbm_m.option.enableDigammaHazard", "Дигамма-излучение HBM");
+                add("text.autoconfig.hbm_m.option.enableAirborneAsbestos", "Видимые облака асбеста HBM");
+                add("text.autoconfig.hbm_m.option.enableBerylliosis", "Бериллиевая пыль");
                 add("text.autoconfig.hbm_m.option.enableMOTD", "Сообщение при входе в мир (MOTD)");
                 add("text.autoconfig.hbm_m.option.usePrismSystem", "Использовать систему PRISM (иначе Simple, WIP)");
 
@@ -2325,6 +4020,8 @@ public class ModLanguageProvider extends LanguageProvider {
 
                 add("text.autoconfig.hbm_m.option.enableRadiation.@Tooltip", "Если выключено, вся радиация отключается (чанки, предметы)");
                 add("text.autoconfig.hbm_m.option.enableChunkRads.@Tooltip", "Если выключено, радиация в чанках всегда 0");
+                add("text.autoconfig.hbm_m.option.enableHydroactiveHazard.@Tooltip", "Только явно назначенные материалы hbm_m реагируют с водой; предметы других модов безопасны.");
+                add("text.autoconfig.hbm_m.option.enableAirborneAsbestos.@Tooltip", "Воздействие возможно только внутри видимых облаков hbm_m. Ношение, добыча и обработка обычного асбеста безопасны.");
                 add("text.autoconfig.hbm_m.option.enableMOTD.@Tooltip", "Приветствие при входе в мир и уведомление, если на Modrinth есть более новая версия мода");
                 add("text.autoconfig.hbm_m.option.usePrismSystem.@Tooltip", "Использовать систему PRISM для радиации в чанках (WIP)");
 
@@ -2545,7 +4242,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("item.hbm_m.missile.desc.notLaunchable", "Cannot be launched from pad");
                 add("item.hbm_m.missile.desc.fuel", "Fuel");
                 add("item.hbm_m.missile.desc.fuelCapacity", "Fuel capacity");
-                add("item.hbm_m.missile.desc.fluidNotRequiredWip", "Pad fluid tanks are temporarily not required for launch (WIP)");
+                add("item.hbm_m.missile.desc.padFluidsRequired", "Load the required fuel and oxidizer into the launch pad tanks");
                 add("item.hbm_m.missile.fuel.solid.prefueled", "Solid fuel (pre-fueled)");
                 add("item.hbm_m.missile.fuel.ethanol_peroxide", "Ethanol + peroxide");
                 add("item.hbm_m.missile.fuel.kerosene_peroxide", "Kerosene + peroxide");
@@ -2569,7 +4266,17 @@ public class ModLanguageProvider extends LanguageProvider {
 
                 add(ModBlocks.NUKE_FAT_MAN.get(), "Fat Man");
                 add(ModItems.NUKE_PROTOTYPE.get(), "Prototype");
+                add(ModBlocks.NUKE_GADGET.get(), "The Gadget");
+                add(ModBlocks.NUKE_BOY.get(), "Little Boy");
+                add(ModBlocks.NUKE_MIKE.get(), "Ivy Mike");
+                add(ModBlocks.NUKE_TSAR.get(), "Tsar Bomba");
+                add(ModBlocks.NUKE_CUSTOM.get(), "Custom Nuke");
+                add(ModBlocks.NUKE_FLEIJA.get(), "F.L.E.I.J.A.");
                 add("container.hbm_m.nuke_prototype", "Prototype");
+                add("container.hbm_m.data_driven_bomb", "Nuclear Weapon Components");
+                add("gui.hbm_m.bomb.armed", "ARMED - %s ticks");
+                add("gui.hbm_m.bomb.safe", "SAFE");
+                add("message.hbm_m.bomb_disarmed", "Bomb safely disarmed");
                 add(ModItems.IGNITER.get(), "Igniter");
                 add(ModItems.CELL_SAS3.get(), "SA-S3 Fuel Cell");
                 add(ModItems.ROD_QUAD_LEAD.get(), "Quad Lead Rod");
@@ -2683,9 +4390,9 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("item.hbm_m.liquidator_boots", "Liquidator Suit Boots");
 
                 add("item.hbm_m.paa_helmet", "PaA Battle Hazmat Suit Helmet");
-                add("item.hbm_m.paa_chestplate", "PaA Chest Protection Plate");
-                add("item.hbm_m.paa_leggings", "PaA Leg Reinforcements");
-                add("item.hbm_m.paa_boots", "PaA ''good ol` shoes''");
+                add("item.hbm_m.paa_chestplate", "PaA Battle Hazmat Suit Chestplate");
+                add("item.hbm_m.paa_leggings", "PaA Battle Hazmat Suit Leggings");
+                add("item.hbm_m.paa_boots", "PaA Battle Hazmat Suit Boots");
 
                 add("item.hbm_m.starmetal_helmet", "Starmetal Helmet");
                 add("item.hbm_m.starmetal_chestplate", "Starmetal Chestplate");
@@ -2707,10 +4414,10 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.AJRO_LEGGINGS.get(), "AJR Power Armor Leggings");
                 add(ModItems.AJRO_BOOTS.get(), "AJR Power Armor Boots");
 
-                add(ModItems.BISMUTH_HELMET.get(), "Bismuth Power Armor Helmet");
-                add(ModItems.BISMUTH_CHESTPLATE.get(), "Bismuth Power Armor Chestplate");
-                add(ModItems.BISMUTH_LEGGINGS.get(), "Bismuth Power Armor Leggings");
-                add(ModItems.BISMUTH_BOOTS.get(), "Bismuth Power Armor Boots");
+                add(ModItems.BISMUTH_HELMET.get(), "Bismuth Armor Helmet");
+                add(ModItems.BISMUTH_CHESTPLATE.get(), "Bismuth Armor Chestplate");
+                add(ModItems.BISMUTH_LEGGINGS.get(), "Bismuth Armor Leggings");
+                add(ModItems.BISMUTH_BOOTS.get(), "Bismuth Armor Boots");
 
                 add(ModItems.DNT_HELMET.get(), "DNT Nano Suit Helmet");
                 add(ModItems.DNT_CHESTPLATE.get(), "DNT Nano Suit Chestplate");
@@ -2878,7 +4585,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("item.hbm_m.battery_creative", "Creative Battery");
                 add("tooltip.hbm_m.creative_battery_desc","Provides an infinite amount of power");
                 add("tooltip.hbm_m.creative_battery_flavor","To infinity... and beyond!!");
-                add("item.hbm_m.blueprint_folder", "Template Folder");
+                add("item.hbm_m.blueprint_folder", "Blueprint Folder");
                 add("item.hbm_m.blueprint_folder.named", "Machine Template Folder");
                 add("item.hbm_m.blueprint_folder.empty", "Empty folder");
                 add("item.hbm_m.blueprint_folder.obsolete", "Folder is Deprecated (Group was removed)");
@@ -2903,6 +4610,9 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("sounds.hbm_m.radaway_use", "Use of radaway");
 
                 add(ModItems.TEMPLATE_FOLDER.get(), "Template Folder");
+                add("jei.hbm_m.template_folder.title", "Template Folder");
+                add("jei.hbm_m.template_folder.select_stamp", "Right-click the folder and select the stamp. The folder is reusable.");
+                add("jei.hbm_m.template_folder.select_product", "Right-click the folder and pick the item. The folder is reusable.");
                 add(ModItems.ASSEMBLY_TEMPLATE.get(), "Assembly Template: %s");
                 add("tooltip.hbm_m.template_broken", "Broken template");
                 add("tooltip.hbm_m.created_with_template_folder", "Created via Template Folder");
@@ -2954,7 +4664,13 @@ public class ModLanguageProvider extends LanguageProvider {
                 // === ИНСТРУМЕНТЫ И УСТРОЙСТВА ===
                 add("tooltip.hbm_m.crowbar.line1", "Tool for prying open containers.");
                 add("tooltip.hbm_m.crowbar.line2", "Opens crates on right-click");
-                add("tooltip.hbm_m.defuser.line1", "Device for disarming mines and bombs");
+                add("tooltip.hbm_m.defuser.line1", "Right-click a dud to disarm it and recover its materials");
+                add("tooltip.hbm_m.power_armor.charging", "Charge every piece with an HBM or Forge Energy charger");
+                add("jei.hbm_m.limestone_uses", "Limestone: crush a lump in crafting, or shred a stratum for 4 powders. One powder and 3 clay balls make 4 cement. Mix cement, sand, gravel and a water bucket into concrete; the chemical plant uses cement more efficiently. Slag blocks shred into 4 cement.");
+                add("jei.hbm_m.mineral_uses", "Hematite gives iron, malachite gives copper, and bauxite gives aluminum. Smelt for one ingot or shred for two powders. Both stratum variants work. With Tinkers' Construct installed, melt these strata and cast the metal into ingots; use fuel hot enough for the metal.");
+                add("tooltip.hbm_m.power_armor.set", "Bonuses need a matching charged set; physical plating works without power");
+                add("jei.hbm_m.dud_salvage", "Right-click a dud with a defuser. Nuclear dud: 4 plutonium billets and 8 TNT balls. Salted dud: 2 billets, 8 TNT balls and 8 raw cobalt. Conventional dud: 8 steel plates and 16 TNT balls. Salvage drops beside the dud; handle radioactive plutonium with protection.");
+                add("jei.hbm_m.salvaged_nuclear_fuel", "Load the nuclear dud's 8 TNT balls and 4 plutonium billets directly into a Custom Nuke. Nuclear reactions need at least 8 TNT balls (16 explosive points). Alternatively, centrifuge each billet into 5 Pu-239 nuggets and 1 Pu-240 nugget. Craft 9 Pu-239 nuggets into an ingot for a nuclear module. Pu-239 and U-235 ingots also load directly; natural uranium does not.");
                 add("tooltip.hbm_m.defuser.line2", "RMB on a compatible device to disarm");
                 add("tooltip.hbm_m.mine.line1", "Can be defused");
                 add("tooltip.hbm_m.naval_mine.line1", "Explodes on contact with a player");
@@ -2996,6 +4712,8 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("tooltip.hbm_m.depth_ores_scanner.depth_warning", "works at depth -30 and below!");
                 add("tooltip.hbm_m.explosion_defense.unbreakable", "§6Blast Resistance: §cUNBREAKABLE§r");
                 add("tooltip.hbm_m.explosion_defense.value", "§6Blast Resistance: §e%s§r");
+                add("tooltip.hbm_m.radiation_shielding", "Radiation shielding: %s%%");
+                add("tooltip.hbm_m.radiation_shielding_double_slab", "Radiation shielding when doubled: %s%%");
 
                 add("tooltip.hbm_m.airstrike.common", "Calls an airstrike at the target point");
                 add("tooltip.hbm_m.airstrike.normal", "Rain of random grenades");
@@ -3142,7 +4860,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.CONCRETE_SILVER.get(), "Silver Concrete");
                 add(ModBlocks.CONCRETE_SUPER.get(), "Super Concrete");
                 add(ModBlocks.CONCRETE_SUPER_BROKEN.get(), "Broken Super Concrete");
-                add(ModBlocks.CONCRETE_SUPER_M0.get(), "Super Concrete MO");
+                add(ModBlocks.CONCRETE_SUPER_M0.get(), "Super Concrete M0");
                 add(ModBlocks.CONCRETE_SUPER_M1.get(), "Super Concrete M1");
                 add(ModBlocks.CONCRETE_SUPER_M2.get(), "Super Concrete M2");
                 add(ModBlocks.CONCRETE_SUPER_M3.get(), "Super Concrete M3");
@@ -3325,7 +5043,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("item.hbm_m.fluid_identifier.info", "Universal fluid identifier for:");
                 add("item.hbm_m.fluid_identifier.info2", "Secondary type:");
                 add("toast.hbm_m.fluid_identifier_active", "Current type: %s");
-                add("item.hbm_m.bucket_crude_oil", "Crude Oil Bucket (WIP)");
+                add("item.hbm_m.bucket_crude_oil", "Crude Oil Bucket");
                 add("item.hbm_m.inf_water", "Infinite Water Barrel");
                 add("item.hbm_m.inf_water_mk2", "Infinite Water Barrel mk2");
 
@@ -3546,6 +5264,8 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.BLADE_TITANIUM.get(), "Titanium Blades");
                 add(ModItems.BLADE_ALLOY.get(), "Advanced Alloy Blades");
                 add(ModItems.BORAX.get(), "Borax");
+                add(ModItems.LIMESTONE.get(), "Limestone Lump");
+                add(ModItems.MALACHITE_CHUNK.get(), "Malachite Chunk");
                 add(ModItems.BALL_TNT.get(), "TNT Ball");
                 add(ModItems.BOLT_STEEL.get(), "Steel Bolt");
                 add(ModItems.BOLT_HIGHSPEED_STEEL.get(), "High-Speed Steel Bolt");
@@ -3663,7 +5383,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.PLATE_ADVANCED_ALLOY.get(), "Advanced Alloy Plate");
                 add(ModItems.PLATE_ALUMINUM.get(), "Aluminum Plate");
                 add(ModItems.PLATE_COPPER.get(), "Copper Plate");
-                add(ModItems.PLATE_BISMUTH.get(), "Bismuth Plate");
+                add(ModItems.PLATE_BISMUTH.get(), "Composite Bismuth Armor Plate");
                 add(ModItems.PLATE_ARMOR_AJR.get(), "AJR Armor Plate");
                 add(ModItems.PLATE_ARMOR_DNT.get(), "DNT Armor Plate");
                 add(ModItems.PLATE_ARMOR_DNT_RUSTED.get(), "Rusted DNT Armor Plate");
@@ -3920,15 +5640,15 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.PART_COPPER.get(),    "Copper Part");
                 add(ModItems.PART_PLUTONIUM.get(), "Plutonium Part");
                 add(ModBlocks.ZIRNOX.get(), "Zirnox");
-                add(ModBlocks.ARC_WELDER.get(), "Arc Welder (WIP)");
-                add(ModBlocks.SOLDERING_STATION.get(), "Soldering Station (WIP)");
-                add(ModBlocks.MIXER.get(), "Industrial Mixer (WIP)");
+                add(ModBlocks.ARC_WELDER.get(), "Arc Welder");
+                add(ModBlocks.SOLDERING_STATION.get(), "Soldering Station");
+                add(ModBlocks.MIXER.get(), "Industrial Mixer");
                 add(ModBlocks.CHEMICAL_PLANT.get(), "Chemical Plant");
                 add(ModBlocks.CENTRIFUGE.get(), "Centrifuge");
                 add(ModBlocks.FLUID_TANK.get(), "Tank");
-                add(ModBlocks.BAT9000.get(), "Big-Ass Tank 9000");
+                add(ModBlocks.BAT9000.get(), "Large Cylindrical Tank ZE-9000");
                 add(ModBlocks.DERRICK.get(), "Derrick (WIP)");
-                add(ModBlocks.RBMK_CONSOLE.get(), "RBMK Console (WIP)");
+                add(ModBlocks.RBMK_CONSOLE.get(), "RBMK Console");
                 add(ModBlocks.RBMK_ROD.get(), "RBMK Fuel Channel");
                 add(ModBlocks.RBMK_ROD_MOD.get(), "RBMK Fuel Channel (Moderated)");
                 add(ModBlocks.RBMK_CONTROL.get(), "RBMK Control Rod");
@@ -3937,6 +5657,8 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.RBMK_ABSORBER.get(), "RBMK Absorber");
                 add(ModBlocks.RBMK_REFLECTOR.get(), "RBMK Reflector");
                 add(ModBlocks.RBMK_COOLER.get(), "RBMK Cooler");
+                add(ModItems.STEEL_BEAM.get(), "Steel Beam");
+                add(ModBlocks.STEEL_GRATE.get(), "Steel Grate");
                 add(ModBlocks.RBMK_BOILER.get(), "RBMK Steam Channel");
                 add(ModBlocks.RBMK_HEATER.get(), "RBMK Heater");
                 add(ModBlocks.RBMK_OUTGASSER.get(), "RBMK Irradiation Channel");
@@ -3985,11 +5707,11 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.RADAR.get(), "Radar (WIP)");
                 add(ModBlocks.LARGE_RADAR.get(), "Large Radar (WIP)");
                 add(ModBlocks.RADAR_SCREEN.get(), "Radar Screen");
-                add(ModBlocks.CRACKING_TOWER.get(), "Cracking Tower (WIP)");
-                add(ModBlocks.FRACTION_TOWER.get(), "Fraction Tower (WIP)");
+                add(ModBlocks.CRACKING_TOWER.get(), "Catalytic Cracker");
+                add(ModBlocks.FRACTION_TOWER.get(), "Fraction Tower");
                 add(ModBlocks.MINING_DRILL.get(), "Large Mining Drill");
-                add(ModBlocks.FEL.get(), "FEL (WIP)");
-                add(ModBlocks.SILEX.get(), "Silex (WIP)");
+                add(ModBlocks.FEL.get(), "Free Electron Laser");
+                add(ModBlocks.SILEX.get(), "SILEX Laser Separator");
                 add(ModBlocks.MACHINE_BATTERY_SOCKET.get(), "Battery Socket");
                 add(ModBlocks.FLUID_DUCT.get(), "Fluid Duct (NEO)");
                 add(ModBlocks.FLUID_DUCT_COLORED.get(), "Fluid Duct (Colored)");
@@ -4006,21 +5728,22 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("gui.hbm_m.fluid_duct.overlay.fluid_empty", "No fluid assigned");
                 add(ModBlocks.INDUSTRIAL_BOILER.get(), "Industrial Boiler");
                 add(ModBlocks.SOLAR_BOILER.get(), "Solar Boiler");
-                    add(ModBlocks.SOLAR_MIRRORS.get(), "Solar Mirrors (WIP)");
-                    add(ModBlocks.WATZ_POWERPLANT.get(), "Watz Powerplant (WIP)");
-                    add(ModBlocks.HYDROTREATER.get(), "Hydrotreater (WIP)");
-                    add(ModBlocks.CATALYTIC_REFORMER.get(), "Catalytic Reformer (WIP)");
+                    add(ModBlocks.SOLAR_MIRRORS.get(), "Solar Mirrors");
+                    add(ModBlocks.WATZ_POWERPLANT.get(), "WATZ Reactor");
+                    add(ModBlocks.HYDROTREATER.get(), "Hydrotreater");
+                    add(ModBlocks.CATALYTIC_REFORMER.get(), "Catalytic Reformer");
                     add(ModBlocks.DEUTERIUM_TOWER.get(), "Deuterium Tower (WIP)");
-                    add(ModBlocks.CHEMICAL_FACTORY.get(), "Chemical Factory (WIP)");
-                    add(ModBlocks.STEAM_TURBINE.get(), "Steam Turbine (WIP)");
+                    add(ModBlocks.CHEMICAL_FACTORY.get(), "Chemical Factory");
+                    add(ModBlocks.STEAM_TURBINE.get(), "Steam Turbine");
+                    add(ModBlocks.STEAM_CONDENSER.get(), "Steam Condenser");
                     add(ModBlocks.LIQUEFACTOR.get(), "Liquefactor (WIP)");
                     add(ModBlocks.CORE_EMITTER.get(), "Core Emitter (WIP)");
                     add(ModBlocks.CORE_INJECTOR.get(), "Core Injector (WIP)");
                     add(ModBlocks.CORE_RECEIVER.get(), "Core Receiver (WIP)");
-                    add(ModBlocks.VACUUM_DISTILL.get(), "Vacuum Distill (WIP)");
+                    add(ModBlocks.VACUUM_DISTILL.get(), "Vacuum Distillation");
                     add(ModBlocks.TURBOFAN.get(), "Turbofan (WIP)");
                     add(ModBlocks.INDUSTRIAL_TURBINE.get(), "Industrial Turbine");
-                add(ModBlocks.TURBINE.get(), "Turbine (WIP)");
+                add(ModBlocks.TURBINE.get(), "Turbine");
                 add(ModBlocks.SUBSTATION.get(), "Substation (WIP)");
 
                 // --- WIP Machines (3D OBJ models) ---
@@ -4029,42 +5752,42 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.ARC_FURNACE.get(), "Arc Furnace");
                 add(ModBlocks.ASSEMBLY_FACTORY.get(), "Assembly Factory (WIP)");
                 add(ModBlocks.AUTOSAW.get(), "Autosaw (WIP)");
-                add(ModBlocks.BEAMLINE.get(), "Beamline (WIP)");
+                add(ModBlocks.BEAMLINE.get(), "Accelerator Beamline");
                 add(ModBlocks.BOILER.get(), "Boiler (WIP)");
-                add(ModBlocks.BOILER_FUSION.get(), "Fusion Boiler (WIP)");
-                add(ModBlocks.BREEDER_FUSION.get(), "Fusion Breeder (WIP)");
+                add(ModBlocks.BOILER_FUSION.get(), "Fusion Boiler");
+                add(ModBlocks.BREEDER_FUSION.get(), "Fusion Breeder");
                 add(ModBlocks.CHIMNEY_BRICK.get(), "Brick Chimney (WIP)");
-                add(ModBlocks.CHIMNEY_INDUSTRIAL.get(), "Industrial Chimney (WIP)");
-                add(ModBlocks.COKER.get(), "Coker (WIP)");
-                add(ModBlocks.COLLECTOR.get(), "Collector (WIP)");
+                add(ModBlocks.CHIMNEY_INDUSTRIAL.get(), "Industrial Chimney");
+                    add(ModBlocks.COKER.get(), "Coker");
+                add(ModBlocks.COLLECTOR.get(), "Fusion Collector");
                 add(ModBlocks.COMBINATION_OVEN.get(), "Combination Oven");
                 add("container.hbm_m.combination_oven", "Combination Oven");
                 add("container.hbm_m.arc_furnace", "Arc Furnace");
                 add(ModBlocks.COMBUSTION_ENGINE.get(), "Combustion Engine (WIP)");
-                add(ModBlocks.COMPRESSOR.get(), "Compressor (WIP)");
-                add(ModBlocks.CONDENSER_POWERED.get(), "Powered Condenser (WIP)");
+                add(ModBlocks.COMPRESSOR.get(), "Compressor");
+                add(ModBlocks.CONDENSER_POWERED.get(), "Powered Condenser");
                 add(ModBlocks.CONVEYOR_PRESS.get(), "Conveyor Press (WIP)");
-                add(ModBlocks.COUPLER.get(), "Coupler (WIP)");
-                add(ModBlocks.DETECTOR.get(), "Detector (WIP)");
+                add(ModBlocks.COUPLER.get(), "Fusion Plasma Coupler");
+                add(ModBlocks.DETECTOR.get(), "Particle Detector");
                 add(ModBlocks.DIESELGEN.get(), "Diesel Generator (WIP)");
-                add(ModBlocks.DIPOLE.get(), "Dipole Magnet (WIP)");
+                add(ModBlocks.DIPOLE.get(), "Dipole Magnet");
                 add(ModBlocks.DRONE.get(), "Drone (WIP)");
-                add(ModBlocks.ELECTRIC_HEATER.get(), "Electric Heater (WIP)");
+                add(ModBlocks.ELECTRIC_HEATER.get(), "Electric Heater");
                 add(ModBlocks.ELECTROLYSER.get(), "Electrolyser (WIP)");
                 add(ModBlocks.EPRESS.get(), "Extrusion Press (WIP)");
-                add(ModBlocks.EXPOSURE_CHAMBER.get(), "Exposure Chamber (WIP)");
+                add(ModBlocks.EXPOSURE_CHAMBER.get(), "Exposure Chamber");
                 add(ModBlocks.FENSU.get(), "Industrial Fan (WIP)");
                 add(ModBlocks.FENSU2.get(), "Industrial Fan Mk2 (WIP)");
-                add(ModBlocks.FIREBOX.get(), "Firebox (WIP)");
+                add(ModBlocks.FIREBOX.get(), "Firebox");
                 add(ModBlocks.FRACTION_SPACER.get(), "Fraction Spacer (WIP)");
                 add(ModBlocks.FURNACE_IRON.get(), "Iron Furnace (WIP)");
                 add(ModBlocks.FURNACE_STEEL.get(), "Steel Furnace (WIP)");
-                add(ModBlocks.HEATEX.get(), "Heat Exchanger (WIP)");
+                add(ModBlocks.HEATEX.get(), "Heat Exchanger");
                 add(ModBlocks.HEPHAESTUS.get(), "Hephaestus (WIP)");
-                add(ModBlocks.ICF.get(), "Inertial Confinement Fusion (WIP)");
-                add(ModBlocks.INTAKE.get(), "Air Intake (WIP)");
-                add(ModBlocks.KLYSTRON.get(), "Klystron (WIP)");
-                add(ModBlocks.MHDT.get(), "MHD Turbine (WIP)");
+                add(ModBlocks.ICF.get(), "Inertial Confinement Fusion");
+                add(ModBlocks.INTAKE.get(), "Air Intake");
+                add(ModBlocks.KLYSTRON.get(), "Klystron");
+                add(ModBlocks.MHDT.get(), "MHD Turbine");
                 add(ModBlocks.MICROWAVE.get(), "Microwave Relay (WIP)");
                 add(ModBlocks.MINING_LASER.get(), "Mining Laser (WIP)");
                 add(ModBlocks.OILBURNER.get(), "Oil Burner (WIP)");
@@ -4072,24 +5795,23 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.ORBUS.get(), "Orbus (WIP)");
                 add(ModBlocks.ORE_SLOPPER.get(), "Ore Slopper");
                 add("container.hbm_m.ore_slopper", "Ore Slopper");
-                add(ModBlocks.PLASMA_FORGE.get(), "Plasma Forge (WIP)");
-                add(ModBlocks.PYROOVEN.get(), "Pyrolysis Oven (WIP)");
-                add(ModBlocks.QUADRUPOLE.get(), "Quadrupole Magnet (WIP)");
+                add(ModBlocks.PLASMA_FORGE.get(), "Plasma Forge");
+                add(ModBlocks.PYROOVEN.get(), "Pyrolysis Oven");
+                add(ModBlocks.QUADRUPOLE.get(), "Quadrupole Magnet");
                 add(ModBlocks.RADGEN.get(), "Radioisotope Generator (WIP)");
                 add(ModBlocks.RADIOLYSIS.get(), "Radiolysis Chamber (WIP)");
-                add(ModBlocks.REACTOR_SMALL.get(), "Small Reactor (WIP)");
-                add(ModBlocks.RFC.get(), "RFC Generator (WIP)");
-                add(ModBlocks.ROTARY_FURNACE.get(), "Rotary Furnace (WIP)");
+                add(ModBlocks.REACTOR_SMALL.get(), "Research Reactor");
+                add(ModBlocks.RFC.get(), "Radiofrequency Cavity");
+                add(ModBlocks.ROTARY_FURNACE.get(), "Rotary Furnace");
                 add(ModBlocks.SAWMILL.get(), "Sawmill (WIP)");
-                add(ModBlocks.SOLIDIFIER.get(), "Solidifier (WIP)");
-                add(ModBlocks.SOURCE.get(), "Neutron Source (WIP)");
+                add(ModBlocks.SOURCE.get(), "Particle Source");
                 add(ModBlocks.STIRLING.get(), "Stirling Engine (WIP)");
                 add(ModBlocks.STIRLING_CREATIVE.get(), "Creative Stirling Engine (WIP)");
                 add(ModBlocks.STIRLING_STEEL.get(), "Steel Stirling Engine (WIP)");
                 add(ModBlocks.STRAND_CASTER.get(), "Strand Caster (WIP)");
-                add(ModBlocks.TORUS.get(), "Torus (WIP)");
+                add(ModBlocks.TORUS.get(), "Fusion Reactor Vessel");
                 add(ModBlocks.TURBINEGAS.get(), "Gas Turbine (WIP)");
-                add(ModBlocks.WATZ_PUMP.get(), "WATZ Pump (WIP)");
+                add(ModBlocks.WATZ_PUMP.get(), "WATZ Pump");
                 add(ModBlocks.CHUNGUS.get(), "Chungus (WIP)");
 
                 add("block.hbm_m.machine_battery", "Machine Battery");
@@ -4231,7 +5953,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.RESOURCE_ASBESTOS.get(), "Asbestos Cluster");
                 add(ModBlocks.RESOURCE_BAUXITE.get(), "Bauxite");
                 add(ModBlocks.RESOURCE_HEMATITE.get(), "Hematite");
-                add(ModBlocks.RESOURCE_LIMESTONE.get(), "Limestone");
+                add(ModBlocks.RESOURCE_LIMESTONE.get(), "Limestone Stratum");
                 add(ModBlocks.RESOURCE_MALACHITE.get(), "Malachite");
                 add(ModBlocks.RESOURCE_SULFUR.get(), "Sulfur Cluster");
                 add("block.hbm_m.cinnabar_ore_deepslate", "Deepslate Cinnabar Ore");
@@ -4298,9 +6020,8 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("container.hbm_m.solar_mirrors", "Solar Mirrors");
                 add("msg.hbm_m.solar_mirror.sky_access", "Mirror has sky access");
                 add("msg.hbm_m.solar_mirror.no_sky_access", "Mirror is shaded");
-                add("container.hbm_m.watz_powerplant", "Watz Powerplant");
+                add("container.hbm_m.watz_powerplant", "WATZ Reactor");
                 add("container.hbm_m.hydrotreater", "Hydrotreater");
-                add("container.hbm_m.catalytic_reformer", "Catalytic Reformer");
                 add("container.hbm_m.deuterium_tower", "Deuterium Tower");
                 add("container.hbm_m.chemical_factory", "Chemical Factory");
                 add("container.hbm_m.steam_turbine", "Steam Turbine");
@@ -4309,7 +6030,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("container.hbm_m.core_emitter", "Core Emitter");
                 add("container.hbm_m.core_injector", "Core Injector");
                 add("container.hbm_m.core_receiver", "Core Receiver");
-                add("container.hbm_m.vacuum_distill", "Vacuum Distill");
                 add("container.hbm_m.turbofan", "Turbofan");
                 add("container.hbm_m.industrial_turbine", "Industrial Turbine");
                 add("container.hbm_m.radar", "Radar (WIP)");
@@ -4337,12 +6057,12 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("tooltip.hbm_m.radar_linker.linked", "Linked to:");
                 add("tooltip.hbm_m.radar_linker.not_linked", "Not linked. RMB a launch pad.");
                 add("message.hbm_m.radar_linker.linked", "Launch pad linked to radar");
-                add("container.hbm_m.fraction_tower", "Fraction Tower (WIP)");
-                add("container.hbm_m.turbine", "Turbine (WIP)");
+                add("container.hbm_m.fraction_tower", "Fraction Tower");
+                add("container.hbm_m.turbine", "Turbine");
                 add("container.hbm_m.substation", "Substation (WIP)");
                 add("container.hbm_m.heating_oven", "Heating Oven");
                 add("container.hbm_m.advanced_assembly_machine", "Assembly Machine");
-                add(ModBlocks.CRUCIBLE.get(), "Crucible (WIP)");
+                add(ModBlocks.CRUCIBLE.get(), "Crucible");
                 add(ModBlocks.FOUNDRY_BASIN.get(), "Foundry Basin");
                 add(ModBlocks.SU47_TROPHY.get(), "Su-47 Trophy");
                 add(ModBlocks.FOUNDRY_OUTLET.get(), "Foundry Outlet");
@@ -4358,7 +6078,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("container.hbm_m.crate_desh", "Desh Crate");
                 add("container.hbm_m.crate_tungsten", "Tungsten Crate");
                 add("container.hbm_m.crate_template", "Template Crate");
-                add("container.hbm_m.crystallizer", "Crystallizer");
+                add("container.hbm_m.crystallizer", "Ore Acidizer");
                 add("container.hbm_m.breeder", "Breeder");
                 add("container.hbm_m.large_pylon", "Large Pylon");
                 add("container.hbm_m.chemical_plant", "Chemical Plant");
@@ -4441,9 +6161,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 // HAZARD TOOLTIPS
 
                 add("trait.radioactive", "Radioactive");
-                add("trait.asbestos", "Asbestos");
                 add("trait.blinding", "Blinding");
-                add("trait.coal", "Coal Dust");
                 add("trait.digamma", "Digamma Radiation");
                 add("trait.explosive", "Flammable / Explosive");
                 add("trait.hot", "Pyrophoric / Hot");
@@ -4457,8 +6175,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("hazard.hbm_m.digamma", "[Digamma]");
                 add("hazard.hbm_m.digamma.format", "%s mDRX/s");
                 add("hazard.hbm_m.digamma.stack", "Stack: %s mDRX/s");
-                add("hazard.hbm_m.asbestos", "[Asbestos]");
-                add("hazard.hbm_m.coal", "[Coal Dust]");
                 add("hazard.hbm_m.blinding", "[Blinding]");
                 add("hazard.hbm_m.hydro_reactive", "[Hydro-reactive]");
                 add("hazard.hbm_m.explosive_on_fire", "[Flammable / Explosive]");
@@ -4496,7 +6212,8 @@ public class ModLanguageProvider extends LanguageProvider {
 
                 add("geiger.title", "GEIGER COUNTER");
                 add("geiger.title.dosimeter", "DOSIMETER");
-                add("geiger.chunkRad", "Current chunk radiation:");
+                add("geiger.chunkRad", "Ambient radiation after shielding:");
+                add("geiger.localRad", "Nearby sources after shielding:");
                 add("geiger.envRad", "Total environmental radiation:");
                 add("geiger.playerRad", "Player contamination:");
                 add("geiger.playerRes", "Player protection:");
@@ -4562,6 +6279,15 @@ public class ModLanguageProvider extends LanguageProvider {
                 add("text.autoconfig.hbm_m.category.general", "General Settings");
                 add("text.autoconfig.hbm_m.option.enableRadiation", "Enable radiation");
                 add("text.autoconfig.hbm_m.option.enableChunkRads", "Enable chunk radiation");
+                add("text.autoconfig.hbm_m.category.hazards", "HBM Hazards");
+                add("text.autoconfig.hbm_m.option.enableHotHazard", "HBM hot materials");
+                add("text.autoconfig.hbm_m.option.enableExplosiveHazard", "HBM explosive materials");
+                add("text.autoconfig.hbm_m.option.enableHydroactiveHazard", "HBM hydroactive materials");
+                add("text.autoconfig.hbm_m.option.enableBlindingHazard", "HBM blinding materials");
+                add("text.autoconfig.hbm_m.option.enableToxicGasHazard", "HBM toxic gases and spills");
+                add("text.autoconfig.hbm_m.option.enableDigammaHazard", "HBM digamma radiation");
+                add("text.autoconfig.hbm_m.option.enableAirborneAsbestos", "Visible HBM airborne asbestos");
+                add("text.autoconfig.hbm_m.option.enableBerylliosis", "Beryllium dust exposure");
                 add("text.autoconfig.hbm_m.option.enableMOTD", "Join MOTD and update notice");
                 add("text.autoconfig.hbm_m.option.usePrismSystem", "Use PRISM system (otherwise Simple), WIP");
 
@@ -4643,6 +6369,12 @@ public class ModLanguageProvider extends LanguageProvider {
 
                 add("text.autoconfig.hbm_m.option.enableRadiation.@Tooltip", "If disabled, all radiation is turned off (chunks, items)");
                 add("text.autoconfig.hbm_m.option.enableChunkRads.@Tooltip", "If disabled, chunk radiation is always 0");
+                add("text.autoconfig.hbm_m.option.enableHydroactiveHazard.@Tooltip", "Only explicitly assigned hbm_m materials react with water; other mods' items remain safe.");
+                add("text.autoconfig.hbm_m.option.enableAirborneAsbestos.@Tooltip", "Exposure occurs only inside visible hbm_m clouds. Carrying, mining, and processing ordinary asbestos are safe.");
+                add("text.autoconfig.hbm_m.option.decontaminatorCleanupPerTick", "Decontaminator cleanup per tick");
+                add("text.autoconfig.hbm_m.option.decontaminatorCleanupPerTick.@Tooltip", "Player RAD removed each tick while standing in an HBM decontaminator.");
+                add("text.autoconfig.hbm_m.option.absorberCleanupMultiplier", "Radiation absorber cleanup multiplier");
+                add("text.autoconfig.hbm_m.option.absorberCleanupMultiplier.@Tooltip", "Scales ambient radiation removed by all HBM absorber tiers.");
                 add("text.autoconfig.hbm_m.option.enableMOTD.@Tooltip", "Welcome message on world join and a notice when a newer release is on Modrinth");
                 add("text.autoconfig.hbm_m.option.usePrismSystem.@Tooltip", "Use PRISM system for chunk radiation (WIP)");
 
@@ -4899,9 +6631,9 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.CRATE_RED.get(), "Red Crate");
                 add(ModBlocks.DECO_ALUMINIUM.get(), "Aluminium Deco Block");
                 add(ModBlocks.DEPTH_DNT.get(), "DNT-Reinforced Depth Bricks");
-                add(ModBlocks.DET_CHARGE.get(), "Explosive Charge");
+                add(ModBlocks.DET_CHARGE.get(), "Demolition Charge (Component)");
                 add(ModBlocks.DET_CORD.get(), "Det Cord");
-                add(ModBlocks.DET_NUKE.get(), "Nuclear Charge");
+                add(ModBlocks.DET_NUKE.get(), "Nuclear Charge (Component)");
                 add(ModBlocks.DFC_CORE.get(), "Dark Fusion Core");
                 add(ModBlocks.DFC_EMITTER.get(), "DFC Emitter");
                 add(ModBlocks.DFC_INJECTOR.get(), "DFC Fuel Injector");
@@ -4977,7 +6709,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.FUSION_HATCH.get(), "Duct Deco Block");
                 add(ModBlocks.FUSION_HEATER.get(), "Plasma Heater Component");
                 add(ModBlocks.GAS_ASBESTOS.get(), "Airborne Asbestos Particles");
-                add(ModBlocks.GAS_COAL.get(), "Airborne Coal Dust");
+                add(ModBlocks.GAS_COAL.get(), "Legacy Coal Dust (Inert)");
                 add(ModBlocks.GAS_EXPLOSIVE.get(), "Explosive Gas");
                 add(ModBlocks.GAS_FLAMMABLE.get(), "Flammable Gas");
                 add(ModBlocks.GAS_MELTDOWN.get(), "Meltdown Gas");
@@ -5012,7 +6744,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.ICF_COMPONENT_VESSEL.get(), "ICF Containment Vessel Wall");
                 add(ModBlocks.ICF_COMPONENT_VESSEL_WELDED.get(), "ICF Containment Vessel Wall (Welded)");
                 add(ModBlocks.ICF_CONTROLLER.get(), "ICF Laser Controller");
-                add(ModBlocks.ITER.get(), "Fusion Reactor");
                 add(ModBlocks.LADDER_ALUMINIUM.get(), "Aluminium Ladder");
                 add(ModBlocks.LADDER_COBALT.get(), "Cobalt Ladder");
                 add(ModBlocks.LADDER_COPPER.get(), "Copper Ladder");
@@ -5040,7 +6771,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.MACHINE_CONTROLLER.get(), "Reactor Remote Control Block");
                 add(ModBlocks.MACHINE_CONVERTER_HE_RF.get(), "HE to RF Converter");
                 add(ModBlocks.MACHINE_CONVERTER_RF_HE.get(), "RF to HE Converter");
-                add(ModBlocks.MACHINE_CRYSTALLIZER.get(), "Ore Acidizer");
+                add(ModBlocks.MACHINE_CRYSTALLIZER.get(), "Legacy Acidizer (craft to upgrade)");
                 add(ModBlocks.MACHINE_DETECTOR.get(), "Power Detector");
                 add(ModBlocks.MACHINE_EPRESS.get(), "Electric Press");
                 add(ModBlocks.MACHINE_FENSU.get(), "FEnSU (LEGACY)");
@@ -5048,9 +6779,9 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.MACHINE_FORCEFIELD.get(), "Forcefield Emitter");
                 add(ModBlocks.MACHINE_FUNNEL.get(), "Combinator Funnel");
                 add(ModBlocks.MACHINE_GASCENT.get(), "Gas Centrifuge");
-                add(ModBlocks.MACHINE_ICF_PRESS.get(), "ICF Fuel Pellet Maker");
+                add(ModBlocks.MACHINE_ICF_PRESS.get(), "ICF Pellet Press");
                 add(ModBlocks.MACHINE_KEYFORGE.get(), "Locksmith Table");
-                add(ModBlocks.MACHINE_LARGE_TURBINE.get(), "Industrial Steam Turbine (LEGACY)");
+                add(ModBlocks.MACHINE_LARGE_TURBINE.get(), "Large Steam Turbine");
                 add(ModBlocks.MACHINE_MICROWAVE.get(), "Microwave");
                 add(ModBlocks.MACHINE_MINING_LASER.get(), "Mining Laser");
                 add(ModBlocks.MACHINE_MISSILE_ASSEMBLY.get(), "Missile Assembly Station");
@@ -5058,8 +6789,8 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.MACHINE_PUF6_TANK.get(), "Plutonium Hexafluoride Tank");
                 add(ModBlocks.MACHINE_RADAR.get(), "Radar");
                 add(ModBlocks.MACHINE_RADGEN.get(), "Radiation-Powered Engine");
-                add(ModBlocks.MACHINE_REACTOR.get(), "Breeding Reactor");
-                add(ModBlocks.MACHINE_REACTOR_SMALL.get(), "Research Reactor");
+                add(ModBlocks.MACHINE_REACTOR.get(), "Breeding Reactor (Unported)");
+                add(ModBlocks.MACHINE_REACTOR_SMALL.get(), "Mini Nuclear Reactor (Unported)");
                 add(ModBlocks.MACHINE_REFINERY.get(), "Oil Refinery");
                 add(ModBlocks.MACHINE_SATLINKER.get(), "Satellite ID Manager");
                 add(ModBlocks.MACHINE_SOLAR_BOILER.get(), "Solar Tower Boiler");
@@ -5139,8 +6870,9 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.SEAL_HATCH.get(), "Silo Hatch");
                 add(ModBlocks.SEMTEX.get(), "Semtex");
                 add(ModBlocks.SOYUZ_CAPSULE.get(), "Cargo Landing Capsule");
+                add("container.hbm_m.soyuz_capsule", "Cargo Landing Capsule");
                 add(ModBlocks.SOYUZ_LAUNCHER.get(), "Soyuz Launch Platform");
-                add(ModBlocks.DECO_SOYUZ_ROCKET.get(), "Soyuz Rocket (Decorative)");
+                add(ModBlocks.DECO_SOYUZ_ROCKET.get(), "Soyuz Launch Vehicle");
                 add(ModItems.MISSILE_SOYUZ_LANDER.get(), "Soyuz Landing Module");
                 add(ModBlocks.SPIKES.get(), "Spikes");
                 add(ModBlocks.STALACTITE_ASBESTOS.get(), "Asbestos Stalactite");
@@ -5159,7 +6891,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModBlocks.STONE_RESOURCE_ASBESTOS.get(), "Chrysotile");
                 add(ModBlocks.STONE_RESOURCE_BAUXITE.get(), "Bauxite");
                 add(ModBlocks.STONE_RESOURCE_HEMATITE.get(), "Hematite");
-                add(ModBlocks.STONE_RESOURCE_LIMESTONE.get(), "Limestone");
+                add(ModBlocks.STONE_RESOURCE_LIMESTONE.get(), "Limestone Stratum");
                 add(ModBlocks.STONE_RESOURCE_MALACHITE.get(), "Malachite");
                 add(ModBlocks.STONE_RESOURCE_SULFUR.get(), "Sulfurous Stone");
                 add(ModBlocks.STRUCT_ICF_CORE.get(), "Inertial Confinement Fusion Reactor Core Component");
@@ -5207,12 +6939,6 @@ public class ModLanguageProvider extends LanguageProvider {
 
     private void addDevItemTranslationsEnUs() {
                 add(ModItems.ACETYLENE_TORCH.get(), "Acetylene Welding Torch");
-                add(ModItems.AJR_LEGS.get(), "Steel Ranger Leggings");
-                add(ModItems.AJR_PLATE.get(), "Steel Ranger Chestplate");
-                add(ModItems.AJRO_LEGS.get(), "AJR Power Armor Leggings");
-                add(ModItems.AJRO_PLATE.get(), "AJR Power Armor Chestplate");
-                add(ModItems.ALLOY_LEGS.get(), "Advanced Alloy Leggings (LEGACY)");
-                add(ModItems.ALLOY_PLATE.get(), "Advanced Alloy Chestplate (LEGACY)");
                 add(ModItems.AMMO_ARTY.get(), "16\" Artillery Shell");
                 add(ModItems.AMMO_ARTY_CARGO.get(), "16\" Express Delivery Artillery Shell");
                 add(ModItems.AMMO_ARTY_CHLORINE.get(), "16\" Chlorine Gas Artillery Shell");
@@ -5266,8 +6992,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.APPLE_SCHRABIDIUM.get(), "Schrabidium Apple");
                 add(ModItems.ARC_ELECTRODE.get(), "Graphite Electrode");
                 add(ModItems.ARMOR_POLISH.get(), "ShiningArmor™ Armor Polish");
-                add(ModItems.ASBESTOS_LEGS.get(), "Fire Proximity Leggings");
-                add(ModItems.ASBESTOS_PLATE.get(), "Fire Proximity Chestplate");
                 add(ModItems.ASHGLASSES.get(), "Ash Goggles");
                 add(ModItems.ASSEMBLY_NUKE.get(), "Mini Nuke Shell");
                 add(ModItems.ATTACHMENT_MASK.get(), "Gas Mask Attachable");
@@ -5549,9 +7273,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.BIOMASS.get(), "Biomass");
                 add(ModItems.BIOMASS_COMPRESSED.get(), "Compressed Biomass");
                 add(ModItems.BISMUTH_AXE.get(), "Bismuth Axe");
-                add(ModItems.BISMUTH_LEGS.get(), "Bismuth Kneeguards");
                 add(ModItems.BISMUTH_PICKAXE.get(), "Bismuth Pickaxe");
-                add(ModItems.BISMUTH_PLATE.get(), "Bismuth Shoulderpads, Necklace & Loincloth");
                 add(ModItems.BISMUTH_TOOL.get(), "Magnetic Extractor");
                 add(ModItems.BJ_BOOTS.get(), "Lunar Studded Boots");
                 add(ModItems.BJ_HELMET.get(), "Eyepatch with Thermal Sensor");
@@ -5651,7 +7373,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.CHOPPER_TORSO.get(), "Hunter Chopper Body");
                 add(ModItems.CHOPPER_WING.get(), "Hunter Chopper Wing");
                 add(ModItems.CIGARETTE.get(), "FFI-Brand Cigarette");
-                add(ModItems.CINNEBAR.get(), "Cinnabar");
                 add(ModItems.CIRCUIT_STAR.get(), "StarControl Circuit Board");
                 add(ModItems.CLAY_TABLET.get(), "Clay Tablet");
                 add(ModItems.CMB_AXE.get(), "CMB Steel Axe");
@@ -5670,9 +7391,7 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.COBALT_DECORATED_SHOVEL.get(), "Decorated Cobalt Shovel");
                 add(ModItems.COBALT_DECORATED_SWORD.get(), "Decorated Cobalt Sword");
                 add(ModItems.COBALT_HOE.get(), "Cobalt Hoe");
-                add(ModItems.COBALT_LEGS.get(), "Cobalt Leggings");
                 add(ModItems.COBALT_PICKAXE.get(), "Cobalt Pickaxe");
-                add(ModItems.COBALT_PLATE.get(), "Cobalt Chestplate");
                 add(ModItems.COBALT_SHOVEL.get(), "Cobalt Shovel");
                 add(ModItems.COBALT_SWORD.get(), "Cobalt Sword");
                 add(ModItems.COFFEE.get(), "Coffee");
@@ -5721,7 +7440,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.DETONATOR_DE.get(), "Dead Man's Explosive");
                 add(ModItems.DETONATOR_DEADMAN.get(), "Dead Man's Detonator");
                 add(ModItems.DETONATOR_LASER.get(), "Laser Detonator");
-                add(ModItems.DETONATOR_MULTI.get(), "Multi Detonator");
                 add(ModItems.DEUTERIUM_FILTER.get(), "Deuterium Filter");
                 add(ModItems.DIAMOND_GAVEL.get(), "Diamond Gavel");
                 add(ModItems.DIESELSUIT_BOOTS.get(), "Diesel-Powered High Heels");
@@ -5729,12 +7447,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.DIESELSUIT_LEGS.get(), "Diesel-Powered Leg Servos");
                 add(ModItems.DIESELSUIT_PLATE.get(), "Diesel-Powered Cybernetics");
                 add(ModItems.DISPERSER_CANISTER.get(), " Disperser Canister:");
-                add(ModItems.DNS_BOOTS.get(), "DNT Nano Suit Boots");
-                add(ModItems.DNS_HELMET.get(), "DNT Nano Suit Helmet");
-                add(ModItems.DNS_LEGS.get(), "DNT Nano Suit Leggings");
-                add(ModItems.DNS_PLATE.get(), "DNT Nano Suit Chestplate");
-                add(ModItems.DNT_LEGS.get(), "dineuterium legs");
-                add(ModItems.DNT_PLATE.get(), "dineutrom chestplate");
                 add(ModItems.DNT_SWORD.get(), "dinuatureum sword");
                 add(ModItems.DOOR_METAL.get(), "Metal Door");
                 add(ModItems.DOOR_RED.get(), "Red Door");
@@ -5761,17 +7473,14 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.ELEC_SWORD.get(), "Stunstick");
                 add(ModItems.ENERGY_CORE.get(), "Makeshift Energy Core");
                 add(ModItems.ENTANGLEMENT_KIT.get(), "Entanglement Kit");
-                add(ModItems.ENVSUIT_BOOTS.get(), "M1TTY Environment Suit Boots");
-                add(ModItems.ENVSUIT_LEGS.get(), "M1TTY Environment Suit Leggings");
-                add(ModItems.ENVSUIT_PLATE.get(), "M1TTY Environment Suit Chestplate");
                 add(ModItems.EUPHEMIUM_BOOTS.get(), "Euphemium Boots");
                 add(ModItems.EUPHEMIUM_HELMET.get(), "Euphemium Helmet");
                 add(ModItems.EUPHEMIUM_LEGS.get(), "Euphemium Leggings");
                 add(ModItems.EUPHEMIUM_PLATE.get(), "Euphemium Chestplate");
-                add(ModItems.FAU_BOOTS.get(), "Fau Boots");
-                add(ModItems.FAU_HELMET.get(), "Fau Helmet");
-                add(ModItems.FAU_LEGS.get(), "Fau Leggins");
-                add(ModItems.FAU_PLATE.get(), "Fau Chestplate");
+                add(ModItems.FAU_BOOTS.get(), "FAU Boots");
+                add(ModItems.FAU_HELMET.get(), "FAU Helmet");
+                add(ModItems.FAU_LEGS.get(), "FAU Leggings");
+                add(ModItems.FAU_PLATE.get(), "FAU Chestplate");
                 add(ModItems.FILTER_COAL.get(), "Activated Carbon Filter");
                 add(ModItems.FINS_BIG_STEEL.get(), "Big Steel Grid Fins");
                 add(ModItems.FINS_FLAT.get(), "Flat Steel Casing");
@@ -5838,7 +7547,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.GUN_FIREEXT.get(), "Fire Extinguisher");
                 add(ModItems.GUN_KIT_1.get(), "Gun Oil");
                 add(ModItems.GUN_KIT_2.get(), "Gun Repair Kit");
-                add(ModItems.GUN_PA_RANGED.get(), "Power Armor - Ranged Controller");
                 add(ModItems.HAND_DRILL.get(), "Hand Drill");
                 add(ModItems.HAND_DRILL_DESH.get(), "Desh Hand Drill");
                 add(ModItems.HAZMAT_BOOTS_GREY.get(), "High-Performance Hazmat Boots");
@@ -5847,22 +7555,12 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.HAZMAT_HELMET_GREY.get(), "High-Performance Hazmat Helmet");
                 add(ModItems.HAZMAT_HELMET_RED.get(), "Advanced Hazmat Helmet");
                 add(ModItems.HAZMAT_KIT.get(), "Hazmat Kit");
-                add(ModItems.HAZMAT_LEGS.get(), "Hazmat Leggings");
                 add(ModItems.HAZMAT_LEGS_GREY.get(), "High-Performance Hazmat Leggings");
                 add(ModItems.HAZMAT_LEGS_RED.get(), "Advanced Hazmat Leggings");
-                add(ModItems.HAZMAT_PAA_BOOTS.get(), "PaA Battle Hazmat Suit Boots");
-                add(ModItems.HAZMAT_PAA_HELMET.get(), "PaA Battle Hazmat Suit Helmet");
-                add(ModItems.HAZMAT_PAA_LEGS.get(), "PaA Battle Hazmat Suit Leggings");
-                add(ModItems.HAZMAT_PAA_PLATE.get(), "PaA Battle Hazmat Suit Chestplate");
-                add(ModItems.HAZMAT_PLATE.get(), "Hazmat Chestplate");
                 add(ModItems.HAZMAT_PLATE_GREY.get(), "High-Performance Hazmat Chestplate");
                 add(ModItems.HAZMAT_PLATE_RED.get(), "Advanced Hazmat Chestplate");
                 add(ModItems.HAZMAT_RED_KIT.get(), "Advanced Hazmat Kit");
                 add(ModItems.HEAVY_COMPONENT.get(), "Heavy %s Component");
-                add(ModItems.HEV_BOOTS.get(), "HEV Mark IV Boots");
-                add(ModItems.HEV_HELMET.get(), "HEV Mark IV Helmet");
-                add(ModItems.HEV_LEGS.get(), "HEV Mark IV Leggings");
-                add(ModItems.HEV_PLATE.get(), "HEV Mark IV Chestplate");
                 add(ModItems.HOLOTAPE_DAMAGED.get(), "Damaged Holotape");
                 add(ModItems.HORSESHOE_MAGNET.get(), "Horseshoe Magnet");
                 add(ModItems.HULL_BIG_ALUMINIUM.get(), "Big Aluminium Shell");
@@ -5874,7 +7572,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.ICF_PELLET_DEPLETED.get(), "Depleted ICF Fuel Pellet");
                 add(ModItems.ICF_PELLET_EMPTY.get(), "Empty ICF Fuel Pellet");
                 add(ModItems.INDUSTRIAL_MAGNET.get(), "Industrial Magnet");
-                add(ModItems.INGOT_ALUMINIUM.get(), "Aluminium Ingot");
                 add(ModItems.INJECTOR_5HTP.get(), "5-HTP Autoinjector");
                 add(ModItems.INJECTOR_KNIFE.get(), "8 Inch Blade Autoinjector");
                 add(ModItems.INK.get(), "林 Ink");
@@ -5917,8 +7614,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.LEAD_GAVEL.get(), "Leaden Gavel");
                 add(ModItems.LEMON.get(), "\"Lemon\"");
                 add(ModItems.LINKER.get(), "Telelinker");
-                add(ModItems.LIQUIDATOR_LEGS.get(), "Liquidator Suit Leggins");
-                add(ModItems.LIQUIDATOR_PLATE.get(), "Liquidator Suit Chestplate");
                 add(ModItems.LITHIUM.get(), "Lithium Cube");
                 add(ModItems.LODESTONE.get(), "Lodestone");
                 add(ModItems.LOOP_STEW.get(), "IT Breakfast");
@@ -5926,8 +7621,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.LOOT_10.get(), "Size 10 Missile Loot Crate");
                 add(ModItems.LOOT_15.get(), "Size 15 Missile Loot Crate");
                 add(ModItems.LOOT_MISC.get(), "General Missile Loot Crate");
-                add(ModItems.MAN_CORE.get(), "Plutonium Core");
-                add(ModItems.MAN_IGNITER.get(), "Bomb Firing Unit");
                 add(ModItems.MAN_KIT.get(), "Fat Man Kit");
                 add(ModItems.MARSHMALLOW.get(), "Marshmallow on a Stick");
                 add(ModItems.MASK_OF_INFAMY.get(), "Mask of Infamy");
@@ -6047,8 +7740,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.ORE_SEARED.get(), "Seared %s Ore");
                 add(ModItems.ORE_SEPARATED.get(), "Separated %s Ore");
                 add(ModItems.OVERFUSE.get(), "Singularity Screwdriver");
-                add(ModItems.PAA_LEGS.get(), "PaA Leg Reinforcements");
-                add(ModItems.PAA_PLATE.get(), "PaA Chest Protection Plate");
                 add(ModItems.PADLOCK.get(), "Padlock");
                 add(ModItems.PADLOCK_REINFORCED.get(), "Reinforced Padlock");
                 add(ModItems.PADLOCK_RUSTY.get(), "Rusty Padlock");
@@ -6078,7 +7769,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.PARTICLE_SPARKTICLE.get(), "Sparkticle Capsule");
                 add(ModItems.PARTICLE_STRANGE.get(), "Strange Quark Capsule");
                 add(ModItems.PARTICLE_TACHYON.get(), "Tachyon Capsule");
-                add(ModItems.PARTS_LEGENDARY.get(), "Legendary Parts");
                 add(ModItems.PEAS.get(), "Peas");
                 add(ModItems.PEDESTAL_STEEL.get(), "Steel Pedestal");
                 add(ModItems.PELLET_ANTIMATTER.get(), "Antimatter Cluster");
@@ -6104,7 +7794,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.PILE_ROD_SOURCE.get(), "Chicago Pile Ra226Be Neutron Source");
                 add(ModItems.PILE_ROD_URANIUM.get(), "Chicago Pile Uranium Rod");
                 add(ModItems.PILL_HERBAL.get(), "Herbal Paste");
-                add(ModItems.PILL_IODINE.get(), "Iodine Pill");
                 add(ModItems.PILL_RED.get(), "Red Pill");
                 add(ModItems.PIN.get(), "Bobby Pin");
                 add(ModItems.PIPES_STEEL.get(), "Steel Pipes");
@@ -6118,8 +7807,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.PISTON_SET_STEEL.get(), "Steel Piston Set");
                 add(ModItems.PLAN_C.get(), "Plan C");
                 add(ModItems.PLASTIC_BAG.get(), "Plastic Bag");
-                add(ModItems.PLATE_ALUMINIUM.get(), "Aluminium Plate");
-                add(ModItems.PLATE_POLYMER.get(), "Insulator");
                 add(ModItems.POLAROID.get(), "The Polaroid");
                 add(ModItems.POLLUTION_DETECTOR.get(), "Pollution Detector");
                 add(ModItems.POWER_NET_TOOL.get(), "Cable Network Analysis Tool");
@@ -6139,7 +7826,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.RBMK_FUEL_HEA242.get(), "HEA-242 RBMK Fuel Rod");
                 add(ModItems.RBMK_FUEL_HEAUS.get(), "HEAus RBMK Fuel Rod");
                 add(ModItems.RBMK_FUEL_HEN.get(), "HEN RBMK Fuel Rod");
-                add(ModItems.RBMK_FUEL_HEP_ALT.get(), "HEP-239 RBMK Fuel Rod");
                 add(ModItems.RBMK_FUEL_HEP241.get(), "HEP-241 RBMK Fuel Rod");
                 add(ModItems.RBMK_FUEL_HES.get(), "HES RBMK Fuel Rod");
                 add(ModItems.RBMK_FUEL_HEU233.get(), "HEU-233 RBMK Fuel Rod");
@@ -6200,15 +7886,11 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.ROBES_HELMET.get(), "Casual Hoodie");
                 add(ModItems.ROBES_LEGS.get(), "Casual Pants");
                 add(ModItems.ROBES_PLATE.get(), "Casual Sweater");
-                add(ModItems.ROCKET_FUEL.get(), "Solid Fuel (Rocket Propellant)");
+                add(ModItems.ROCKET_FUEL.get(), "Missile Solid Propellant");
                 add(ModItems.ROD_DUAL_EMPTY.get(), "Empty Dual Rod");
                 add(ModItems.ROD_EMPTY.get(), "Empty Rod");
                 add(ModItems.ROD_OF_DISCORD.get(), "Rod of Discord");
                 add(ModItems.ROD_QUAD_EMPTY.get(), "Empty Quad Rod");
-                add(ModItems.RPA_BOOTS.get(), "Remnants Power Armor Boots");
-                add(ModItems.RPA_HELMET.get(), "Remnants Power Armor Helmet");
-                add(ModItems.RPA_LEGS.get(), "Remnants Power Armor Leggings");
-                add(ModItems.RPA_PLATE.get(), "Remnants Power Armor Chestplate");
                 add(ModItems.RTG_UNIT.get(), "RTG Unit");
                 add(ModItems.RTTY_PAGER.get(), "Redstone-over-Radio Pager");
                 add(ModItems.RUNE_BLANK.get(), "Blank Catalyst Matrix");
@@ -6222,8 +7904,45 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.SAT_COORD.get(), "Satellite Designator");
                 add(ModItems.SAT_DESIGNATOR.get(), "Satellite Laser Designator");
                 add(ModItems.SAT_GERALD.get(), "Gerald The Construction Android");
+                add(ModItems.SAT_BASE.get(), "Orbital Satellite Bus");
+                add(ModItems.SAT_LASER.get(), "Orbital Death Ray");
+                add(ModItems.SAT_RADAR.get(), "LEO Radar Satellite");
+                add(ModItems.SAT_MAPPER.get(), "Orbital Mapper Satellite");
+                add(ModItems.SAT_RESONATOR.get(), "Xenium Resonator Satellite");
+                add(ModItems.SAT_DEPTH_SCANNER.get(), "Orbital Depth Scanner");
+                add(ModItems.SAT_PRECISION_LASER.get(), "Precision Orbital Laser");
+                add(ModItems.SAT_DETECTOR.get(), "UWB Emission Detector Satellite");
+                add(ModItems.SAT_RAY_SCAN.get(), "Narrowband Ray Scanner Satellite");
+                add(ModItems.SAT_SCIENCE.get(), "Orbital Science Probe");
                 add("tooltip.hbm_m.satchip.freq", "Frequency: %s");
                 add("message.hbm_m.satchip.freq_set", "Frequency set to %s");
+                add("message.hbm_m.satellite.no_coordinate_action", "This satellite has no coordinate action.");
+                add("message.hbm_m.satellite.status_ready", "%s is ready.");
+                add("message.hbm_m.satellite.not_connected", "No satellite answers on frequency %s.");
+                add("message.hbm_m.satellite.connected", "Frequency %s connected to %s.");
+                add("message.hbm_m.satellite.weapons_disabled", "Orbital weapons are disabled by the server.");
+                add("message.hbm_m.satellite.cooldown", "Satellite recharging: %s seconds remaining.");
+                add("message.hbm_m.satellite.outside_world_border", "Target is outside the world border.");
+                add("message.hbm_m.satellite.strike_queue_full", "Orbital strike queue is full.");
+                add("message.hbm_m.satellite.strike_rejected", "Orbital strike was rejected.");
+                add("message.hbm_m.satellite.death_ray_locked", "Death Ray locked: %s, %s, %s. Impact in %s seconds.");
+                add("message.hbm_m.satellite.death_ray_ready", "Death Ray charged and ready.");
+                add("message.hbm_m.satellite.precision_locked", "Precision laser locked: %s, %s, %s.");
+                add("message.hbm_m.satellite.precision_ready", "Precision laser charged and ready.");
+                add("message.hbm_m.satellite.horizons_used", "Horizons has already been expended.");
+                add("message.hbm_m.satellite.horizons_ready", "Horizons is armed for one deployment.");
+                add("message.hbm_m.satellite.miner_ready", "%s mining cargo is ready for a landing pad.");
+                add("message.hbm_m.satellite.miner_cooldown", "%s mining cargo returns in %s seconds.");
+                add("message.hbm_m.satellite.utility_status", "%s target: %s, %s.");
+                add("message.hbm_m.satellite.mapper_result", "Map %s,%s: surface Y=%s, biome=%s, visible players=%s.");
+                add("message.hbm_m.satellite.scanner_result", "Depth scan %s,%s: %s ore samples; deepest=%s at Y=%s.");
+                add("message.hbm_m.satellite.radar_result", "Radar contacts: %s; nearest: %s.");
+                add("message.hbm_m.satellite.resonator_arrival", "Xenium transfer complete at %s, %s, %s.");
+                add("message.hbm_m.satellite.relay_message", "%s relayed %s coordinates: %s, %s, %s.");
+                add("message.hbm_m.satellite.detector_result", "Emission survey %s,%s: ambient radiation %s RAD/s.");
+                add("message.hbm_m.satellite.ray_scan_result", "Ray scan: %s at %s, %s, %s; light emission %s.");
+                add("message.hbm_m.satellite.science_result", "Science probe: biome=%s, surface=%s, sea level=%s, dimension=%s.");
+                add("container.hbm_m.sat_dock", "Satellite Cargo Landing Pad");
                 add(ModItems.SAT_HEAD_SCANNER.get(), "M700 Survey Scanner");
                 add(ModItems.SAT_INTERFACE.get(), "Satellite Control Interface");
                 add(ModItems.SAT_LUNAR_MINER.get(), "Lunar Mining Ship");
@@ -6247,8 +7966,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.SCRAPS.get(), "%s Scraps");
                 add(ModItems.SCREWDRIVER_DESH.get(), "Desh Screwdriver");
                 add(ModItems.SCRUMPY.get(), "Bottle of Scrumpy");
-                add(ModItems.SECURITY_LEGS.get(), "Security Leggings");
-                add(ModItems.SECURITY_PLATE.get(), "Security Chestplate");
                 add(ModItems.SEG_10.get(), "Size 10 Connector");
                 add(ModItems.SEG_15.get(), "Size 15 Connector");
                 add(ModItems.SEG_20.get(), "Size 20 Connector");
@@ -6266,12 +7983,20 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.SIOX.get(), "SiOX Cancer Medication");
                 add(ModItems.SIPHON.get(), "Siphon");
                 add(ModItems.SMASHING_HAMMER.get(), "Smashing Hammer");
-                add(ModItems.SOLID_FUEL.get(), "Solid Fuel");
-                add(ModItems.SOLID_FUEL_BF.get(), "Solid Fuel (Balefire)");
                 add(ModItems.SOLID_FUEL_PRESTO.get(), "Presto Log");
                 add(ModItems.SOLID_FUEL_PRESTO_BF.get(), "Presto Log (Balefire)");
                 add(ModItems.SOLID_FUEL_PRESTO_TRIPLET.get(), "Boosted Presto Logs");
                 add(ModItems.SOLID_FUEL_PRESTO_TRIPLET_BF.get(), "Boosted Presto Logs (Balefire)");
+                add(ModItems.N2_KIT.get(), "N² Mine Test Kit");
+                add(ModItems.BALEFIRE_KIT.get(), "Balefire Bomb Test Kit");
+                add("tooltip.hbm_m.bomb_kit.contents", "Unpacks the bomb shell, validated components, protection, and test tools.");
+                add("tooltip.hbm_m.bomb_kit.inventory_warning", "Leave inventory space before opening.");
+                add("message.hbm_m.bomb_kit.definition_missing", "Bomb definition unavailable: %s");
+                add("tooltip.hbm_m.custom_missile.pad_fuel.kerosene", "Launch pad: kerosene + hydrogen peroxide");
+                add("tooltip.hbm_m.custom_missile.pad_fuel.hydrogen", "Launch pad: hydrogen + oxygen");
+                add("tooltip.hbm_m.custom_missile.pad_fuel.xenon", "Launch pad: xenon (fuel tank only)");
+                add("tooltip.hbm_m.custom_missile.pad_fuel.balefire", "Launch pad: balefire + hydrogen peroxide");
+                add("tooltip.hbm_m.custom_missile.pad_fuel.solid", "Launch pad: Missile Solid Propellant in the fuel slot (250 units each)");
                 add(ModItems.SOLINIUM_CORE.get(), "Semi-Stable Solinium Core");
                 add(ModItems.SOLINIUM_IGNITER.get(), "SOL Pulse Igniter");
                 add(ModItems.SOLINIUM_KIT.get(), "Solinium Kit");
@@ -6287,16 +8012,12 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.STAMP_44.get(), ".44 Magnum Stamp");
                 add(ModItems.STAMP_50.get(), "Large Caliber Stamp");
                 add(ModItems.STAMP_9.get(), "Small Caliber Stamp");
-                add(ModItems.STARMETAL_LEGS.get(), "Starmetal Leggings");
-                add(ModItems.STARMETAL_PLATE.get(), "Starmetal Chestplate");
                 add(ModItems.STATIC_SANDWICH.get(), "Sandwich Garnished with TV Static");
                 add(ModItems.STEALTH_BOY.get(), "Stealth Device");
                 add(ModItems.STEAMSUIT_BOOTS.get(), "Steam Suit Boots");
                 add(ModItems.STEAMSUIT_HELMET.get(), "Steam Suit Respirator Helmet");
                 add(ModItems.STEAMSUIT_LEGS.get(), "Steam Suit Leggings");
                 add(ModItems.STEAMSUIT_PLATE.get(), "Steam Suit Chestplate");
-                add(ModItems.STEEL_LEGS.get(), "Steel Leggings");
-                add(ModItems.STEEL_PLATE.get(), "Steel Chestplate");
                 add(ModItems.STICK_C4.get(), "Stick of C-4");
                 add(ModItems.STICK_DYNAMITE.get(), "Stick of Dynamite");
                 add(ModItems.STICK_DYNAMITE_FISHING.get(), "Stick of Fishing Dynamite");
@@ -6325,8 +8046,6 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.THERMO_ELEMENT.get(), "Thermoelectric Element");
                 add(ModItems.THRUSTER_NUCLEAR.get(), "LV-N Nuclear Rocket Engine");
                 add(ModItems.TITANIUM_FILTER.get(), "Titanium Filter");
-                add(ModItems.TITANIUM_LEGS.get(), "Titanium Leggings");
-                add(ModItems.TITANIUM_PLATE.get(), "Titanium Chestplate");
                 add(ModItems.TRENCHMASTER_BOOTS.get(), "Trenchmaster's Boots");
                 add(ModItems.TRENCHMASTER_HELMET.get(), "Trenchmaster's Helmet");
                 add(ModItems.TRENCHMASTER_LEGS.get(), "Trenchmaster's Leggings");
@@ -6366,6 +8085,240 @@ public class ModLanguageProvider extends LanguageProvider {
                 add(ModItems.WRENCH_FLIPPED.get(), "Blade on a Wrench");
                 add(ModItems.XANAX.get(), "NAXA Anti-Digamma Medication");
                 add(ModItems.ZIRCONIUM_LEGS.get(), "Zirconium Pants");
+
+                ModItems.MISSILE_PART_ITEMS.forEach((path, item) -> {
+                    if (!path.startsWith("mp_c_")) add(item.get(), humanizeMissilePart(path));
+                });
+                add("tooltip.hbm_m.missile_part.type", "Type: %s");
+                add("tooltip.hbm_m.missile_part.payload", "Payload: %s (strength %.1f)");
+                add("tooltip.hbm_m.missile_part.weight", "Weight: %.1f t");
+                add("tooltip.hbm_m.missile_part.fuel", "Fuel: %s (capacity %.0f mB)");
+                add("tooltip.hbm_m.missile_part.thruster", "Fuel: %s, use %.2f/t, lift %.1f t");
+                add("tooltip.hbm_m.missile_part.inaccuracy", "Inaccuracy: %.2f%%");
+                add("tooltip.hbm_m.missile_part.health", "Health: %.1f HP");
+                add("tooltip.hbm_m.missile_part.author", "By %s");
+                add("tooltip.hbm_m.missile_part.unavailable", "Definition unavailable");
+                add("tooltip.hbm_m.custom_missile.invalid", "Invalid missile data: %s");
+                add("tooltip.hbm_m.custom_missile.unassembled", "No assembled components");
+                add("tooltip.hbm_m.custom_missile.payload", "Payload: %s (strength %.1f)");
+                add("tooltip.hbm_m.custom_missile.fuel", "Fuel: %s, %.0f mB at %.2f mB/t");
+                add("tooltip.hbm_m.custom_missile.guidance", "Target deviation: %.2f%%");
+                add("tooltip.hbm_m.custom_missile.health", "Airframe health: %.1f HP");
+                add("tooltip.hbm_m.custom_missile.size", "Airframe: %s to %s");
+    }
+
+    /**
+     * Translations for runtime-facing systems which used to expose raw keys.
+     * Keep this separate from the legacy translation table so every supported
+     * locale receives a readable fallback when a newly restored sound or item
+     * does not yet have a hand-authored translation.
+     */
+    private void addRuntimeFixTranslations() {
+        boolean russian = "ru_ru".equals(this.locale);
+
+        add("container.hbm_m.fracking_tower", russian ? "Фрекинговая вышка" : "Fracking Tower");
+        add("screen.hbm_m.flash_warning.title", russian ? "Предупреждение о фоточувствительности" : "Photosensitivity Warning");
+        add("screen.hbm_m.flash_warning.line1", russian
+                ? "Ядерные взрывы могут сопровождаться яркими вспышками."
+                : "Nuclear detonations can display intense flashing light.");
+        add("screen.hbm_m.flash_warning.line2", russian
+                ? "Режим «Без вспышки» заменяет их плавным затемнением."
+                : "No Flash replaces them with a smooth dark pulse.");
+        add("screen.hbm_m.flash_warning.remember", russian ? "Запомнить мой выбор" : "Remember my choice");
+        add("screen.hbm_m.flash_warning.no_flash", russian ? "Без вспышки" : "No Flash");
+        add("screen.hbm_m.flash_warning.yes", russian ? "Да, включить вспышки" : "Yes, Enable Flashes");
+        add("option.hbm_m.nuclear_flashes", russian ? "Ядерные вспышки" : "Nuclear Flashes");
+        add("option.hbm_m.nuclear_flashes.tooltip", russian
+                ? "Показывать яркие вспышки ядерных взрывов. Если выключено, используется плавное затемнение."
+                : "Show bright nuclear detonation flashes. When disabled, a smooth dark pulse is used instead.");
+
+        addConfigFieldTranslation("enableNuclearFlashes",
+                russian ? "Ядерные вспышки" : "Nuclear flashes",
+                russian ? "Показывать яркую вспышку вместо безопасного плавного затемнения."
+                        : "Show a bright flash instead of the safer smooth dark pulse.");
+        addConfigFieldTranslation("rememberNuclearFlashChoice",
+                russian ? "Запомнить выбор вспышек" : "Remember flash choice",
+                russian ? "Не показывать предупреждение снова после подтверждения выбора."
+                        : "Do not show the photosensitivity prompt again after confirming a choice.");
+        addConfigFieldTranslation("nuclearCloudletLimitFancy",
+                russian ? "Облака взрыва (детально)" : "Fancy nuclear cloudlets",
+                russian ? "Максимальное число частиц облака при детальной графике."
+                        : "Maximum simulated nuclear cloudlets with fancy graphics.");
+        addConfigFieldTranslation("nuclearCloudletLimitFast",
+                russian ? "Облака взрыва (быстро)" : "Fast nuclear cloudlets",
+                russian ? "Максимальное число частиц облака при быстрой графике."
+                        : "Maximum simulated nuclear cloudlets with fast graphics.");
+        addConfigFieldTranslation("nuclearParticleFrameBudget",
+                russian ? "Частицы взрыва за кадр" : "Nuclear particles per frame",
+                russian ? "Максимальное число частиц ядерного облака, отрисовываемых за кадр."
+                        : "Maximum nuclear cloud particles rendered in one frame.");
+        addConfigFieldTranslation("nuclearWeaponsBreakBedrock",
+                russian ? "Ядерное оружие разрушает бедрок" : "Nuclear weapons break bedrock",
+                russian ? "Разрешить настоящему ядерному оружию разрушать только обычный бедрок во внутреннем радиусе."
+                        : "Allow true nuclear weapons to destroy vanilla bedrock inside their smaller inner radius.");
+        addConfigFieldTranslation("maxNuclearBedrockRadius",
+                russian ? "Максимальный радиус разрушения бедрока" : "Maximum bedrock-breaking radius",
+                russian ? "Ограничивает внутренний радиус разрушения бедрока ядерным оружием."
+                        : "Caps the inner radius in which nuclear weapons may destroy vanilla bedrock.");
+
+        add(ModItems.PLATE_CAST_IRON.get(), russian ? "Литая железная пластина" : "Cast Iron Plate");
+        add(ModItems.PLATE_CAST_STEEL.get(), russian ? "Литая стальная пластина" : "Cast Steel Plate");
+        add(ModItems.PLATE_CAST_LEAD.get(), russian ? "Литая свинцовая пластина" : "Cast Lead Plate");
+        add(ModItems.POWDER_POWER.get(), russian ? "Энергетический порошок" : "Energy Powder");
+        add(ModItems.PLATE_CAST_COPPER.get(), russian ? "Литая медная пластина" : "Cast Copper Plate");
+        add(ModItems.PLATE_CAST_GOLD.get(), russian ? "Литая золотая пластина" : "Cast Gold Plate");
+        add(ModItems.PLATE_CAST_TITANIUM.get(), russian ? "Литая титановая пластина" : "Cast Titanium Plate");
+        add(ModItems.PLATE_CAST_ALUMINIUM.get(), russian ? "Литая алюминиевая пластина" : "Cast Aluminium Plate");
+        add(ModItems.PLATE_CAST_TUNGSTEN.get(), russian ? "Литая вольфрамовая пластина" : "Cast Tungsten Plate");
+        add(ModItems.PLATE_CAST_ZIRCONIUM.get(), russian ? "Литая циркониевая пластина" : "Cast Zirconium Plate");
+        add(ModItems.PLATE_CAST_OSMIRIDIUM.get(), russian ? "Литая осмиридиевая пластина" : "Cast Osmiridium Plate");
+        add(ModItems.PLATE_CAST_ALLOY.get(), russian ? "Литая пластина из сплава" : "Cast Advanced Alloy Plate");
+        add(ModItems.PLATE_CAST_DURA_STEEL.get(), russian ? "Литая пластина дюрастали" : "Cast Dura Steel Plate");
+        add(ModItems.PLATE_CAST_DESH.get(), russian ? "Литая пластина деша" : "Cast Desh Plate");
+        add(ModItems.PLATE_CAST_STAR_METAL.get(), russian ? "Литая пластина звёздного металла" : "Cast Starmetal Plate");
+        add(ModItems.PLATE_CAST_TCALLOY.get(), russian ? "Литая пластина TC-сплава" : "Cast TC Alloy Plate");
+        add(ModItems.PLATE_CAST_CDALLOY.get(), russian ? "Литая пластина CD-сплава" : "Cast CD Alloy Plate");
+        add(ModItems.PLATE_CAST_CMB.get(), russian ? "Литая пластина CMB-стали" : "Cast CMB Steel Plate");
+        add(ModItems.PLATE_CAST_SCHRABIDIUM.get(), russian ? "Литая шрабидиевая пластина" : "Cast Schrabidium Plate");
+        add(ModItems.PLATE_CAST_BBRONZE.get(), russian ? "Литая висмутовая бронзовая пластина" : "Cast Bismuth Bronze Plate");
+        add(ModItems.PLATE_CAST_ABRONZE.get(), russian ? "Литая мышьяковая бронзовая пластина" : "Cast Arsenic Bronze Plate");
+        add(ModItems.PLATE_CAST_SATURNITE.get(), russian ? "Литая сатурнитовая пластина" : "Cast Saturnite Plate");
+
+        add(ModItems.PLATE_WELDED_IRON.get(), russian ? "Сварная железная пластина" : "Welded Iron Plate");
+        add(ModItems.PLATE_WELDED_STEEL.get(), russian ? "Сварная стальная пластина" : "Welded Steel Plate");
+        add(ModItems.PLATE_WELDED_COPPER.get(), russian ? "Сварная медная пластина" : "Welded Copper Plate");
+        add(ModItems.PLATE_WELDED_TITANIUM.get(), russian ? "Сварная титановая пластина" : "Welded Titanium Plate");
+        add(ModItems.PLATE_WELDED_ALUMINIUM.get(), russian ? "Сварная алюминиевая пластина" : "Welded Aluminium Plate");
+        add(ModItems.PLATE_WELDED_TUNGSTEN.get(), russian ? "Сварная вольфрамовая пластина" : "Welded Tungsten Plate");
+        add(ModItems.PLATE_WELDED_ZIRCONIUM.get(), russian ? "Сварная циркониевая пластина" : "Welded Zirconium Plate");
+        add(ModItems.PLATE_WELDED_OSMIRIDIUM.get(), russian ? "Сварная осмиридиевая пластина" : "Welded Osmiridium Plate");
+        add(ModItems.PLATE_WELDED_TCALLOY.get(), russian ? "Сварная пластина TC-сплава" : "Welded TC Alloy Plate");
+        add(ModItems.PLATE_WELDED_CDALLOY.get(), russian ? "Сварная пластина CD-сплава" : "Welded CD Alloy Plate");
+        add(ModItems.PLATE_WELDED_CMB.get(), russian ? "Сварная пластина CMB-стали" : "Welded CMB Steel Plate");
+
+        String[][] subtitles = {
+                {"sounds.hbm_m.subtitle.alarm_6", "Alarm sounds"},
+                {"sounds.hbm_m.subtitle.assembler_cut", "Assembler cuts"},
+                {"sounds.hbm_m.subtitle.assembler_operate", "Assembler operates"},
+                {"sounds.hbm_m.subtitle.assembler_start", "Assembler starts"},
+                {"sounds.hbm_m.subtitle.assembler_stop", "Assembler stops"},
+                {"sounds.hbm_m.subtitle.assembler_strike", "Assembler strikes"},
+                {"sounds.hbm_m.subtitle.chemical_plant", "Chemical plant operates"},
+                {"sounds.hbm_m.subtitle.chungus_turbine", "Turbine roars"},
+                {"sounds.hbm_m.subtitle.cratebreak1", "Crate breaks"},
+                {"sounds.hbm_m.subtitle.cratebreak2", "Crate breaks"},
+                {"sounds.hbm_m.subtitle.cratebreak4", "Crate breaks"},
+                {"sounds.hbm_m.subtitle.cratebreak5", "Crate breaks"},
+                {"sounds.hbm_m.subtitle.door_move_2", "Heavy door moves"},
+                {"sounds.hbm_m.subtitle.door_shut_1", "Heavy door shuts"},
+                {"sounds.hbm_m.subtitle.door_slide_opened_1", "Sliding door opens"},
+                {"sounds.hbm_m.subtitle.door_slide_opening_1", "Sliding door slides"},
+                {"sounds.hbm_m.subtitle.door_wgh_big_start", "Blast door starts"},
+                {"sounds.hbm_m.subtitle.door_wgh_big_stop", "Blast door stops"},
+                {"sounds.hbm_m.subtitle.silo_hatch_open", "Silo hatch opens"},
+                {"sounds.hbm_m.subtitle.silo_hatch_close", "Silo hatch closes"},
+                {"sounds.hbm_m.subtitle.garage_move", "Garage door moves"},
+                {"sounds.hbm_m.subtitle.garage_stop", "Garage door stops"},
+                {"sounds.hbm_m.subtitle.large_turbine", "Large turbine roars"},
+                {"sounds.hbm_m.subtitle.lever_1", "Lever clicks"},
+                {"sounds.hbm_m.subtitle.metal_box_close", "Metal box closes"},
+                {"sounds.hbm_m.subtitle.metal_box_open", "Metal box opens"},
+                {"sounds.hbm_m.subtitle.metal_stop_1", "Metal mechanism stops"},
+                {"sounds.hbm_m.subtitle.motor", "Motor hums"},
+                {"sounds.hbm_m.subtitle.press", "Press stamps"},
+                {"sounds.hbm_m.subtitle.shredder", "Shredder grinds"},
+                {"sounds.hbm_m.subtitle.siren", "Siren wails"},
+                {"sounds.hbm_m.subtitle.sliding_door_opened", "Sliding door opens"},
+                {"sounds.hbm_m.subtitle.sliding_door_opening", "Sliding door slides"},
+                {"sounds.hbm_m.subtitle.sliding_door_shut", "Sliding door shuts"},
+                {"sounds.hbm_m.subtitle.sonar_ping", "Sonar pings"},
+                {"subtitle.hbm_m.block.switch.on", "Switch clicks"},
+                {"sounds.hbm_m.subtitle.transition_seal_close", "Transition seal closes"},
+                {"sounds.hbm_m.subtitle.transition_seal_open", "Transition seal opens"},
+                {"sounds.hbm_m.subtitle.vault_scrape", "Vault door scrapes"},
+                {"sounds.hbm_m.subtitle.vault_thud", "Vault door thuds"},
+                {"sounds.hbm_m.subtitle.wgh_start", "Heavy mechanism starts"},
+                {"sounds.hbm_m.subtitle.wgh_stop", "Heavy mechanism stops"},
+                {"sounds.hbm_m.bombdet1", "Bomb timer ticks"},
+                {"sounds.hbm_m.bombdet2", "Bomb timer ticks"},
+                {"sounds.hbm_m.bombdet3", "Bomb timer ticks"},
+                {"sounds.hbm_m.bomber1", "Bomber approaches"},
+                {"sounds.hbm_m.bomber2", "Bomber passes"},
+                {"sounds.hbm_m.bombwhistle", "Bomb whistles"},
+                {"sounds.hbm_m.subtitle.bounce", "Object bounces"},
+                {"sounds.hbm_m.click", "Mechanism clicks"},
+                {"sounds.hbm_m.crateclose", "Crate closes"},
+                {"sounds.hbm_m.crateopen", "Crate opens"},
+                {"sounds.hbm_m.explosionlargefar", "Distant large explosion"},
+                {"sounds.hbm_m.explosionlargenear", "Large explosion"},
+                {"sounds.hbm_m.explosionsmallfar1", "Distant explosion"},
+                {"sounds.hbm_m.explosionsmallfar2", "Distant explosion"},
+                {"sounds.hbm_m.explosionsmallnear1", "Explosion"},
+                {"sounds.hbm_m.explosionsmallnear2", "Explosion"},
+                {"sounds.hbm_m.explosionsmallnear3", "Explosion"},
+                {"sounds.hbm_m.explosiontiny", "Small explosion"},
+                {"sounds.hbm_m.grenadetrigger", "Grenade fuse ignites"},
+                {"sounds.hbm_m.missile_takeoff", "Missile launches"},
+                {"sounds.hbm_m.mukeexplosion", "Nuclear explosion"},
+                {"item.hbm_m.music_disc_bunker.desc", "Bunker Theme"},
+                {"sounds.hbm_m.nuclear_explosion", "Nuclear explosion"},
+                {"sounds.hbm_m.oldexplosion", "Explosion"},
+                {"subtitles.hbm_m.soyuz_alarm", "Soyuz claims a victim"},
+                {"subtitles.hbm_m.soyuz_chime", "Soyuz chime sounds"},
+                {"subtitles.hbm_m.soyuz_countdown", "Soyuz countdown alarm sounds"},
+                {"subtitles.hbm_m.soyuz_ready", "Soyuz reports ready"},
+                {"subtitles.hbm_m.soyuz_takeoff", "Soyuz launches"},
+                {"sounds.hbm_m.techbleep", "Console bleeps"},
+                {"sounds.hbm_m.techboop", "Console boops"},
+                {"sounds.hbm_m.subtitle.extract", "Tool extracts part"},
+                {"sounds.hbm_m.subtitle.repair", "Tool repairs"}
+        };
+        for (String[] subtitle : subtitles) {
+            add(subtitle[0], subtitle[1]);
+        }
+    }
+
+    private void addSolidFuelHeaterConfigTranslations() {
+        boolean ru="ru_ru".equals(locale);
+        String[] families={"Log","Wood","Coal","Lignite","Coke","Solid","Rocket","Balefire"};
+        String[] english={"logs","wood, planks and sawdust","coal","lignite","coke","solid fuel","rocket fuel","Balefire fuel"};
+        String[] russian={"брёвна","древесина, доски и опилки","уголь","лигнит","кокс","твёрдое топливо","ракетное топливо","балефайр"};
+        for(String group:java.util.List.of("firebox","heatingOven")){
+            String machine=group.equals("firebox")?(ru?"Топка: ":"Firebox: "):(ru?"Нагревательная печь: ":"Heating Oven: ");
+            addConfigFieldTranslation(group+".baseHeat",machine+(ru?"базовый нагрев":"base heat"),
+                    ru?"TU за такт до множителя вида топлива. Ноль отключает новый розжиг; уже горящее топливо сохраняет свой расчёт.":"TU per tick before the fuel-family multiplier. Zero disables new ignition; an existing burn keeps its original quote.");
+            addConfigFieldTranslation(group+".burnTimeMultiplier",machine+(ru?"множитель длительности":"burn duration multiplier"),
+                    ru?"Применяется после длительности вида топлива с округлением вниз. Ноль оставляет один оплаченный такт розжига.":"Applied after the fuel-family duration, rounding down. Zero still pays one ignition epoch.");
+            addConfigFieldTranslation(group+".heatCap",machine+(ru?"теплоёмкость, TU":"heat capacity, TU"),
+                    ru?"Уменьшение не удаляет уже накопленное тепло. Заполненный нагреватель приостанавливает горение без бесплатного тепла.":"Lowering this retains already-earned heat. Full storage pauses the burn without creating free heat.");
+            if(group.equals("heatingOven"))addConfigFieldTranslation(group+".heatPullEfficiency",machine+(ru?"КПД передачи снизу":"below-source transfer efficiency"),
+                    ru?"Сохраняемая доля фактически извлечённого тепла источника снизу; остальное учитывается как потери.":"Retained fraction of heat actually extracted from the source below; the remainder is accounted as transfer loss.");
+            for(int i=0;i<families.length;i++){
+                String family=ru?russian[i]:english[i];
+                addConfigFieldTranslation(group+".time"+families[i],machine+family+(ru?" — время":" duration"),
+                        ru?"Множитель времени топлива Forge до машинного множителя. Ноль отключает новый розжиг этого вида; текущий цикл не меняется.":"Forge fuel-time multiplier before the machine multiplier. Zero disables new ignition for this family; an active burn is unchanged.");
+                addConfigFieldTranslation(group+".heat"+families[i],machine+family+(ru?" — нагрев":" heat"),
+                        ru?"Множитель базового нагрева с округлением вниз. Ноль отключает новый розжиг; уже оплаченный цикл сохраняет свою скорость.":"Base-heat multiplier, rounding down. Zero disables new ignition; an already-paid active burn keeps its original rate.");
+            }
+        }
+    }
+
+    private void addConfigFieldTranslation(String field, String name, String tooltip) {
+        add("config.hbm_m.field." + field, name);
+        add("config.hbm_m.field." + field + ".tooltip", tooltip);
+        add("text.autoconfig.hbm_m.option." + field, name);
+        add("text.autoconfig.hbm_m.option." + field + ".@Tooltip", tooltip);
+    }
+
+    private static String humanizeMissilePart(String path) {
+        String value = path.replace("mp_", "").replace('_', ' ');
+        StringBuilder result = new StringBuilder("Missile ");
+        for (String word : value.split(" ")) {
+            if (word.isEmpty()) continue;
+            if (word.matches("\\d+")) result.append(word).append(' ');
+            else result.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1)).append(' ');
+        }
+        return result.toString().trim();
     }
 }
 //?}

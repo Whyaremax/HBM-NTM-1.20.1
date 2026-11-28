@@ -16,7 +16,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import dev.architectury.registry.registries.RegistrySupplier;
-import dev.architectury.registry.registries.RegistrySupplier;
 
 public final class AnvilRecipeGenerator {
     private AnvilRecipeGenerator() { }
@@ -32,6 +31,22 @@ public final class AnvilRecipeGenerator {
     }
 
     private static void registerCombineRecipes(Consumer<FinishedRecipe> writer) {
+        registerCombineRecipe(writer, "murky", "wings_murk", stack(ModItems.WINGS_LIMP),
+                stack(ModItems.PARTICLE_TACHYON), stack(ModItems.WINGS_MURK), AnvilTier.MURKY);
+
+        registerCombineRecipe(writer, "oil", "meteorite_forged",
+                stack(ModItems.getIngot(ModIngots.METEORITE_HOT), 1),
+                stack(ModItems.getIngot(ModIngots.METEORITE_HOT), 1),
+                stack(ModItems.getIngot(ModIngots.METEORITE_FORGED_HOT), 1),
+                AnvilTier.OIL);
+
+        for (int fold = 0; fold < ModItems.CHAINSTEEL_FOLDS; fold++) {
+            var input = stack(ModItems.dustedSteel(fold, true));
+            var next = fold + 1 == ModItems.CHAINSTEEL_FOLDS
+                    ? ModItems.getIngot(ModIngots.CHAINSTEEL_HOT) : ModItems.dustedSteel(fold + 1, true);
+            registerCombineRecipe(writer, "oil", "chainsteel_fold_" + (fold + 1),
+                    input, input.copy(), stack(next), AnvilTier.OIL);
+        }
 
         registerCombineRecipe(writer, "iron", "silicon",
                 stack(ModItems.CINNABAR.get(), 1),
@@ -98,6 +113,69 @@ public final class AnvilRecipeGenerator {
     }
 
     private static void registerCraftRecipes(Consumer<FinishedRecipe> writer) {
+        AnvilRecipeBuilder.anvilRecipe(ItemStack.EMPTY, ItemStack.EMPTY, stack(ModItems.WINGS_LIMP), AnvilTier.STEEL)
+                .withOverlay(AnvilRecipe.OverlayType.CONSTRUCTION)
+                .addInventoryRequirement(new ItemStack(Items.BONE, 16))
+                .addInventoryRequirement(new ItemStack(Items.LEATHER, 4))
+                .addInventoryRequirement(new ItemStack(Items.FEATHER, 24))
+                .save(writer, ResourceLocation.fromNamespaceAndPath("hbm_m", "armor/wings_limp"));
+
+        AnvilRecipeBuilder.anvilRecipe(ItemStack.EMPTY, ItemStack.EMPTY, stack(ModItems.PLATE_ARMOR_TITANIUM), AnvilTier.STEEL)
+                .withOverlay(AnvilRecipe.OverlayType.CONSTRUCTION)
+                .addInventoryRequirement(ForgeMaterialCompat.ingredient(ModItems.PLATE_TITANIUM.get()), 2)
+                .addInventoryRequirement(ForgeMaterialCompat.ingredient(ModItems.getIngot(ModIngots.STEEL).get()), 1)
+                .addInventoryRequirement(new ItemStack(ModItems.BOLT_STEEL.get(), 4))
+                .save(writer, ResourceLocation.fromNamespaceAndPath("hbm_m", "armor/plate_armor_titanium"));
+
+        AnvilRecipeBuilder.anvilRecipe(ItemStack.EMPTY, ItemStack.EMPTY, new ItemStack(ModItems.PLATE_ARMOR_AJR.get(), 2), AnvilTier.OIL)
+                .withOverlay(AnvilRecipe.OverlayType.CONSTRUCTION)
+                .addInventoryRequirement(ForgeMaterialCompat.ingredient(ModItems.PLATE_IRON.get()), 6)
+                .addInventoryRequirement(ForgeMaterialCompat.ingredient(ModItems.getIngot(ModIngots.NIOBIUM).get()), 1)
+                .addInventoryRequirement(stack(ModItems.PLATE_ARMOR_TITANIUM))
+                .save(writer, ResourceLocation.fromNamespaceAndPath("hbm_m", "armor/plate_armor_ajr"));
+
+        AnvilRecipeBuilder.anvilRecipe(ItemStack.EMPTY, ItemStack.EMPTY, stack(ModItems.DEMON_CORE_OPEN), AnvilTier.OIL)
+                .withOverlay(AnvilRecipe.OverlayType.CONSTRUCTION)
+                .addInventoryRequirement(stack(ModItems.MAN_CORE))
+                .addInventoryRequirement(ForgeMaterialCompat.ingredient(ModItems.getIngot(ModIngots.BERYLLIUM).get()), 4)
+                .addInventoryRequirement(stack(ModItems.SCREWDRIVER))
+                .save(writer, anvilId("oil", "craft", "demon_core_open"));
+
+        AnvilRecipeBuilder.anvilRecipe(ItemStack.EMPTY, ItemStack.EMPTY, stack(ModItems.PLATE_ARMOR_HEV), AnvilTier.NUCLEAR)
+                .withOverlay(AnvilRecipe.OverlayType.CONSTRUCTION)
+                .addInventoryRequirement(ForgeMaterialCompat.ingredient(ModItems.PLATE_DURA_STEEL.get()), 4)
+                .addInventoryRequirement(stack(ModItems.PLATE_ARMOR_TITANIUM))
+                .addInventoryRequirement(ForgeMaterialCompat.ingredient(ModItems.WIRE_TUNGSTEN.get()), 8)
+                .save(writer, anvilId("nuclear", "craft", "plate_armor_hev"));
+
+        AnvilRecipeBuilder.anvilRecipe(ItemStack.EMPTY, ItemStack.EMPTY, stack(ModItems.PLATE_BISMUTH), AnvilTier.NUCLEAR)
+                .withOverlay(AnvilRecipe.OverlayType.CONSTRUCTION)
+                .addInventoryRequirement(ForgeMaterialCompat.ingredient(ModItems.NUGGET_BISMUTH.get()), 2)
+                .addInventoryRequirement(ForgeMaterialCompat.ingredient(ModItems.BILLET_U238.get()), 2)
+                .addInventoryRequirement(ForgeMaterialCompat.ingredient(
+                        ModItems.getPowder(ModIngots.NIOBIUM).get()), 1)
+                .save(writer, anvilId("nuclear", "craft", "plate_bismuth_composite"));
+
+        AnvilRecipeBuilder.anvilRecipe(ItemStack.EMPTY, ItemStack.EMPTY, stack(ModItems.PLATE_ARMOR_LUNAR), AnvilTier.NUCLEAR)
+                .withOverlay(AnvilRecipe.OverlayType.CONSTRUCTION)
+                .addInventoryRequirement(ForgeMaterialCompat.ingredient(ModItems.PLATE_GUNSTEEL.get()), 4)
+                .addInventoryRequirement(ForgeMaterialCompat.ingredient(ModItems.getIngot(ModIngots.STARMETAL).get()), 1)
+                .addInventoryRequirement(ForgeMaterialCompat.ingredient(ModItems.WIRE_MAGNETIZED_TUNGSTEN.get()), 8)
+                .save(writer, anvilId("nuclear", "craft", "plate_armor_lunar"));
+
+        AnvilRecipeBuilder.anvilRecipe(ItemStack.EMPTY, ItemStack.EMPTY, stack(ModItems.PLATE_ARMOR_FAU), AnvilTier.FUSION)
+                .withOverlay(AnvilRecipe.OverlayType.CONSTRUCTION)
+                .addInventoryRequirement(new ItemStack(ModItems.getIngot(ModIngots.METEORITE_FORGED).get(), 4))
+                .addInventoryRequirement(ForgeMaterialCompat.ingredient(ModItems.getIngot(ModIngots.DESH).get()), 1)
+                .addInventoryRequirement(stack(ModItems.BILLET_YHARONITE))
+                .save(writer, anvilId("fusion", "craft", "plate_armor_fau"));
+
+        AnvilRecipeBuilder.anvilRecipe(ItemStack.EMPTY, ItemStack.EMPTY, stack(ModItems.PLATE_ARMOR_DNT), AnvilTier.PARTICLE)
+                .withOverlay(AnvilRecipe.OverlayType.CONSTRUCTION)
+                .addInventoryRequirement(new ItemStack(ModItems.PLATE_DINEUTRONIUM.get(), 4))
+                .addInventoryRequirement(stack(ModItems.PARTICLE_SPARKTICLE))
+                .addInventoryRequirement(new ItemStack(ModItems.PLATE_ARMOR_FAU.get(), 6))
+                .save(writer, anvilId("particle", "craft", "plate_armor_dnt"));
 
         registerInventoryRecipe(writer, "steel", "1coil_copper_torus",
                 AnvilTier.STEEL,
@@ -137,13 +215,6 @@ public final class AnvilRecipeGenerator {
                 stack(ModItems.PLATE_COPPER, 4),
                 stack(Items.STONE_BRICKS, 4 ),
                 stack(ModItems.FIREBRICK, 4 ));
-
-        registerInventoryRecipe(writer, "steel", "heating_oven",
-                AnvilTier.STEEL,
-                stack(ModBlocks.HEATING_OVEN),
-                stack(Items.BRICK, 16),
-                stack(ModItems.PLATE_STEEL, 4),
-                stack(Items.COPPER_INGOT, 8));
 
         registerInventoryRecipe(writer, "steel", "7crucible",
                 AnvilTier.STEEL,

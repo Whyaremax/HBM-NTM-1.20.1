@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "item": "hbm_m:pwr_controller"
+    },
+    "title": {
+      "text": "HBM Milestones"
+    },
+    "description": {
+      "text": "Launches, reactors, and detonations."
+    },
+    "background": "minecraft:textures/block/deepslate_tiles.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "available": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

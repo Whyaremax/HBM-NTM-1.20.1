@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import com.hbm_m.api.fluids.FluidLocalization;
 import com.hbm_m.inventory.menu.MachineChemicalPlantMenu;
+import com.hbm_m.inventory.menu.ChemicalPlantLayout;
 import com.hbm_m.item.ModItems;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.recipe.ChemicalPlantRecipe;
@@ -38,8 +39,8 @@ public class GUIMachineChemicalPlant extends AbstractContainerScreen<MachineChem
 
     public GUIMachineChemicalPlant(MachineChemicalPlantMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = 176;
-        this.imageHeight = 256;
+        this.imageWidth = ChemicalPlantLayout.WIDTH;
+        this.imageHeight = ChemicalPlantLayout.HEIGHT;
     }
 
     @Override
@@ -47,13 +48,15 @@ public class GUIMachineChemicalPlant extends AbstractContainerScreen<MachineChem
         com.mojang.blaze3d.systems.RenderSystem.setShader(GameRenderer::getPositionTexShader);
         com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 
-        guiGraphics.blit(TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight);
+        // Preserve the original machine controls, but remove the oversized spacer
+        // before the player inventory. Slot coordinates and frames share one layout.
+        guiGraphics.blit(TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, 145);
+        renderPlayerInventoryBackground(guiGraphics);
 
         long energyStored = menu.getEnergyStored();
         long maxEnergy = menu.getMaxEnergyStored();
         if (maxEnergy > 0) {
-            int p = (int) (energyStored * 61L / maxEnergy);
-            if (p > 61) p = 61;
+            int p = (int) (61D * Math.max(0D, Math.min(1D, (double) energyStored / maxEnergy)));
             guiGraphics.blit(TEXTURE, this.leftPos + 152, this.topPos + 79 - p, 176, 61 - p, 16, p);
         }
 
@@ -61,14 +64,14 @@ public class GUIMachineChemicalPlant extends AbstractContainerScreen<MachineChem
         if (progress > 0) {
             int maxProgress = menu.getMaxProgress();
             if (maxProgress > 0) {
-                int j = (int) Math.ceil(70.0 * progress / maxProgress);
+                int j = (int) Math.ceil(70.0 * Math.max(0D, Math.min(1D, (double) progress / maxProgress)));
                 guiGraphics.blit(TEXTURE, this.leftPos + 62, this.topPos + 126, 176, 61, j, 16);
             }
         }
 
         ChemicalPlantRecipe recipe = getSelectedRecipe();
         boolean hasRecipe = recipe != null;
-        boolean didProcess = menu.getBlockEntity().getDidProcess();
+        boolean didProcess = menu.getDidProcess();
         boolean canProcess = hasRecipe && energyStored >= (long) recipe.getPowerConsumption();
 
         // ЛЕД-Индикаторы (1.7.10: правый LED только при достаточной энергии для рецепта — см. recipe.power)
@@ -87,12 +90,12 @@ public class GUIMachineChemicalPlant extends AbstractContainerScreen<MachineChem
             if (recipe != null) {
                 ItemStack icon = recipe.getResultItem(this.minecraft.level.registryAccess());
                 if (!icon.isEmpty()) {
-                    guiGraphics.renderItem(icon, this.leftPos + 8, this.topPos + 126);
+                    guiGraphics.renderItem(icon, this.leftPos + ChemicalPlantLayout.RECIPE_ICON_X, this.topPos + ChemicalPlantLayout.RECIPE_ICON_Y);
                 } else {
-                    guiGraphics.renderItem(new ItemStack(ModItems.TEMPLATE_FOLDER.get()), this.leftPos + 8, this.topPos + 126);
+                    guiGraphics.renderItem(new ItemStack(ModItems.TEMPLATE_FOLDER.get()), this.leftPos + ChemicalPlantLayout.RECIPE_ICON_X, this.topPos + ChemicalPlantLayout.RECIPE_ICON_Y);
                 }
             } else {
-                guiGraphics.renderItem(new ItemStack(ModItems.TEMPLATE_FOLDER.get()), this.leftPos + 8, this.topPos + 126);
+                guiGraphics.renderItem(new ItemStack(ModItems.TEMPLATE_FOLDER.get()), this.leftPos + ChemicalPlantLayout.RECIPE_ICON_X, this.topPos + ChemicalPlantLayout.RECIPE_ICON_Y);
             }
         }
 
@@ -113,7 +116,7 @@ public class GUIMachineChemicalPlant extends AbstractContainerScreen<MachineChem
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         String name = this.title.getString();
         guiGraphics.drawString(this.font, name, 70 - this.font.width(name) / 2, 6, 0x404040, false);
-        guiGraphics.drawString(this.font, this.playerInventoryTitle, 8, this.imageHeight - 96 + 2, 0x404040, false);
+        guiGraphics.drawString(this.font, this.playerInventoryTitle, 8, ChemicalPlantLayout.INVENTORY_LABEL_Y, 0x404040, false);
     }
 
     @Override
@@ -142,7 +145,7 @@ public class GUIMachineChemicalPlant extends AbstractContainerScreen<MachineChem
         }
 
         // Тултип кнопки рецепта
-        if (isMouseOver(mouseX, mouseY, 7, 125, 18, 18)) {
+        if (isMouseOver(mouseX, mouseY, ChemicalPlantLayout.RECIPE_FRAME_X, ChemicalPlantLayout.RECIPE_FRAME_Y, ChemicalPlantLayout.RECIPE_FRAME_SIZE, ChemicalPlantLayout.RECIPE_FRAME_SIZE)) {
             ChemicalPlantRecipe recipe = getSelectedRecipe();
             if (recipe != null) {
                 guiGraphics.renderTooltip(this.font, buildRecipeTooltip(recipe), Optional.empty(), mouseX, mouseY);
@@ -156,7 +159,7 @@ public class GUIMachineChemicalPlant extends AbstractContainerScreen<MachineChem
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (isMouseOver((int) mouseX, (int) mouseY, 7, 125, 18, 18)) {
+        if (isMouseOver((int) mouseX, (int) mouseY, ChemicalPlantLayout.RECIPE_FRAME_X, ChemicalPlantLayout.RECIPE_FRAME_Y, ChemicalPlantLayout.RECIPE_FRAME_SIZE, ChemicalPlantLayout.RECIPE_FRAME_SIZE)) {
             openRecipeSelector();
             return true;
         }
@@ -216,6 +219,7 @@ public class GUIMachineChemicalPlant extends AbstractContainerScreen<MachineChem
                         .withStyle(ChatFormatting.RED)
         );
 
+        ChemicalPlantRecipeTooltips.appendElectricalHeating(lines, recipe);
         lines.add(Component.empty());
         lines.add(Component.translatable("gui.recipe.input").withStyle(ChatFormatting.BOLD));
         for (var in : recipe.getItemInputs()) {
@@ -280,5 +284,33 @@ public class GUIMachineChemicalPlant extends AbstractContainerScreen<MachineChem
     private boolean isMouseOver(int mouseX, int mouseY, int x, int y, int w, int h) {
         return mouseX >= this.leftPos + x && mouseX < this.leftPos + x + w
                 && mouseY >= this.topPos + y && mouseY < this.topPos + y + h;
+    }
+
+    private void renderPlayerInventoryBackground(GuiGraphics graphics) {
+        int x = this.leftPos, y = this.topPos;
+        // Plain inventory panel with the original bevel and slot sprites. Only
+        // unused spacing changes; no item icon or hit target is scaled.
+        graphics.fill(x, y + 145, x + this.imageWidth, y + this.imageHeight, 0xFFC6C6C6);
+        graphics.fill(x, y + 145, x + 2, y + this.imageHeight - 2, 0xFFFFFFFF);
+        graphics.fill(x + this.imageWidth - 2, y + 145, x + this.imageWidth, y + this.imageHeight, 0xFF555555);
+        graphics.fill(x + 2, y + this.imageHeight - 2, x + this.imageWidth - 2, y + this.imageHeight, 0xFF555555);
+        for (int index = 22; index < this.menu.slots.size(); index++) {
+            Slot slot = this.menu.slots.get(index);
+            graphics.blit(TEXTURE, x + slot.x - 1, y + slot.y - 1, 7, 173, 18, 18);
+        }
+        // The second upgrade had been moved inside the GUI, but its frame was
+        // still the old gear artwork. Draw an actual aligned inventory frame.
+        graphics.blit(TEXTURE, x + 151, y + 107, 7, 173, 18, 18);
+        graphics.blit(TEXTURE, x + 151, y + 125, 7, 173, 18, 18);
+    }
+
+    public boolean fitsViewport() {
+        if (this.leftPos < 0 || this.topPos < 0 || this.leftPos + this.imageWidth > this.width
+                || this.topPos + this.imageHeight > this.height) return false;
+        for (Slot slot : this.menu.slots) {
+            if (slot.x < 1 || slot.y < 1 || slot.x + 17 > this.imageWidth || slot.y + 17 > this.imageHeight)
+                return false;
+        }
+        return true;
     }
 }

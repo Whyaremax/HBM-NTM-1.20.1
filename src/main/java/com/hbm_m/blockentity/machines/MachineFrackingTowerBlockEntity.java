@@ -177,7 +177,7 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity {
 
     @Override
     public Component getDisplayName() {
-        return Component.translatable("container.frackingTower");
+        return Component.translatable("container.hbm_m.fracking_tower");
     }
 
     @Nullable
@@ -192,7 +192,7 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity {
 
     @Override
     protected Component getDefaultName() {
-        return Component.translatable("container.frackingTower");
+        return Component.translatable("container.hbm_m.fracking_tower");
     }
 
     // ════════════════════════ Валидация слотов ════════════════════════════════
@@ -555,9 +555,9 @@ public class MachineFrackingTowerBlockEntity extends BaseMachineBlockEntity {
         fluidHandler = LazyOptional.of(() -> new FrackingTowerFluidHandler(this));
     }
 
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+    public @NotNull <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.FLUID_HANDLER) return fluidHandler.cast();
-        return super.getCapability(cap, side);
+        return super.getMachineCapability(cap, side);
     }
 
     public void invalidateCaps() {

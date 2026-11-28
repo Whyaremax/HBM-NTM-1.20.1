@@ -1,0 +1,12 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": { "item": "hbm_m:dfc_receiver" },
+    "title": { "text": "Quadrillion Club" },
+    "description": { "text": "Generate 1 quadrillion FE/t with one Dark Fusion Core for 60 consecutive seconds." },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": { "trigger": "minecraft:impossible" }
+  }
+}

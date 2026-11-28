@@ -1,0 +1,45 @@
+{
+  "type": "hbm_m:silex",
+  "item_inputs": [
+    {
+      "item": "hbm_m:rbmk_spent_pellet_mox_3_xenon",
+      "count": 1
+    }
+  ],
+  "dissolved_amount": 600,
+  "consumed_amount": 100,
+  "wavelength": "IR",
+  "outputs": [
+    {
+      "item": "hbm_m:xe135_powder_tiny",
+      "count": 1,
+      "weight": 1
+    },
+    {
+      "item": "hbm_m:nugget_mox_fuel",
+      "count": 1,
+      "weight": 23
+    },
+    {
+      "item": "hbm_m:nugget_pu_mix",
+      "count": 1,
+      "weight": 18
+    },
+    {
+      "item": "hbm_m:nuclear_waste_long_tiny_u235",
+      "count": 1,
+      "weight": 11
+    },
+    {
+      "item": "hbm_m:nuclear_waste_short_tiny_u235",
+      "count": 1,
+      "weight": 18
+    },
+    {
+      "item": "hbm_m:nuclear_waste_short_tiny_pu239",
+      "count": 1,
+      "weight": 29
+    }
+  ]
+}
+

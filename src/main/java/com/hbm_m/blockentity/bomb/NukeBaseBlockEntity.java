@@ -119,6 +119,10 @@ public abstract class NukeBaseBlockEntity extends BlockEntity implements Worldly
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
+        // This also runs for update packets on an already loaded client block entity.
+        // An empty or shortened Items list must remove previously visible components.
+        clearContent();
+        customName = null;
         ListTag list = tag.getList("Items", 10);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag itemTag = list.getCompound(i);

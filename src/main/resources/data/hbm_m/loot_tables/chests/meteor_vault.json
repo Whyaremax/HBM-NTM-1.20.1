@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": { "type": "minecraft:uniform", "min": 2, "max": 3 },
+      "entries": [
+        { "type": "minecraft:item", "name": "hbm_m:book_of_" },
+        { "type": "minecraft:item", "name": "hbm_m:stamp_book_1" },
+        { "type": "minecraft:item", "name": "hbm_m:stamp_book_2" },
+        { "type": "minecraft:item", "name": "hbm_m:stamp_book_3" },
+        { "type": "minecraft:item", "name": "hbm_m:stamp_book_4" },
+        { "type": "minecraft:item", "name": "hbm_m:stamp_book_5" },
+        { "type": "minecraft:item", "name": "hbm_m:stamp_book_6" },
+        { "type": "minecraft:item", "name": "hbm_m:stamp_book_7" },
+        { "type": "minecraft:item", "name": "hbm_m:stamp_book_8" }
+      ]
+    }
+  ]
+}

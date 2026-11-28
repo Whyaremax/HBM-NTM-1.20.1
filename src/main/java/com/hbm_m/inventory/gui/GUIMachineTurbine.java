@@ -45,7 +45,7 @@ public class GUIMachineTurbine extends GuiInfoScreen<MachineTurbineMenu> {
             guiGraphics.blit(TEXTURE, this.leftPos + 99, this.topPos + 18, 183, 42, 14, 14);
         }
 
-        int power = turbine.getPowerScaled(34);
+        int power = menu.getPowerScaled(34);
         if (power > 0) {
             guiGraphics.blit(TEXTURE, this.leftPos + 123, this.topPos + 69 - power, 176, 34 - power, 7, power);
         }
@@ -60,7 +60,7 @@ public class GUIMachineTurbine extends GuiInfoScreen<MachineTurbineMenu> {
 
     @Override
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        Component name = this.title;
+        String name = this.font.plainSubstrByWidth(this.title.getString(), 160);
         guiGraphics.drawString(this.font, name, this.imageWidth / 2 - this.font.width(name) / 2, 6, 0x404040, false);
         guiGraphics.drawString(this.font, this.playerInventoryTitle, 8, this.imageHeight - 96 + 2, 0x404040, false);
     }
@@ -76,13 +76,13 @@ public class GUIMachineTurbine extends GuiInfoScreen<MachineTurbineMenu> {
 
         drawElectricityInfo(guiGraphics, mouseX, mouseY,
                 123, 35, 7, 34,
-                turbine.getEnergyStored(), turbine.getMaxEnergyStored());
+                menu.getEnergyStored(), menu.getMaxEnergyStored());
 
         if (isSameFluid(turbine.getTanks()[1].getTankType(), ModFluids.NONE.getSource())) {
             drawCustomInfoStat(guiGraphics, mouseX, mouseY,
                     -16, 68, 16, 16,
                     mouseX, mouseY,
-                    Component.literal("Error: Invalid fluid!"));
+                    Component.translatable("gui.hbm_m.turbine.invalid_fluid"));
         }
 
         this.renderTooltip(guiGraphics, mouseX, mouseY);
@@ -90,5 +90,11 @@ public class GUIMachineTurbine extends GuiInfoScreen<MachineTurbineMenu> {
 
     private boolean isSameFluid(Fluid a, Fluid b) {
         return a == b || (a != null && b != null && a.isSame(b));
+    }
+
+    public boolean fitsViewport() {
+        if (leftPos < 0 || topPos < 0 || leftPos + imageWidth > width || topPos + imageHeight > height) return false;
+        for (var slot : menu.slots) if (slot.x < 1 || slot.y < 1 || slot.x + 17 > imageWidth || slot.y + 17 > imageHeight) return false;
+        return true;
     }
 }

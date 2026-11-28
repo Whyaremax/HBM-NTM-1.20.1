@@ -22,7 +22,7 @@ public class CrystallizerJeiCategory implements IRecipeCategory<CrystallizerJeiR
             RecipeType.create(RefStrings.MODID, "crystallizer", CrystallizerJeiRecipe.class);
 
     private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/processing/gui_crystallizer.png");
+            ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/processing/gui_crystallizer_alt.png");
 
     private final IDrawable background;
     private final IDrawable icon;
@@ -51,10 +51,10 @@ public class CrystallizerJeiCategory implements IRecipeCategory<CrystallizerJeiR
         builder.addSlot(RecipeIngredientRole.OUTPUT, 113, 45)
                 .addItemStack(recipe.getOutput());
 
-        // Fluid input — slot 3 at (17, 18), show acid requirement
+        // Acid belongs inside the tank, not the container-item slot.
         if (!recipe.getAcid().isEmpty()) {
-            builder.addSlot(RecipeIngredientRole.INPUT, 17, 18)
-                    .setCustomRenderer(ForgeTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 16))
+            builder.addSlot(RecipeIngredientRole.INPUT, 35, 18)
+                    .setCustomRenderer(ForgeTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 52))
                     .addFluidStack(recipe.getAcid().getFluid(), recipe.getAcid().getAmount());
         }
     }

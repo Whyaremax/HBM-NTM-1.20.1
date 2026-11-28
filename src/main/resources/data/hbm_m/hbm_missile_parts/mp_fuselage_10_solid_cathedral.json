@@ -1,0 +1,14 @@
+{
+  "format_version": 1,
+  "type": "fuselage",
+  "top": "10",
+  "bottom": "10",
+  "health": 25.0,
+  "rarity": "rare",
+  "legacy_field": "mp_fuselage_10_solid_cathedral",
+  "fuel": "solid",
+  "capacity": 2500.0,
+  "title": "Unholy Cathedral",
+  "author": "Satan",
+  "witty": "Quakeesque!"
+}

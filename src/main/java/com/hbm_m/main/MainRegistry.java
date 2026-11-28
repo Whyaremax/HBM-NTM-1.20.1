@@ -11,6 +11,7 @@ import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.effect.ModEffects;
 import com.hbm_m.entity.ModEntities;
 import com.hbm_m.event.BombDefuser;
+import com.hbm_m.explosion.service.ExplosionService;
 import com.hbm_m.event.CrateBreaker;
 import com.hbm_m.event.HazardEventHandler;
 import com.hbm_m.event.PlayerHazardHandler;
@@ -34,6 +35,7 @@ import com.hbm_m.recipe.ChemicalPlantRecipes;
 import com.hbm_m.recipe.CyclotronRecipes;
 import com.hbm_m.recipe.ModRecipes;
 import com.hbm_m.recipe.CrystallizerRecipes;
+import com.hbm_m.recipe.index.RecipeRuntimeAudit;
 import com.hbm_m.sound.ModSounds;
 import com.hbm_m.world.biome.ModBiomes;
 import com.mojang.logging.LogUtils;
@@ -65,6 +67,7 @@ public final class MainRegistry {
         // Registries (common)
         DoorDeclRegistry.init();
         ModBiomes.init();
+        ModPaintingVariants.init();
         ModBlocks.init();
         ModEntities.init();
         ModExplosionParticles.init();
@@ -88,13 +91,21 @@ public final class MainRegistry {
         PowerArmorHandlers.register();
         LadderClimbHandler.register();
         com.hbm_m.server.missile.MissileTrackBroadcaster.register();
+        com.hbm_m.server.missile.MissileFlightSavedData.registerRecovery();
+        com.hbm_m.server.soyuz.SoyuzFlightSavedData.registerRecovery();
 
 
         // Common lifecycle hooks
         LifecycleEvent.SETUP.register(MainRegistry::commonSetup);
+        LifecycleEvent.SERVER_STARTED.register(RecipeRuntimeAudit::log);
 
         TickEvent.SERVER_POST.register(server -> {
-            EnergyNetworkManager.get(server.overworld()).tick();
+            // Forge already ticks each level through EnergyNetworkTickHandler.
+            //? if fabric {
+            /*EnergyNetworkManager.get(server.overworld()).tick();
+            *///?}
+            ExplosionService.get(server).tick(server);
+            com.hbm_m.satellite.OrbitalStrikeService.get(server).tick(server);
             com.hbm_m.api.network.UniNodespace.updateNodespace(server);
             // Process RBMK neutron streams for every loaded server level
             for (ServerLevel level : server.getAllLevels()) {
@@ -107,16 +118,20 @@ public final class MainRegistry {
         });
 
         LifecycleEvent.SERVER_LEVEL_UNLOAD.register((ServerLevel level) -> {
+            NeutronNodeWorld.removeWorld(level);
             com.hbm_m.api.network.UniNodespace.onLevelUnload(level);
         });
 
         LifecycleEvent.SERVER_STOPPED.register(server -> {
+            NeutronNodeWorld.removeAllWorlds();
             com.hbm_m.api.network.UniNodespace.onServerStop();
             com.hbm_m.api.fluids.FluidNetProvider.clearAll();
         });
+        com.hbm_m.gametest.ServerRestartSmokeTest.init();
     }
 
     private static void commonSetup() {
+        com.hbm_m.advancement.IndustryAdvancements.register();
         com.hbm_m.handler.HTTPHandler.loadStats();
         ModPacketHandler.register();
         com.hbm_m.handler.HazmatRegistry.registerHazmats();

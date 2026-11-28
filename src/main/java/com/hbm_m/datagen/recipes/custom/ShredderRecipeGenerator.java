@@ -56,6 +56,8 @@ public final class ShredderRecipeGenerator {
     }
 
     private static void registerBasicConversions(Consumer<FinishedRecipe> writer) {
+        ShredderRecipeBuilder.shredderRecipe(ModBlocks.OSMIRIDIUM_TEKTITE.get().asItem(), new ItemStack(ModItems.POWDER_TEKTITE.get()))
+                .save(writer, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "shredder/osmiridium_tektite"));
         ShredderRecipeBuilder.shredderRecipe(Items.STONE,
                         new ItemStack(Items.GRAVEL, 1))
                 .save(writer, "stone_to_gravel");
@@ -151,6 +153,14 @@ public final class ShredderRecipeGenerator {
         }
 
         if (ModItems.COPPER_POWDER != null) {
+            // Legacy ShredderRecipes.registerPost generated ingot<tag> -> dust<tag>
+            // for every metal. Vanilla copper is not in ModIngots, so it needs
+            // this explicit, mass-preserving tagged route as well.
+            ShredderRecipeBuilder.shredderRecipe(Ingredient.of(net.minecraft.tags.TagKey.create(
+                            net.minecraft.core.registries.Registries.ITEM,
+                            ResourceLocation.fromNamespaceAndPath("forge", "ingots/copper"))),
+                            new ItemStack(ModItems.COPPER_POWDER.get(), 1))
+                    .save(writer, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "shredder/copper_ingot_to_powder"));
             ShredderRecipeBuilder.shredderRecipe(Items.RAW_COPPER,
                             new ItemStack(ModItems.COPPER_POWDER.get(), 1))
                     .save(writer, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "shredder/raw_copper_to_powder"));
@@ -242,54 +252,58 @@ public final class ShredderRecipeGenerator {
                 blockRegistry = ModBlocks.getIngotBlock(ingot);
             }
 
-            // 1. Рецепт Шреддера: Слиток → Порошок (Всегда есть, если мы тут)
-            ShredderRecipeBuilder.shredderRecipe(ingotItem, new ItemStack(powderItem, 1))
-                    //? if fabric && < 1.21.1 {
-                    /*.save(writer, new ResourceLocation(RefStrings.MODID, "shredder/" + ingotName + "_powder"));
-                    *///?} else {
-                                        .save(writer, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "shredder/" + ingotName + "_powder"));
-                    //?}
-
-
-            // 2. Рецепт Шреддера: Блок → Порошки (ТОЛЬКО ЕСЛИ БЛОК СУЩЕСТВУЕТ)
-            if (blockRegistry != null) {
-                ShredderRecipeBuilder.shredderRecipe(blockRegistry.get().asItem(), new ItemStack(powderItem, 9))
+            // Meteorite powder is an unalloyed blend. Its paid two-input
+            // Blast Furnace step must not be bypassed by generic cooking.
+            if (ingot != ModIngots.METEORITE) {
+                // 1. Рецепт Шреддера: Слиток → Порошок (Всегда есть, если мы тут)
+                ShredderRecipeBuilder.shredderRecipe(ingotItem, new ItemStack(powderItem, 1))
                         //? if fabric && < 1.21.1 {
-                        /*.save(writer, new ResourceLocation(RefStrings.MODID, "shredder/" + ingotName + "_block_powder"));
+                        /*.save(writer, new ResourceLocation(RefStrings.MODID, "shredder/" + ingotName + "_powder"));
                         *///?} else {
-                                                .save(writer, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "shredder/" + ingotName + "_block_powder"));
+                                            .save(writer, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "shredder/" + ingotName + "_powder"));
                         //?}
 
+
+                // 2. Рецепт Шреддера: Блок → Порошки (ТОЛЬКО ЕСЛИ БЛОК СУЩЕСТВУЕТ)
+                if (blockRegistry != null) {
+                    ShredderRecipeBuilder.shredderRecipe(blockRegistry.get().asItem(), new ItemStack(powderItem, 9))
+                            //? if fabric && < 1.21.1 {
+                            /*.save(writer, new ResourceLocation(RefStrings.MODID, "shredder/" + ingotName + "_block_powder"));
+                            *///?} else {
+                                                    .save(writer, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "shredder/" + ingotName + "_block_powder"));
+                            //?}
+
+                }
+
+                // Плавка порошка → слиток
+                net.minecraft.data.recipes.SimpleCookingRecipeBuilder.smelting(
+                                Ingredient.of(powderItem),
+                                net.minecraft.data.recipes.RecipeCategory.MISC,
+                                ingotItem,
+                                0.35f,
+                                200)
+                        .unlockedBy("has_" + ingotName + "_powder", hasItem.apply(powderItem))
+                        //? if fabric && < 1.21.1 {
+                        /*.save(writer, new ResourceLocation(RefStrings.MODID, ingotName + "_powder_smelting"));
+                        *///?} else {
+                                            .save(writer, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, ingotName + "_powder_smelting"));
+                        //?}
+
+
+                // Доменная печь
+                net.minecraft.data.recipes.SimpleCookingRecipeBuilder.blasting(
+                                Ingredient.of(powderItem),
+                                net.minecraft.data.recipes.RecipeCategory.MISC,
+                                ingotItem,
+                                0.35f,
+                                100)
+                        .unlockedBy("has_" + ingotName + "_powder", hasItem.apply(powderItem))
+                        //? if fabric && < 1.21.1 {
+                        /*.save(writer, new ResourceLocation(RefStrings.MODID, ingotName + "_powder_blasting"));
+                        *///?} else {
+                                            .save(writer, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, ingotName + "_powder_blasting"));
+                        //?}
             }
-
-            // Плавка порошка → слиток
-            net.minecraft.data.recipes.SimpleCookingRecipeBuilder.smelting(
-                            Ingredient.of(powderItem),
-                            net.minecraft.data.recipes.RecipeCategory.MISC,
-                            ingotItem,
-                            0.35f,
-                            200)
-                    .unlockedBy("has_" + ingotName + "_powder", hasItem.apply(powderItem))
-                    //? if fabric && < 1.21.1 {
-                    /*.save(writer, new ResourceLocation(RefStrings.MODID, ingotName + "_powder_smelting"));
-                    *///?} else {
-                                        .save(writer, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, ingotName + "_powder_smelting"));
-                    //?}
-
-
-            // Доменная печь
-            net.minecraft.data.recipes.SimpleCookingRecipeBuilder.blasting(
-                            Ingredient.of(powderItem),
-                            net.minecraft.data.recipes.RecipeCategory.MISC,
-                            ingotItem,
-                            0.35f,
-                            100)
-                    .unlockedBy("has_" + ingotName + "_powder", hasItem.apply(powderItem))
-                    //? if fabric && < 1.21.1 {
-                    /*.save(writer, new ResourceLocation(RefStrings.MODID, ingotName + "_powder_blasting"));
-                    *///?} else {
-                                        .save(writer, ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, ingotName + "_powder_blasting"));
-                    //?}
 
 
             // Крафт из крошечных порошков

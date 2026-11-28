@@ -1,5 +1,7 @@
 package com.hbm_m.blockentity.machines.rbmk;
 
+import com.hbm_m.blockentity.ExternalMachineBlockEntity;
+
 import com.hbm_m.handler.rbmk.NeutronNodeWorld;
 import com.hbm_m.handler.rbmk.RBMKDials;
 import com.hbm_m.handler.rbmk.RBMKNeutronHandler;
@@ -20,7 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.ArrayList;
 import java.util.List;
 
-public abstract class RBMKColumnBlockEntity extends BlockEntity {
+public abstract class RBMKColumnBlockEntity extends ExternalMachineBlockEntity {
 
     public double heat        = 20.0;
     public int reasimWater    = 0;
@@ -29,7 +31,7 @@ public abstract class RBMKColumnBlockEntity extends BlockEntity {
     public static final int MAX_STEAM = 16_000;
     public int craneIndicator = 0;
     /** 0 = no lid, 1 = concrete lid, 2 = glass lid */
-    protected int lidState = 1;
+    protected int lidState = 0;
 
     private static final Direction[] NEIGHBOR_DIRS = {
         Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST
@@ -41,12 +43,17 @@ public abstract class RBMKColumnBlockEntity extends BlockEntity {
 
     // â"€â"€â"€ Base Tick â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
+    public static final int VISUAL_SYNC_INTERVAL_TICKS = 5;
+
     protected static void baseTick(Level level, BlockPos pos, BlockState state, RBMKColumnBlockEntity be) {
         if (level.isClientSide) return;
         if (be.craneIndicator > 0) be.craneIndicator--;
-        be.moveHeat(level);
+        if (RBMKDials.getReasimBoilers(level)) be.moveHeat(level);
+        else NeutronNodeWorld.getOrAddWorld(level).addThermalColumn(be);
         if (RBMKDials.getReasimBoilers(level)) be.boilWater(level);
-        level.sendBlockUpdated(pos, state, state, 3);
+        be.setChanged();
+        if (Math.floorMod(level.getGameTime() + pos.asLong(), VISUAL_SYNC_INTERVAL_TICKS) == 0)
+            level.sendBlockUpdated(pos, state, state, 2);
     }
 
     // â"€â"€â"€ Heat â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
@@ -60,7 +67,7 @@ public abstract class RBMKColumnBlockEntity extends BlockEntity {
 
         for (Direction dir : NEIGHBOR_DIRS) {
             BlockPos np = getBlockPos().offset(dir.getStepX(), 0, dir.getStepZ());
-            if (level.getBlockEntity(np) instanceof RBMKColumnBlockEntity n) {
+            if (level.hasChunkAt(np) && level.getBlockEntity(np) instanceof RBMKColumnBlockEntity n) {
                 rec.add(n);
                 heatTot += n.heat;
                 if (reasim) { waterTot += n.reasimWater; steamTot += n.reasimSteam; }
@@ -112,15 +119,24 @@ public abstract class RBMKColumnBlockEntity extends BlockEntity {
 
     protected void standardMelt(Level level, int reduce) {
         BlockPos base = getBlockPos();
-        int h = RBMKDials.getColumnHeight(level);
-        reduce = Math.max(1, Math.min(reduce, h));
-        if (level.random.nextInt(3) == 0) reduce++;
-        for (int i = h; i >= 0; i--)
-            level.setBlock(base.above(i),
-                i <= h + 1 - reduce ? Blocks.GRAVEL.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
+        setLidState(0);
+        com.hbm_m.radiation.ChunkRadiationManager.incrementRad(level, base.getX(), base.getY(), base.getZ(), 250F);
+        // Replacing the controller dismantles only its own upper parts, never unrelated blocks.
+        level.setBlock(base, com.hbm_m.block.ModBlocks.RBMK_DEBRIS_RADIATING.get().defaultBlockState(), 3);
+        level.playSound(null, base, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE,
+                net.minecraft.sounds.SoundSource.BLOCKS, 4F, 0.7F);
     }
 
-    protected void spawnDebris(Level level, String type) { /* stub */ }
+    protected void spawnDebris(Level level, String type) {
+        if (level instanceof net.minecraft.server.level.ServerLevel server)
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE,
+                    worldPosition.getX() + 0.5, worldPosition.getY() + 2, worldPosition.getZ() + 0.5, 24, 1, 2, 1, 0.05);
+    }
+
+    @Override public void setRemoved() {
+        if (level != null) NeutronNodeWorld.removeNode(level, worldPosition);
+        super.setRemoved();
+    }
 
     // â"€â"€â"€ Lid â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
@@ -259,4 +275,3 @@ public abstract class RBMKColumnBlockEntity extends BlockEntity {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 }
-

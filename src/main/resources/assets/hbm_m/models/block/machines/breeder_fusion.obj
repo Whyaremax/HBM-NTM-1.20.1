@@ -1,8 +1,8 @@
 # Blender v2.79 (sub 0) OBJ File: 'breeder.blend'
 # www.blender.org
-o BreederAlt
 mtllib breeder_fusion.mtl
 usemtl default
+o BreederAlt
 v -2.500000 2.500000 11.500001
 v -2.500000 3.250000 11.299039
 v -2.500000 3.799038 10.750001

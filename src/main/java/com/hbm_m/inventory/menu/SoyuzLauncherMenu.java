@@ -8,6 +8,7 @@ import com.hbm_m.blockentity.machines.SoyuzLauncherBlockEntity;
 import com.hbm_m.inventory.ModItemStackHandlerContainer;
 import com.hbm_m.item.ModItems;
 import com.hbm_m.item.fekal_electric.ItemCreativeBattery;
+import com.hbm_m.satellite.SatelliteManager;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
@@ -35,7 +36,7 @@ public class SoyuzLauncherMenu extends AbstractContainerMenu {
 
     public SoyuzLauncherMenu(int id, Inventory inv, FriendlyByteBuf extraData) {
         this(id, inv, (SoyuzLauncherBlockEntity) inv.player.level().getBlockEntity(extraData.readBlockPos()),
-                new SimpleContainerData(5));
+                new SimpleContainerData(6));
     }
 
     public SoyuzLauncherMenu(int id, Inventory inv, BlockEntity entity, ContainerData data) {
@@ -60,7 +61,12 @@ public class SoyuzLauncherMenu extends AbstractContainerMenu {
             }
         });
         // Satellite payload
-        addSlot(new Slot(container, SoyuzLauncherBlockEntity.SLOT_SATELLITE, 116, 18));
+        addSlot(new Slot(container, SoyuzLauncherBlockEntity.SLOT_SATELLITE, 116, 18) {
+            @Override
+            public boolean mayPlace(@NotNull ItemStack stack) {
+                return SatelliteManager.isLaunchPayload(stack.getItem());
+            }
+        });
         // Landing module
         addSlot(new Slot(container, SoyuzLauncherBlockEntity.SLOT_LANDER, 116, 36) {
             @Override
@@ -121,6 +127,10 @@ public class SoyuzLauncherMenu extends AbstractContainerMenu {
         return data.get(2);
     }
 
+    public int getSatelliteStatus() {
+        return data.get(5);
+    }
+
     public int getCountdown() {
         return data.get(3);
     }
@@ -151,6 +161,11 @@ public class SoyuzLauncherMenu extends AbstractContainerMenu {
                 if (!moveItemStackTo(stack, SoyuzLauncherBlockEntity.SLOT_DESIGNATOR, SoyuzLauncherBlockEntity.SLOT_DESIGNATOR + 1, false)) {
                     return ItemStack.EMPTY;
                 }
+            } else if (SatelliteManager.isLaunchPayload(stack.getItem())) {
+                if (!moveItemStackTo(stack, SoyuzLauncherBlockEntity.SLOT_SATELLITE,
+                        SoyuzLauncherBlockEntity.SLOT_SATELLITE + 1, false)) {
+                    return ItemStack.EMPTY;
+                }
             } else if (stack.is(ModItems.MISSILE_SOYUZ_LANDER.get())) {
                 if (!moveItemStackTo(stack, SoyuzLauncherBlockEntity.SLOT_LANDER, SoyuzLauncherBlockEntity.SLOT_LANDER + 1, false)) {
                     return ItemStack.EMPTY;
@@ -159,10 +174,9 @@ public class SoyuzLauncherMenu extends AbstractContainerMenu {
                 if (!moveItemStackTo(stack, SoyuzLauncherBlockEntity.SLOT_BATTERY, SoyuzLauncherBlockEntity.SLOT_BATTERY + 1, false)) {
                     return ItemStack.EMPTY;
                 }
-            } else if (!moveItemStackTo(stack, SoyuzLauncherBlockEntity.CARGO_START, SoyuzLauncherBlockEntity.CARGO_END + 1, false)) {
-                if (!moveItemStackTo(stack, SoyuzLauncherBlockEntity.SLOT_SATELLITE, SoyuzLauncherBlockEntity.SLOT_SATELLITE + 1, false)) {
-                    return ItemStack.EMPTY;
-                }
+            } else if (!moveItemStackTo(stack, SoyuzLauncherBlockEntity.CARGO_START,
+                    SoyuzLauncherBlockEntity.CARGO_END + 1, false)) {
+                return ItemStack.EMPTY;
             }
         }
 
@@ -178,6 +192,6 @@ public class SoyuzLauncherMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(@NotNull Player player) {
         return stillValid(ContainerLevelAccess.create(blockEntity.getLevel(), blockEntity.getBlockPos()),
-                player, ModBlocks.SOYUZ_LAUNCHER.get());
+                player, blockEntity.isRailPad() ? ModBlocks.LAUNCHPAD_SOYUZ.get() : ModBlocks.SOYUZ_LAUNCHER.get());
     }
 }

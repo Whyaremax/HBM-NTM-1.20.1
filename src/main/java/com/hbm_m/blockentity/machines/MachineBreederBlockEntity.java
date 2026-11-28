@@ -249,11 +249,11 @@ public class MachineBreederBlockEntity extends BaseMachineBlockEntity {
     }
 
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+    public @NotNull <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.FLUID_HANDLER) {
             return tankHandler.cast();
         }
-        return super.getCapability(cap, side);
+        return super.getMachineCapability(cap, side);
     }
 
     @Override

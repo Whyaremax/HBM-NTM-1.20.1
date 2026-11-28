@@ -1,0 +1,5 @@
+{
+  "type":"hbm_m:silex", "fluid_input":"hbm_m:death", "dissolved_amount":1000,
+  "consumed_amount":1000, "wavelength":"gamma",
+  "outputs":[{"item":"hbm_m:powder_impure_osmiridium","count":1,"weight":1}]
+}

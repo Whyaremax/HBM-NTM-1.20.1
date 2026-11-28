@@ -4,6 +4,7 @@ import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.handler.HTTPHandler;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.network.ConfigSyncS2CPacket;
+import com.hbm_m.network.ModPacketHandler;
 import com.hbm_m.platform.PlayerPersistentData;
 import dev.architectury.event.events.common.PlayerEvent;
 import dev.architectury.platform.Platform;
@@ -36,6 +37,12 @@ public final class ModEventHandler {
 		// Синхронизация серверного конфига клиенту при входе (независимо от MOTD).
 		if (player instanceof ServerPlayer sp) {
 			ConfigSyncS2CPacket.sendTo(sp);
+			// Forge GameTests and the earliest login window may expose a
+			// ServerPlayer before its Netty channel exists. Packet sync above is
+			// safely dropped; chat feedback must wait for a real connection too.
+			if (!ModPacketHandler.canSendToPlayer(sp)) {
+				return;
+			}
 		}
 		if (!ModClothConfig.get().enableMOTD) {
 			return;

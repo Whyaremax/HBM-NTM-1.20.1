@@ -4,6 +4,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.hbm_m.config.ModClothConfig;
@@ -21,6 +22,14 @@ import net.minecraft.world.level.dimension.DimensionType;
  */
 @Mixin(LightTexture.class)
 public class LightTextureMixin {
+
+    // Forge 1.20.1 stores the final night-vision/conduit brightness factor in
+    // local 9; all three STORE branches converge before the lightmap loop.
+    @ModifyVariable(method = "updateLightTexture(F)V", at = @At("STORE"), index = 9)
+    private float hbm_m$environmentSuitOptics(float vanilla) {
+        float underwater = com.hbm_m.client.EnvironmentSuitOptics.brightenUnderwater(vanilla);
+        return com.hbm_m.client.HelmetNightVisionOptics.brighten(com.hbm_m.client.RangerSuitOptics.brighten(underwater));
+    }
 
     @Unique
     private static boolean isFullShaderThermalActive() {

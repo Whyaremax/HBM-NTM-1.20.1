@@ -14,15 +14,45 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.hbm_m.powerarmor.ModPowerArmorItem;
+import com.hbm_m.powerarmor.HEVArmor;
+import com.hbm_m.powerarmor.SteamSuitArmor;
+import com.hbm_m.powerarmor.FluidFueledArmor;
 import com.mojang.blaze3d.systems.RenderSystem;
 // рендер полосок энергии брони
 public class OverlayPowerArmor {
+    private static final EquipmentSlot[] FUEL_SLOTS = {
+            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+    public static int smokeSteamFrames;
+    public static int smokeDieselFrames;
+    private static final boolean SMOKE = Boolean.getBoolean("hbm_m.clientSmoke");
 
     public static void render(GuiGraphics guiGraphics, float partialTick, int screenWidth, int screenHeight) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
     
         if (player == null || mc.options.hideGui) {
+            return;
+        }
+        if (HEVArmor.wearsFullSuit(player)) {
+            OverlayHev.render(guiGraphics, player);
+            return;
+        }
+        if (FluidFueledArmor.wearsFluidSuit(player) && !player.isSpectator()
+                && player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof FluidFueledArmor suit) {
+            int left = screenWidth / 2 - 90;
+            int height = screenHeight - (player.isCreative() ? 26 : 39) - 9;
+            for (EquipmentSlot slot : FUEL_SLOTS) {
+                int fuel = FluidFueledArmor.getFuel(player.getItemBySlot(slot));
+                int width = Math.round(fuel * 81f / FluidFueledArmor.CAPACITY);
+                guiGraphics.fill(left - 1, height - 1, left + 82, height + 2, fuel > 0 ? 0xFF293C40 : 0xFF552822);
+                if (width > 0) guiGraphics.fill(left, height, left + width, height + 1, 0xFF000000 | suit.fuelColor());
+                height += 3;
+            }
+            if (SMOKE) {
+                if (suit instanceof SteamSuitArmor) smokeSteamFrames++;
+                else smokeDieselFrames++;
+            }
             return;
         }
     
@@ -118,12 +148,14 @@ public class OverlayPowerArmor {
         if (gui != null) {
             Minecraft mc = Minecraft.getInstance();
             LocalPlayer player = mc.player;
-            if (player != null && !player.isCreative()) {
+            if (player != null && !player.isCreative() && !HEVArmor.wearsFullSuit(player)) {
                 ItemStack chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
                 if (chestplate.getItem() instanceof ModPowerArmorItem armorItem) {
                     boolean noHelmet = armorItem.getSpecs().noHelmetRequired;
                     int piecesToShow = noHelmet ? 3 : 4;
                     gui.leftHeight += (piecesToShow * 3) + 2;
+                } else if (FluidFueledArmor.wearsFluidSuit(player) && !player.isSpectator()) {
+                    gui.leftHeight += FUEL_SLOTS.length * 3 + 2;
                 }
             }
         }

@@ -1,11 +1,15 @@
 package com.hbm_m.blockentity.machines;
 
+import com.hbm_m.advancement.Milestones;
+import com.hbm_m.advancement.ReactorPowerCredit;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import com.hbm_m.api.fluids.IFluidStandardTransceiverMK2;
 import com.hbm_m.api.fluids.VanillaFluidEquivalence;
 import com.hbm_m.block.ModBlocks;
+import com.hbm_m.block.machines.MachineZirnoxBlock;
 import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.interfaces.IMultiblockSidedIO;
@@ -17,9 +21,14 @@ import com.hbm_m.item.ModItems;
 import com.hbm_m.item.industrial.ZirnoxRodItem;
 import com.hbm_m.item.liquids.FluidBarrelItem;
 import com.hbm_m.item.tags_and_tiers.ModTags;
+import com.hbm_m.multiblock.PartRole;
 
 import dev.architectury.fluid.FluidStack;
 import java.util.EnumSet;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import net.minecraft.core.BlockPos;
@@ -44,6 +53,7 @@ import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
 //?}
 
 @SuppressWarnings("UnstableApiUsage")
@@ -98,9 +108,21 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
     private Set<Direction> allowedFluidSides = EnumSet.noneOf(Direction.class);
     private boolean fluidSidesFromMultiblockStructure = false;
+    private boolean capsLive = true;
+    private int capabilityGeneration;
+    private long lastProcessEpoch = Long.MIN_VALUE;
+    private int packetTicks;
+    private boolean syncDirty;
+    private BlockState checkedState;
+    private List<Member> members = List.of();
+    private List<PartSnapshot> formedParts = List.of();
+    private record Member(BlockPos position, PartRole role) {}
+    private record PartSnapshot(UniversalMachinePartBlockEntity part, int generation, PartRole role) {}
 
     //? if forge {
-    private final LazyOptional<IFluidHandler> lazyFluidHandler;
+    private LazyOptional<IFluidHandler> lazyFluidHandler;
+    private LazyOptional<IItemHandler> zirnoxItemHandler;
+    private final Map<BlockPos, Port> partPorts = new HashMap<>();
     //?}
 
     public MachineZirnoxBlockEntity(BlockPos pos, BlockState state) {
@@ -109,12 +131,14 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
         this.co2Tank = new FluidTank(ModFluids.CARBONDIOXIDE.getSource(), CO2_MAX);
         this.steamTank = new FluidTank(ModFluids.SUPERHOTSTEAM.getSource(), STEAM_MAX);
         //? if forge {
-        this.lazyFluidHandler = LazyOptional.of(() -> new UnifiedFluidHandler(this));
+        rebuildOwnedCaps();
         //?}
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineZirnoxBlockEntity be) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide && be.isFacilityReady() && be.isProcessingStateValid()
+                && be.lastProcessEpoch != level.getGameTime()) {
+            be.lastProcessEpoch = level.getGameTime();
             be.update(level, pos);
         }
     }
@@ -159,6 +183,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
                 continue;
             }
             BlockPos pipePos = pos.relative(dir);
+            if (!level.hasChunkAt(pipePos)) continue;
             BlockEntity pipeBe = level.getBlockEntity(pipePos);
             if (!(pipeBe instanceof com.hbm_m.api.fluids.IFluidConnectorMK2)) continue;
 
@@ -178,25 +203,110 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
         if (oldSteam != steamTank.getFill() || oldCo2 != co2Tank.getFill() || oldWater != waterTank.getFill()
                 || oldHeat != heat || oldPressure != pressure || oldOn != isOn) {
             setChanged();
-            sendUpdateToClient();
+            syncDirty = true;
+        }
+        // Flush an isolated idle container fill too: counting only changed
+        // frames would leave a stopped vessel's GUI stale indefinitely.
+        if (++packetTicks >= 10 || oldOn != isOn) {
+            packetTicks = 0;
+            if (syncDirty) { syncDirty = false; sendUpdateToClient(); }
         }
     }
 
     // ── IFluidStandardTransceiverMK2 ──────────────────────────────────────
 
     @Override public FluidTank[] getAllTanks()      { return new FluidTank[]{ waterTank, steamTank, co2Tank }; }
-    @Override public FluidTank[] getReceivingTanks(){ return new FluidTank[]{ waterTank, co2Tank }; }
+    @Override public FluidTank[] getReceivingTanks(){ return isFacilityReady() && isProcessingStateValid() ? new FluidTank[]{ waterTank, co2Tank } : FluidTank.EMPTY_ARRAY; }
     @Override public FluidTank[] getSendingTanks()  {
-        return steamTank.getFill() > 0 ? new FluidTank[]{ steamTank } : FluidTank.EMPTY_ARRAY;
+        return isFacilityReady() && isProcessingStateValid() && steamTank.getFill() > 0 ? new FluidTank[]{ steamTank } : FluidTank.EMPTY_ARRAY;
+    }
+
+    private void markFluidChanged() { setChanged(); syncDirty = true; }
+
+    @Override public long transferFluid(Fluid fluid, int pressure, long amount) {
+        if (amount <= 0) return amount;
+        long remaining = IFluidStandardTransceiverMK2.super.transferFluid(fluid, pressure, amount);
+        if (remaining != amount) markFluidChanged();
+        return remaining;
+    }
+
+    @Override public void useUpFluid(Fluid fluid, int pressure, long amount) {
+        if (amount <= 0) return;
+        int before = steamTank.getFill();
+        IFluidStandardTransceiverMK2.super.useUpFluid(fluid, pressure, amount);
+        if (before != steamTank.getFill()) markFluidChanged();
     }
 
     @Override
     public boolean isLoaded() {
-        return level != null && !isRemoved() && level.isLoaded(worldPosition);
+        return capsLive && level != null && !isRemoved() && level.hasChunkAt(worldPosition)
+                && level.getBlockEntity(worldPosition) == this;
+    }
+
+    public long getLastProcessEpoch() { return lastProcessEpoch; }
+
+    /** The published vessel footprint is required, not just a saved controller with fuel in it. */
+    public boolean isFacilityReady() {
+        if (!isLoaded()) return false;
+        BlockState state = getBlockState();
+        if (checkedState != state) {
+            checkedState = state;
+            formedParts = List.of();
+            if (!(state.getBlock() instanceof MachineZirnoxBlock block)) { members = List.of(); return false; }
+            var helper = block.getStructureHelper();
+            var facing = state.getValue(MachineZirnoxBlock.FACING);
+            members = helper.getStructureMap().keySet().stream()
+                    .filter(local -> !helper.getRotatedPos(worldPosition, local, facing).equals(worldPosition))
+                    .map(local -> new Member(helper.getRotatedPos(worldPosition, local, facing), helper.resolvePartRole(local, block)))
+                    .toList();
+        }
+        if (members.isEmpty()) return false;
+        for (var member : members) if (!level.hasChunkAt(member.position())) { formedParts = List.of(); return false; }
+        if (formedParts.size() == members.size()) {
+            boolean valid = true;
+            for (var snapshot : formedParts) {
+                var part = snapshot.part();
+                if (part.isRemoved() || snapshot.generation() != part.getCapabilityGeneration()
+                        || !worldPosition.equals(part.getControllerPos()) || snapshot.role() != part.getPartRole()) { valid = false; break; }
+            }
+            if (valid) return true;
+        }
+        var found = new ArrayList<PartSnapshot>(members.size());
+        for (var member : members) {
+            if (!(level.getBlockEntity(member.position()) instanceof UniversalMachinePartBlockEntity part)
+                    || part.isRemoved() || !worldPosition.equals(part.getControllerPos()) || member.role() != part.getPartRole()) {
+                formedParts = List.of(); return false;
+            }
+            found.add(new PartSnapshot(part, part.getCapabilityGeneration(), member.role()));
+        }
+        formedParts = List.copyOf(found);
+        return true;
+    }
+
+    public boolean isValidFluidPart(UniversalMachinePartBlockEntity part) {
+        return isFacilityReady() && part != null && !part.isRemoved() && part.getPartRole() == PartRole.FLUID_CONNECTOR
+                && worldPosition.equals(part.getControllerPos()) && level.hasChunkAt(part.getBlockPos())
+                && level.getBlockEntity(part.getBlockPos()) == part
+                && members.stream().anyMatch(member -> member.role() == PartRole.FLUID_CONNECTOR && member.position().equals(part.getBlockPos()));
+    }
+
+    /** Preserve malformed/overfull saved stock in place; never convert it into free steam. */
+    public boolean isProcessingStateValid() {
+        return heat >= 0 && heat <= 2 * MAX_HEAT && pressure >= 0 && pressure <= 3 * MAX_PRESSURE
+                && validTank(waterTank, Fluids.WATER, WATER_MAX)
+                && validTank(co2Tank, ModFluids.CARBONDIOXIDE.getSource(), CO2_MAX)
+                && validTank(steamTank, ModFluids.SUPERHOTSTEAM.getSource(), STEAM_MAX);
+    }
+
+    private static boolean validTank(FluidTank tank, Fluid fluid, int capacity) {
+        return tank.getMaxFill() == capacity && tank.getPressure() == 0 && tank.getFill() >= 0 && tank.getFill() <= capacity
+                && VanillaFluidEquivalence.sameSubstance(tank.getTankType(), fluid)
+                && (tank.isEmpty() || VanillaFluidEquivalence.sameSubstance(tank.getStoredFluid(), fluid));
     }
 
     @Override
     public boolean canConnect(Fluid fluid, Direction fromDir) {
+        if (!isFacilityReady() || !isProcessingStateValid()) return false;
         if (fromDir != null) {
             if (fluidSidesFromMultiblockStructure && !allowedFluidSides.contains(fromDir)) return false;
             if (!fluidSidesFromMultiblockStructure && !allowedFluidSides.isEmpty() && !allowedFluidSides.contains(fromDir)) {
@@ -204,8 +314,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
             }
         }
         if (fluid == null || fluid == Fluids.EMPTY) return false;
-        if (VanillaFluidEquivalence.sameSubstance(fluid, Fluids.WATER)
-                || VanillaFluidEquivalence.sameSubstance(fluid, ModFluids.WATER.getSource())) {
+        if (VanillaFluidEquivalence.sameSubstance(fluid, Fluids.WATER)) {
             return waterTank.getFill() < waterTank.getMaxFill();
         }
         if (VanillaFluidEquivalence.sameSubstance(fluid, ModFluids.SUPERHOTSTEAM.getSource())) {
@@ -238,8 +347,8 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
             case 0 -> (int) Math.min((long) steamTank.getFill() * scale / STEAM_MAX, scale);
             case 1 -> (int) Math.min((long) co2Tank.getFill() * scale / CO2_MAX, scale);
             case 2 -> (int) Math.min((long) waterTank.getFill() * scale / WATER_MAX, scale);
-            case 3 -> (int) Math.min(heat * scale / MAX_HEAT, scale);
-            case 4 -> (int) Math.min(pressure * scale / MAX_PRESSURE, scale);
+            case 3 -> (int) (Math.max(0, Math.min(heat, MAX_HEAT)) * scale / MAX_HEAT);
+            case 4 -> (int) (Math.max(0, Math.min(pressure, MAX_PRESSURE)) * scale / MAX_PRESSURE);
             default -> 0;
         };
     }
@@ -257,6 +366,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
         tag.putBoolean("isOn", isOn);
         tag.putBoolean("redstonePowered", redstonePowered);
         tag.putInt("output", output);
+        tag.putLong("lastProcessEpoch", lastProcessEpoch);
     }
 
     @Override
@@ -273,6 +383,12 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
         isOn           = tag.getBoolean("isOn");
         redstonePowered= tag.getBoolean("redstonePowered");
         output         = tag.getInt("output");
+        lastProcessEpoch = tag.contains("lastProcessEpoch") ? tag.getLong("lastProcessEpoch") : Long.MIN_VALUE;
+        checkedState = null;
+        formedParts = List.of();
+        // Loading new stock into the same object must not retarget captured IO views.
+        invalidateOwnedCaps();
+        rebuildOwnedCaps();
     }
 
     // ── Redstone ──────────────────────────────────────────────────────────
@@ -297,7 +413,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
         if (heat <= 10_256L) return;
 
         double efficiency = Math.min((double) co2Tank.getFill() / 14_000.0D, 1.0D);
-        int cycle = (int) ((((double) heat - 10_256.0D) / (double) MAX_HEAT) * efficiency * 25.0D * 5.0D);
+        int cycle = (int) ((((double) heat - 10_256.0D) / (double) MAX_HEAT) * efficiency * 25.0D * 7.5D);
         if (cycle <= 0) return;
 
         int space = STEAM_MAX - steamTank.getFill();
@@ -307,7 +423,8 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
         output = transfer;
         waterTank.drainMb(transfer);
-        steamTank.fillMb(ModFluids.SUPERHOTSTEAM.getSource(), transfer);
+        var credit = ReactorPowerCredit.fromReactor(this, ReactorPowerCredit.Family.ZIRNOX);
+        ReactorPowerCredit.fill(credit, () -> steamTank.fillMb(ModFluids.SUPERHOTSTEAM.getSource(), transfer));
     }
 
     private void processFluidInputs() {
@@ -382,8 +499,10 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
     // ── Rod/decay helpers ─────────────────────────────────────────────────
 
     private boolean hasFuelRod(int slot) {
-        RodSpec spec = getRodSpec(inventory.getStackInSlot(slot));
-        return spec != null && !spec.breeding();
+        ItemStack stack = inventory.getStackInSlot(slot);
+        RodSpec spec = getRodSpec(stack);
+        return spec != null && !spec.breeding() && stack.getCount() == 1
+                && ZirnoxRodItem.getLifeTime(stack) >= 0 && ZirnoxRodItem.getLifeTime(stack) <= spec.maxLife();
     }
 
     private int getNeighbourCount(int slot) {
@@ -395,7 +514,8 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
     private void decay(int slot) {
         ItemStack stack = inventory.getStackInSlot(slot);
         RodSpec spec = getRodSpec(stack);
-        if (spec == null) return;
+        if (spec == null || stack.getCount() != 1 || ZirnoxRodItem.getLifeTime(stack) < 0
+                || ZirnoxRodItem.getLifeTime(stack) > spec.maxLife()) return;
 
         int pulses = getNeighbourCount(slot);
         if (!spec.breeding()) pulses++;
@@ -450,7 +570,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
         if (slot == SLOT_CO2_IN)
             return holdsFluid(stack, ModFluids.CARBONDIOXIDE.getSource());
         if (slot == SLOT_WATER_IN)
-            return holdsFluid(stack, ModFluids.WATER.getSource()) || stack.is(Items.WATER_BUCKET);
+            return holdsFluid(stack, Fluids.WATER) || stack.is(Items.WATER_BUCKET);
         return false;
     }
 
@@ -480,12 +600,13 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
+        Milestones.rememberOperatorIfAbsent(this, player);
         return MachineZirnoxMenu.create(id, inv, this);
     }
 
     @Override
     public void setAllowedFluidSidesFromMultiblockStructure(Set<Direction> sides) {
-        this.allowedFluidSides = EnumSet.copyOf(sides);
+        this.allowedFluidSides = sides.isEmpty() ? EnumSet.noneOf(Direction.class) : EnumSet.copyOf(sides);
         this.fluidSidesFromMultiblockStructure = true;
         setChanged();
         sendUpdateToClient();
@@ -493,7 +614,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
     @Override
     public void setAllowedFluidSides(Set<Direction> sides) {
-        this.allowedFluidSides = EnumSet.copyOf(sides);
+        this.allowedFluidSides = sides.isEmpty() ? EnumSet.noneOf(Direction.class) : EnumSet.copyOf(sides);
         this.fluidSidesFromMultiblockStructure = false;
         setChanged();
         sendUpdateToClient();
@@ -506,8 +627,71 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
     // ── Forge fluid capabilities ──────────────────────────────────────────
     //? if forge {
+    private final class Port {
+        boolean valid = true;
+        final int born = capabilityGeneration;
+        final UniversalMachinePartBlockEntity part;
+        final int partGeneration;
+        final LazyOptional<IFluidHandler> fluid = LazyOptional.of(() -> new UnifiedFluidHandler(this));
+        Port(@Nullable UniversalMachinePartBlockEntity part) {
+            this.part = part;
+            this.partGeneration = part == null ? 0 : part.getCapabilityGeneration();
+        }
+        boolean live() {
+            return valid && born == capabilityGeneration && isFacilityReady() && isProcessingStateValid()
+                    && (part == null || partGeneration == part.getCapabilityGeneration() && isValidFluidPart(part));
+        }
+        void invalidate() { valid = false; fluid.invalidate(); }
+    }
+
+    public void invalidateFluidPart(UniversalMachinePartBlockEntity part) {
+        Port port = partPorts.remove(part.getBlockPos());
+        if (port != null) port.invalidate();
+        formedParts = List.of();
+    }
+
+    private void rebuildOwnedCaps() {
+        capsLive = true;
+        capabilityGeneration++;
+        lazyFluidHandler = new Port(null).fluid;
+        zirnoxItemHandler = LazyOptional.of(ItemPort::new);
+        partPorts.clear();
+    }
+
+    /** Root fuel access is retained for recovery of a physically owned damaged vessel. */
+    private final class ItemPort implements IItemHandler {
+        final int born = capabilityGeneration;
+        boolean live() { return born == capabilityGeneration && isLoaded(); }
+        boolean accepts(int slot) { return live() && slot >= 0 && slot < INVENTORY_SIZE && isFacilityReady() && isProcessingStateValid(); }
+        @Override public int getSlots() { return INVENTORY_SIZE; }
+        @Override public ItemStack getStackInSlot(int slot) {
+            return live() && slot >= 0 && slot < INVENTORY_SIZE ? inventory.getStackInSlot(slot).copy() : ItemStack.EMPTY;
+        }
+        @Override public int getSlotLimit(int slot) { return live() && slot >= 0 && slot < INVENTORY_SIZE ? inventory.getSlotLimit(slot) : 0; }
+        @Override public boolean isItemValid(int slot, ItemStack stack) { return accepts(slot) && inventory.isItemValid(slot,stack); }
+        @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return accepts(slot) ? inventory.insertItem(slot,stack,simulate) : stack;
+        }
+        @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            return live() && slot >= 0 && slot < INVENTORY_SIZE && amount > 0 ? inventory.extractItem(slot,amount,simulate) : ItemStack.EMPTY;
+        }
+    }
+
+    public <T> LazyOptional<T> getCapabilityForPart(UniversalMachinePartBlockEntity part, Capability<T> cap, @Nullable Direction side) {
+        if (cap != ForgeCapabilities.FLUID_HANDLER || !isValidFluidPart(part)
+                || side != null && !part.getAllowedFluidSides().contains(side)) return LazyOptional.empty();
+        Port port = partPorts.get(part.getBlockPos());
+        if (port == null || port.part != part || port.partGeneration != part.getCapabilityGeneration()) {
+            if (port != null) port.invalidate();
+            port = new Port(part);
+            partPorts.put(part.getBlockPos(), port);
+        }
+        return port.fluid.cast();
+    }
+
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+    public @NotNull <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+        if (cap == ForgeCapabilities.ITEM_HANDLER) return zirnoxItemHandler.cast();
         if (cap == ForgeCapabilities.FLUID_HANDLER) {
             if (side != null) {
                 if (fluidSidesFromMultiblockStructure && !allowedFluidSides.contains(side)) {
@@ -519,26 +703,42 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
             }
             return lazyFluidHandler.cast();
         }
-        return super.getCapability(cap, side);
+        return super.getMachineCapability(cap, side);
+    }
+
+    private void invalidateOwnedCaps() {
+        capsLive = false;
+        capabilityGeneration++;
+        if (lazyFluidHandler != null) lazyFluidHandler.invalidate();
+        if (zirnoxItemHandler != null) zirnoxItemHandler.invalidate();
+        for (Port port : partPorts.values()) port.invalidate();
+        partPorts.clear();
     }
 
     @Override
     public void invalidateCaps() {
+        invalidateOwnedCaps();
         super.invalidateCaps();
-        lazyFluidHandler.invalidate();
     }
 
-    private static class UnifiedFluidHandler implements IFluidHandler {
-        private final MachineZirnoxBlockEntity be;
+    @Override public void reviveCaps() { super.reviveCaps(); rebuildOwnedCaps(); }
+    @Override public void onChunkUnloaded() { invalidateCaps(); formedParts = List.of(); super.onChunkUnloaded(); }
+    @Override protected void setupFluidCapability() { }
 
-        UnifiedFluidHandler(MachineZirnoxBlockEntity be) {
-            this.be = be;
+    private class UnifiedFluidHandler implements IFluidHandler {
+        private final MachineZirnoxBlockEntity be;
+        private final Port port;
+
+        UnifiedFluidHandler(Port port) {
+            this.be = MachineZirnoxBlockEntity.this;
+            this.port = port;
         }
 
         @Override public int getTanks() { return 3; }
 
         @Override
         public @NotNull net.minecraftforge.fluids.FluidStack getFluidInTank(int tank) {
+            if (!port.live()) return net.minecraftforge.fluids.FluidStack.EMPTY;
             return switch (tank) {
                 case 0 -> new net.minecraftforge.fluids.FluidStack(be.waterTank.getTankType(), be.waterTank.getFill());
                 case 1 -> new net.minecraftforge.fluids.FluidStack(be.co2Tank.getTankType(), be.co2Tank.getFill());
@@ -549,6 +749,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
         @Override
         public int getTankCapacity(int tank) {
+            if (!port.live()) return 0;
             return switch (tank) {
                 case 0 -> be.waterTank.getMaxFill();
                 case 1 -> be.co2Tank.getMaxFill();
@@ -559,6 +760,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
         @Override
         public boolean isFluidValid(int tank, @NotNull net.minecraftforge.fluids.FluidStack stack) {
+            if (!port.live() || stack.isEmpty() || stack.hasTag()) return false;
             if (tank == 0) return VanillaFluidEquivalence.sameSubstance(stack.getFluid(), Fluids.WATER);
             if (tank == 1) return VanillaFluidEquivalence.sameSubstance(stack.getFluid(), ModFluids.CARBONDIOXIDE.getSource());
             return false;
@@ -566,19 +768,19 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
         @Override
         public int fill(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (resource.isEmpty()) return 0;
+            if (!port.live() || resource.isEmpty() || resource.hasTag()) return 0;
             if (VanillaFluidEquivalence.sameSubstance(resource.getFluid(), Fluids.WATER)) {
                 int space = be.waterTank.getMaxFill() - be.waterTank.getFill();
                 int toFill = Math.min(space, resource.getAmount());
                 if (toFill <= 0) return 0;
-                if (action.execute()) be.waterTank.fillMb(Fluids.WATER, toFill);
+                if (action.execute()) { be.waterTank.fillMb(Fluids.WATER, toFill); be.markFluidChanged(); }
                 return toFill;
             }
             if (VanillaFluidEquivalence.sameSubstance(resource.getFluid(), ModFluids.CARBONDIOXIDE.getSource())) {
                 int space = be.co2Tank.getMaxFill() - be.co2Tank.getFill();
                 int toFill = Math.min(space, resource.getAmount());
                 if (toFill <= 0) return 0;
-                if (action.execute()) be.co2Tank.fillMb(ModFluids.CARBONDIOXIDE.getSource(), toFill);
+                if (action.execute()) { be.co2Tank.fillMb(ModFluids.CARBONDIOXIDE.getSource(), toFill); be.markFluidChanged(); }
                 return toFill;
             }
             return 0;
@@ -586,7 +788,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
         @Override
         public @NotNull net.minecraftforge.fluids.FluidStack drain(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (resource.isEmpty() || be.steamTank.getFill() <= 0) {
+            if (!port.live() || resource.isEmpty() || resource.hasTag() || be.steamTank.getFill() <= 0) {
                 return net.minecraftforge.fluids.FluidStack.EMPTY;
             }
             if (!VanillaFluidEquivalence.sameSubstance(resource.getFluid(), be.steamTank.getTankType())) {
@@ -595,19 +797,19 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
             int toDrain = Math.min(resource.getAmount(), be.steamTank.getFill());
             net.minecraftforge.fluids.FluidStack drained =
                     new net.minecraftforge.fluids.FluidStack(be.steamTank.getTankType(), toDrain);
-            if (action.execute()) be.steamTank.drainMb(toDrain);
+            if (action.execute()) { be.steamTank.drainMb(toDrain); be.markFluidChanged(); }
             return drained;
         }
 
         @Override
         public @NotNull net.minecraftforge.fluids.FluidStack drain(int maxDrain, FluidAction action) {
-            if (maxDrain <= 0 || be.steamTank.getFill() <= 0) {
+            if (!port.live() || maxDrain <= 0 || be.steamTank.getFill() <= 0) {
                 return net.minecraftforge.fluids.FluidStack.EMPTY;
             }
             int toDrain = Math.min(maxDrain, be.steamTank.getFill());
             net.minecraftforge.fluids.FluidStack drained =
                     new net.minecraftforge.fluids.FluidStack(be.steamTank.getTankType(), toDrain);
-            if (action.execute()) be.steamTank.drainMb(toDrain);
+            if (action.execute()) { be.steamTank.drainMb(toDrain); be.markFluidChanged(); }
             return drained;
         }
     }

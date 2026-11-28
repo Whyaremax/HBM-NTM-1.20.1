@@ -27,6 +27,8 @@ import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
 import net.minecraft.world.level.storage.loot.functions.CopyNbtFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.world.level.storage.loot.functions.LimitCount;
+import net.minecraft.world.level.storage.loot.IntRange;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.predicates.MatchTool;
 import net.minecraft.world.level.storage.loot.providers.nbt.ContextNbtProvider;
@@ -82,6 +84,16 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         // 2) ОСОБЫЕ СЛУЧАИ: руды переопределяют свою таблицу
 
         // Тип 1: silk touch -> блок, иначе сырьё с Fortune + explosion decay
+        this.add(ModBlocks.GEM_RICH_BASALT.get(), block -> this.createOreDrop(block, ModItems.GEM_VOLCANIC.get()));
+        this.add(ModBlocks.ORE_ALEXANDRITE.get(), block -> this.createSilkTouchDispatchTable(block,
+                this.applyExplosionDecay(block, LootItem.lootTableItem(ModItems.GEM_ALEXANDRITE.get())
+                        .apply(ApplyBonusCount.addOreBonusCount(Enchantments.BLOCK_FORTUNE))
+                        .apply(LimitCount.limitCount(IntRange.upperBound(2))))));
+        this.dropSelf(ModBlocks.OSMIRIDIUM_TEKTITE.get());
+        this.add(ModBlocks.ORE_NETHER_FIRE.get(), block -> this.createSilkTouchDispatchTable(block,
+                LootItem.lootTableItem(ModItems.getIngot(ModIngots.PHOSPHORUS).get())
+                        .when(LootItemRandomChanceCondition.randomChance(0.1F))
+                        .otherwise(LootItem.lootTableItem(ModItems.POWDER_FIRE.get()))));
         dropOreType1(
                 ModBlocks.ALUMINUM_ORE.get(),
                 ModBlocks.ALUMINUM_ORE.get(),

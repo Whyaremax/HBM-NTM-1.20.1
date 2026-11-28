@@ -1,0 +1,18 @@
+{
+  "type": "hbm_m:assembler",
+  "duration": 200,
+  "power": 500,
+  "ingredients": [
+    {
+      "item": "hbm_m:plate_cast_copper",
+      "count": 4
+    },
+    {
+      "item": "hbm_m:motor"
+    }
+  ],
+  "output": {
+    "item": "hbm_m:pwr_heatex",
+    "count": 4
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "type": "hbm_m:silex",
+  "item_inputs": [
+    {
+      "tag": "forge:ingots/uranium",
+      "count": 1
+    }
+  ],
+  "dissolved_amount": 900,
+  "consumed_amount": 100,
+  "wavelength": "VISIBLE",
+  "outputs": [
+    {
+      "item": "hbm_m:nugget_u235",
+      "count": 1,
+      "weight": 1
+    },
+    {
+      "item": "hbm_m:nugget_u238",
+      "count": 1,
+      "weight": 11
+    }
+  ]
+}
+

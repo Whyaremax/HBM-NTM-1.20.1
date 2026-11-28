@@ -689,7 +689,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
     // Capability: используем базовые item/energy/fluids, плюс локальные хэндлеры флюидов
     //? if forge {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+    public @NotNull <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.ITEM_HANDLER) {
             return itemHandler.cast();
         }
@@ -718,7 +718,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
         if (cap == ForgeCapabilities.FLUID_HANDLER) {
             return fluidInputHandler.cast();
         }
-        return super.getCapability(cap, side);
+        return super.getMachineCapability(cap, side);
     }
     //?}
 

@@ -174,6 +174,7 @@ public class MachineZirnoxBlock extends BaseEntityBlock implements IMultiblockCo
                     }
 
                     BlockPos scanPos = pos.offset(dx, dy, dz);
+                    if (!level.hasChunkAt(scanPos)) continue;
                     if (level.hasNeighborSignal(scanPos) || level.getBestNeighborSignal(scanPos) > 0) {
                         powered = true;
                         break;

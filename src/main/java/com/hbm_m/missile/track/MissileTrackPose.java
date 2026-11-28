@@ -5,6 +5,8 @@ package com.hbm_m.missile.track;
 import net.minecraft.core.Direction;
 
 import net.minecraft.resources.ResourceLocation;
+import com.hbm_m.missile.CustomMissileData;
+import org.jetbrains.annotations.Nullable;
 
 
 
@@ -38,6 +40,8 @@ public record MissileTrackPose(
 
         ResourceLocation launchItemId,
 
+        @Nullable CustomMissileData customMissile,
+
         float contrailScale,
 
         long worldTick,
@@ -52,9 +56,8 @@ public record MissileTrackPose(
 
                 x, y, z, vx, vy, vz, yaw, pitch, launchFacing,
 
-                entityTypeId, launchItemId, contrailScale, worldTick, nanos);
+                entityTypeId, launchItemId, customMissile, contrailScale, worldTick, nanos);
 
     }
 
 }
-

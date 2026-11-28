@@ -1,0 +1,41 @@
+{
+  "type": "hbm_m:purex",
+  "duration": 200,
+  "power": 1000,
+  "item_inputs": [
+    {
+      "item": "hbm_m:rod_zirnox_u233_fuel_depleted",
+      "count": 1
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "hbm_m:kerosene",
+      "amount": 1000
+    },
+    {
+      "fluid": "hbm_m:nitric_acid",
+      "amount": 500
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "hbm_m:nugget_u235",
+      "count": 2
+    },
+    {
+      "item": "hbm_m:nugget_neptunium",
+      "count": 2
+    },
+    {
+      "item": "hbm_m:nugget_technetium",
+      "count": 2
+    },
+    {
+      "item": "hbm_m:nuclear_waste_tiny",
+      "count": 6
+    }
+  ],
+  "fluid_outputs": []
+}
+

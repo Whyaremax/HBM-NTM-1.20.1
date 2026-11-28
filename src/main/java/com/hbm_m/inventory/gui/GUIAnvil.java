@@ -164,7 +164,7 @@ public class GUIAnvil extends AbstractContainerScreen<AnvilMenu> {
             addTagSearchTerms(terms, input);
         }
         
-        for (ItemStack required : recipe.getInventoryInputs()) {
+        for (var requirement : recipe.getInventoryRequirements()) for(ItemStack required:requirement.displayStacks()) {
             if (required.isEmpty()) continue;
             try {
                 terms.add(required.getHoverName().getString().toLowerCase(Locale.ROOT));
@@ -664,9 +664,7 @@ public class GUIAnvil extends AbstractContainerScreen<AnvilMenu> {
             appendIngredientLines(lines, machineInputs, IngredientSource.MACHINE);
         }
         
-        if (!recipe.getInventoryInputs().isEmpty()) {
-            appendIngredientLines(lines, recipe.getInventoryInputs(), IngredientSource.PLAYER);
-        }
+        appendInventoryRequirementLines(lines,recipe);
         
         lines.add(Component.empty());
         lines.add(Component.translatable("gui.hbm_m.anvil.outputs")
@@ -750,6 +748,25 @@ public class GUIAnvil extends AbstractContainerScreen<AnvilMenu> {
                 stack.getHoverName().getString());
             line = line.copy().withStyle(hasEnough ? ChatFormatting.WHITE : ChatFormatting.RED);
             lines.add(line);
+        }
+    }
+
+    private void appendInventoryRequirementLines(List<Component> lines,AnvilRecipe recipe){
+        for(var requirement:recipe.getInventoryRequirements()){
+            int owned=0;
+            if(minecraft!=null&&minecraft.player!=null){
+                var inventory=minecraft.player.getInventory();
+                for(int slot=0;slot<inventory.getContainerSize();slot++){
+                    var stack=inventory.getItem(slot);if(requirement.matches(stack))owned+=stack.getCount();
+                }
+            }
+            var choices=requirement.displayStacks();
+            String names=choices.stream().map(stack->stack.getHoverName().getString()).distinct().limit(4)
+                    .collect(java.util.stream.Collectors.joining(" / "));
+            if(names.isEmpty())names=requirement.ingredient().toJson().toString();
+            if(choices.size()>4)names+=" / ...";
+            lines.add(Component.literal("> "+requirement.count()+"x "+names)
+                    .withStyle(owned>=requirement.count()?ChatFormatting.WHITE:ChatFormatting.RED));
         }
     }
     

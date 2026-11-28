@@ -1,0 +1,43 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:icf"
+    },
+    "title": {
+      "text": "",
+      "extra": [
+        {
+          "text": "I",
+          "bold": true
+        },
+        {
+          "text": "nertial "
+        },
+        {
+          "text": "C",
+          "bold": true
+        },
+        {
+          "text": "onfinement "
+        },
+        {
+          "text": "F",
+          "bold": true
+        },
+        {
+          "text": "usion"
+        }
+      ]
+    },
+    "description": {
+      "text": "Keep an Inertial Confinement Fusion reactor generating electricity for 10 consecutive seconds."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

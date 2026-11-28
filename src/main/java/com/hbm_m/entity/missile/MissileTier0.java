@@ -1,12 +1,13 @@
 package com.hbm_m.entity.missile;
 
 import api.hbm_m.entity.IRadarDetectable;
-import com.hbm_m.explosion.ExplosionNukeGeneric;
+import com.hbm_m.advancement.Milestones;
 import com.hbm_m.explosion.FleijaExplosionAPI;
 import com.hbm_m.explosion.MissileWarheadEffects;
 import com.hbm_m.explosion.NuclearExplosionAPI;
 import com.hbm_m.item.ModItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
@@ -59,13 +60,11 @@ public abstract class MissileTier0 extends MissileBaseEntity {
 
         protected void onMissileImpact(BlockPos pos) {
 
-            if (level().isClientSide) {
-
-                return;
-
+            if (!(level() instanceof ServerLevel server)) return;
+            var field = FleijaExplosionAPI.start(server, pos);
+            if (field != null && server.getEntity(field.getUUID()) == field) {
+                Milestones.missileCreatedFolkvangrField(server, this);
             }
-
-            FleijaExplosionAPI.start(level(), pos);
 
         }
 
@@ -93,7 +92,7 @@ public abstract class MissileTier0 extends MissileBaseEntity {
 
             }
 
-            ExplosionNukeGeneric.empBlast(level(), (int) getX(), (int) getY(), (int) getZ(), 50);
+            MissileWarheadEffects.empPulse(level(), getX(), getY(), getZ(), 50);
 
         }
 
@@ -164,4 +163,3 @@ public abstract class MissileTier0 extends MissileBaseEntity {
     }
 
 }
-

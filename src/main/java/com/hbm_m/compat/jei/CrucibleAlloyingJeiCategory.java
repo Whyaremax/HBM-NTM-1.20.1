@@ -85,14 +85,14 @@ public class CrucibleAlloyingJeiCategory implements IRecipeCategory<CrucibleAllo
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, CrucibleAlloyingJeiRecipe recipe, IFocusGroup focuses) {
         // Inputs — 3×2 grid
-        List<ItemStack> inputs = recipe.getInputs();
+        List<MoltenMaterialJeiIngredient> inputs = recipe.getInputs();
         for (int i = 0; i < Math.min(inputs.size(), MAX_STACKS); i++) {
             int col = i % 3;
             int row = i / 3;
             builder.addSlot(RecipeIngredientRole.INPUT,
                             INPUT_X0 + col * GRID_STEP,
                             INPUT_Y0 + row * GRID_STEP)
-                    .addItemStack(inputs.get(i));
+                    .addIngredient(MoltenMaterialJeiIngredient.TYPE, inputs.get(i));
         }
 
         // Crucible — catalyst
@@ -100,14 +100,20 @@ public class CrucibleAlloyingJeiCategory implements IRecipeCategory<CrucibleAllo
                 .addItemStack(new ItemStack(ModBlocks.CRUCIBLE.get()));
 
         // Outputs — 3×2 grid
-        List<ItemStack> outputs = recipe.getOutputs();
+        List<MoltenMaterialJeiIngredient> outputs = recipe.getOutputs();
         for (int i = 0; i < Math.min(outputs.size(), MAX_STACKS); i++) {
             int col = i % 3;
             int row = i / 3;
             builder.addSlot(RecipeIngredientRole.OUTPUT,
                             OUTPUT_X0 + col * GRID_STEP,
                             OUTPUT_Y0 + row * GRID_STEP)
-                    .addItemStack(outputs.get(i));
+                    .addIngredient(MoltenMaterialJeiIngredient.TYPE, outputs.get(i));
         }
+    }
+
+    @Override public void draw(CrucibleAlloyingJeiRecipe recipe, mezz.jei.api.gui.ingredient.IRecipeSlotsView slots,
+            net.minecraft.client.gui.GuiGraphics graphics, double mouseX, double mouseY) {
+        graphics.drawString(net.minecraft.client.Minecraft.getInstance().font,
+                Component.translatable("jei.hbm_m.crucible_alloying.batch",recipe.reactions()),12,49,0xff444444,false);
     }
 }

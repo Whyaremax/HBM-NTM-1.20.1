@@ -4,6 +4,8 @@ package com.hbm_m.client.render.item;
 import com.hbm_m.client.render.missile.MissileRenderHelper;
 import com.hbm_m.client.render.missile.MissileRenderRegistry;
 import com.hbm_m.client.render.missile.MissileRenderData;
+import com.hbm_m.client.render.missile.CustomMissileRenderer;
+import com.hbm_m.item.missile.CustomMissileItem;
 import com.hbm_m.item.missile.MissileItem;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -89,6 +91,11 @@ public class ItemRenderMissileGeneric extends BlockEntityWithoutLevelRenderer {
     public void renderByItem(ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack,
                              MultiBufferSource buffer, int packedLight, int packedOverlay) {
         if (!(stack.getItem() instanceof MissileItem)) {
+            return;
+        }
+
+        if (stack.getItem() instanceof CustomMissileItem
+                && CustomMissileRenderer.renderItem(stack, displayContext, poseStack, buffer, packedLight)) {
             return;
         }
 

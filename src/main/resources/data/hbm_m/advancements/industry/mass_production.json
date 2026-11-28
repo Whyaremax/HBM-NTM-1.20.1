@@ -1,0 +1,29 @@
+{
+  "parent": "hbm_m:industry/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:chemical_factory"
+    },
+    "title": {
+      "text": "Mass production"
+    },
+    "description": {
+      "text": "Place a Chemical Factory."
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "hbm_m:chemical_factory",
+            "properties": {}
+          }
+        ]
+      }
+    }
+  }
+}

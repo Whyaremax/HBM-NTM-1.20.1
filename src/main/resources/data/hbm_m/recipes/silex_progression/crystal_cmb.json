@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "QBQ",
+    "CSC",
+    "QBQ"
+  ],
+  "key": {
+    "Q": {
+      "item": "hbm_m:glass_quartz",
+      "count": 1
+    },
+    "B": {
+      "tag": "forge:ingots/combine_steel",
+      "count": 1
+    },
+    "C": {
+      "tag": "forge:ingots/schrabidium",
+      "count": 1
+    },
+    "S": {
+      "item": "hbm_m:cell_anti_schrabidium",
+      "count": 1
+    }
+  },
+  "result": {
+    "item": "hbm_m:laser_crystal_cmb",
+    "count": 1
+  }
+}
+

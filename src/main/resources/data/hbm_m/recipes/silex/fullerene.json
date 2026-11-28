@@ -1,0 +1,8 @@
+{
+  "type": "hbm_m:silex",
+  "fluid_input": "hbm_m:fullerene",
+  "dissolved_amount": 1000,
+  "consumed_amount": 1000,
+  "wavelength": "VISIBLE",
+  "outputs": [{"item": "hbm_m:fullerene_ash", "count": 1, "weight": 1}]
+}

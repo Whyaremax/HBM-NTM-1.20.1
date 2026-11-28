@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["NNN", "NNN", "NNN"],
+  "key": { "N": { "item": "hbm_m:nugget_thorium_fuel" } },
+  "result": { "item": "hbm_m:thorium_fuel_ingot" }
+}

@@ -1,0 +1,40 @@
+{
+  "type": "hbm_m:silex",
+  "item_inputs": [
+    {
+      "item": "hbm_m:nuclear_waste_long_tiny_np237",
+      "count": 1
+    }
+  ],
+  "dissolved_amount": 100,
+  "consumed_amount": 100,
+  "wavelength": "IR",
+  "outputs": [
+    {
+      "item": "hbm_m:nugget_u238",
+      "count": 1,
+      "weight": 15
+    },
+    {
+      "item": "hbm_m:nugget_pu239",
+      "count": 1,
+      "weight": 40
+    },
+    {
+      "item": "hbm_m:nugget_pu240",
+      "count": 1,
+      "weight": 15
+    },
+    {
+      "item": "hbm_m:nugget_technetium",
+      "count": 1,
+      "weight": 15
+    },
+    {
+      "item": "hbm_m:nuclear_waste_tiny",
+      "count": 1,
+      "weight": 15
+    }
+  ]
+}
+

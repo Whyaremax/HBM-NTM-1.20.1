@@ -1,5 +1,7 @@
 package com.hbm_m.blockentity.machines;
 
+import com.hbm_m.blockentity.ExternalMachineBlockEntity;
+
 import java.util.List;
 
 import org.jetbrains.annotations.NotNull;
@@ -61,7 +63,7 @@ import net.minecraftforge.items.IItemHandler;
 //?}
 
 @SuppressWarnings("UnstableApiUsage")
-public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProvider, IMultiblockSidedIO, IFluidStandardTransceiverMK2
+public class MachineFluidTankBlockEntity extends ExternalMachineBlockEntity implements MenuProvider, IMultiblockSidedIO, IFluidStandardTransceiverMK2
     //? if fabric {
     /*, net.fabricmc.fabric.api.rendering.data.v1.RenderAttachmentBlockEntity
     *///?}
@@ -852,7 +854,7 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
 
     //? if forge {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+    public @NotNull <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.ITEM_HANDLER) {
             return lazyItemHandler.cast();
         }
@@ -868,7 +870,7 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
                 }
                 return lazyFluidHandler.cast();
             }
-        return super.getCapability(cap, side);
+        return super.getMachineCapability(cap, side);
     }
     //?}
 

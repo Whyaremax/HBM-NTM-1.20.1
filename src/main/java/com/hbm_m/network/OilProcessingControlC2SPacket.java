@@ -1,0 +1,15 @@
+package com.hbm_m.network;
+import com.hbm_m.inventory.menu.*;import com.hbm_m.recipe.*;import dev.architectury.networking.NetworkManager.PacketContext;import net.minecraft.core.BlockPos;import net.minecraft.core.registries.BuiltInRegistries;import net.minecraft.network.FriendlyByteBuf;import net.minecraft.network.chat.Component;import net.minecraft.resources.ResourceLocation;import net.minecraft.server.level.ServerPlayer;import org.jetbrains.annotations.Nullable;
+/** Pressure is never selected by this packet: the source machine fixes its actual retained input pressure. */
+public record OilProcessingControlC2SPacket(boolean vacuum,BlockPos pos,@Nullable ResourceLocation fluidId,boolean recovery) implements C2SPacket{
+ public static final ResourceLocation ID=ResourceLocation.fromNamespaceAndPath("hbm_m","oil_processing_control");
+ public static OilProcessingControlC2SPacket decode(FriendlyByteBuf b){boolean vacuum=b.readBoolean();var pos=b.readBlockPos();return b.readBoolean()?new OilProcessingControlC2SPacket(vacuum,pos,b.readResourceLocation(),false):new OilProcessingControlC2SPacket(vacuum,pos,null,b.readBoolean());}
+ @Override public void write(FriendlyByteBuf b){b.writeBoolean(vacuum);b.writeBlockPos(pos);b.writeBoolean(fluidId!=null);if(fluidId!=null)b.writeResourceLocation(fluidId);else b.writeBoolean(recovery);}
+ public static boolean apply(ServerPlayer player,boolean vacuum,BlockPos pos,@Nullable ResourceLocation id,boolean recovery){if(player==null||player.isSpectator())return false;if(id!=null&&!BuiltInRegistries.FLUID.containsKey(id))return false;boolean accepted;
+  if(vacuum){if(!(player.containerMenu instanceof MachineVacuumDistillMenu menu)||!menu.stillValid(player)||!menu.getBlockEntity().getBlockPos().equals(pos))return false;var be=menu.getBlockEntity();if(id==null)accepted=be.setRecoveryPaused(recovery);else {var fluid=BuiltInRegistries.FLUID.get(id);accepted=VacuumDistillRecipes.get(fluid)!=null&&be.setSelectedFluid(fluid);}}
+  else{if(!(player.containerMenu instanceof MachineHydrotreaterMenu menu)||!menu.stillValid(player)||!menu.getBlockEntity().getBlockPos().equals(pos))return false;var be=menu.getBlockEntity();if(id==null)accepted=be.setRecoveryPaused(recovery);else {var fluid=BuiltInRegistries.FLUID.get(id);accepted=HydrotreatingRecipes.get(fluid)!=null&&be.setSelectedFluid(fluid);}}
+  if(!accepted&&player.connection!=null)player.displayClientMessage(Component.translatable("gui.hbm_m.oil_processing.selection_blocked"),true);return accepted;
+ }
+ public static void handle(OilProcessingControlC2SPacket p,PacketContext c){c.queue(()->{if(c.getPlayer() instanceof ServerPlayer player)apply(player,p.vacuum,p.pos,p.fluidId,p.recovery);});}
+ public static void sendFeed(boolean vacuum,BlockPos pos,ResourceLocation id){ModPacketHandler.sendToServer(ID,new OilProcessingControlC2SPacket(vacuum,pos,id,false));}public static void sendRecovery(boolean vacuum,BlockPos pos,boolean recovery){ModPacketHandler.sendToServer(ID,new OilProcessingControlC2SPacket(vacuum,pos,null,recovery));}
+}

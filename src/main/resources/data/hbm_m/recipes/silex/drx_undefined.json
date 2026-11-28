@@ -1,0 +1,8 @@
+{
+  "type": "hbm_m:silex",
+  "item_inputs": [{"tag": "hbm_m:drx_pellets"}],
+  "dissolved_amount": 600,
+  "consumed_amount": 100,
+  "wavelength": "gamma",
+  "outputs": [{"item": "hbm_m:undefined", "count": 1, "weight": 1}]
+}

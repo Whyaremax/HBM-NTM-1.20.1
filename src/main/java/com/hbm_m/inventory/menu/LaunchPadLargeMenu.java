@@ -62,7 +62,7 @@ public class LaunchPadLargeMenu extends AbstractContainerMenu implements ILongEn
 
         // Слоты машины - координаты соответствуют старому GUI
         // Missile
-        this.addSlot(new Slot(machineContainer, SLOT_MISSILE, 26, 36));
+        this.addSlot(validatedSlot(machineContainer, SLOT_MISSILE, 26, 36));
         // Designator (only IDesignatorItem)
         this.addSlot(new Slot(machineContainer, SLOT_DESIGNATOR, 26, 72) {
             @Override
@@ -71,9 +71,9 @@ public class LaunchPadLargeMenu extends AbstractContainerMenu implements ILongEn
             }
         });
         // Battery
-        this.addSlot(new Slot(machineContainer, SLOT_BATTERY, 107, 90));
+        this.addSlot(validatedSlot(machineContainer, SLOT_BATTERY, 107, 90));
         // Fuel in
-        this.addSlot(new Slot(machineContainer, SLOT_FUEL_IN, 125, 90));
+        this.addSlot(validatedSlot(machineContainer, SLOT_FUEL_IN, 125, 90));
         // Fuel out (только вывод)
         this.addSlot(new Slot(machineContainer, SLOT_FUEL_OUT, 125, 108) {
             @Override
@@ -82,7 +82,7 @@ public class LaunchPadLargeMenu extends AbstractContainerMenu implements ILongEn
             }
         });
         // Oxidizer in
-        this.addSlot(new Slot(machineContainer, SLOT_OXIDIZER_IN, 143, 90));
+        this.addSlot(validatedSlot(machineContainer, SLOT_OXIDIZER_IN, 143, 90));
         // Oxidizer out (только вывод)
         this.addSlot(new Slot(machineContainer, SLOT_OXIDIZER_OUT, 143, 108) {
             @Override
@@ -104,6 +104,15 @@ public class LaunchPadLargeMenu extends AbstractContainerMenu implements ILongEn
         for (int col = 0; col < 9; col++) {
             this.addSlot(new Slot(inv, col, 8 + col * 18, 212));
         }
+    }
+
+    private Slot validatedSlot(Container container, int slot, int x, int y) {
+        return new Slot(container, slot, x, y) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return blockEntity.canPlaceItem(slot, stack);
+            }
+        };
     }
 
     private static LaunchPadBaseBlockEntity getBlockEntity(Inventory inv, FriendlyByteBuf buf) {

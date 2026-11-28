@@ -1,14 +1,13 @@
 package com.hbm_m.explosion;
 
 import com.hbm_m.config.ModClothConfig;
-import com.hbm_m.entity.ModEntities;
 import com.hbm_m.entity.logic.EntityNukeExplosionMK5;
 import com.hbm_m.explosion.command.ExplosionCommandOptions;
-import com.hbm_m.particle.helper.NukeTorexCreator;
-import com.hbm_m.util.WorldUtil;
-import com.hbm_m.util.explosions.nuclear.NuclearExplosionHelper;
+import com.hbm_m.explosion.service.ExplosionService;
+import com.hbm_m.lib.RefStrings;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -59,37 +58,24 @@ public final class NuclearExplosionAPI {
         } else {
             scaled = Math.max(1, scaled);
         }
-        int strength = scaled * 2;
-
-        EntityNukeExplosionMK5 entity = new EntityNukeExplosionMK5(ModEntities.NUKE_MK5.get(), level);
-        entity.strength = strength;
-        entity.speed = (int) Math.ceil(100000D / entity.strength);
-        entity.setPos(x, y, z);
-        entity.length = entity.strength / 2;
-
-        entity.fallout = cfg.falloutEnabled;
-        entity.setFalloutAdd(cfg.extraFalloutRadius);
-
-        entity.destroyTerrain = cmd.crater();
-        entity.applyEntityDamage = cmd.damage();
-        entity.applyInstantPlayerRads = cfg.radiationEnabled && cmd.damage();
-        entity.applyCraterBiomes = cmd.biomes();
-
-        if (cmd.particles()) {
-            float scale = (float) entity.length;
-            if (cfg.mushroomType == 1) {
-                NukeTorexCreator.statFacBale(level, x, y, z, scale);
-            } else {
-                NukeTorexCreator.statFacStandard(level, x, y, z, scale);
-            }
-        }
-
-        if (cmd.sound()) {
-            NuclearExplosionHelper.playStandardDetonationSound((ServerLevel) level, x, y, z);
-        }
-
-        WorldUtil.loadAndSpawnEntityInWorld(entity);
-        return entity;
+        // Keep the legacy return type for binary/source compatibility, but the
+        // authoritative work now lives in persistent SavedData rather than a
+        // fragile entity. Existing callers ignore the returned entity.
+        ServerLevel serverLevel = (ServerLevel) level;
+        ExplosionService.get(serverLevel.getServer()).enqueueScenario(
+                serverLevel,
+                ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "legacy_mk5"),
+                BlockPos.containing(x, y, z),
+                scaled,
+                cmd.crater(),
+                cfg.falloutEnabled && cmd.fallout(),
+                cfg.radiationEnabled && cmd.damage(),
+                false,
+                cfg.mushroomType,
+                cmd.sound(),
+                cmd.particles(),
+                cmd.damage());
+        return null;
     }
 
     /**

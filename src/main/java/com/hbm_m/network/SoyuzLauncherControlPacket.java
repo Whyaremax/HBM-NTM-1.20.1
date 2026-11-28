@@ -40,11 +40,15 @@ public class SoyuzLauncherControlPacket implements C2SPacket {
     public static void handle(SoyuzLauncherControlPacket pkt, PacketContext ctx) {
         ctx.queue(() -> {
             if (!(ctx.getPlayer() instanceof ServerPlayer player)) return;
+            if (player.distanceToSqr(pkt.pos.getX() + 0.5D, pkt.pos.getY() + 0.5D,
+                    pkt.pos.getZ() + 0.5D) > 64.0D) return;
+            if (!(player.containerMenu instanceof com.hbm_m.inventory.menu.SoyuzLauncherMenu menu)
+                    || menu.getBlockEntity().getBlockPos().equals(pkt.pos) == false) return;
             if (player.level().getBlockEntity(pkt.pos) instanceof SoyuzLauncherBlockEntity launcher) {
                 if (pkt.action == ACTION_SET_MODE) {
                     launcher.setMode(pkt.value);
                 } else if (pkt.action == ACTION_START) {
-                    launcher.startCountdown();
+                    launcher.startCountdown(player);
                 }
             }
         });

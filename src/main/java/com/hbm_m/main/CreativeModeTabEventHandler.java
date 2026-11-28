@@ -177,6 +177,19 @@ public final class CreativeModeTabEventHandler {
 
         add.accept(new ItemStack(ModBlocks.LAUNCH_PAD.get()));
         add.accept(new ItemStack(ModBlocks.LAUNCH_PAD_RUSTED.get()));
+        add.accept(new ItemStack(ModBlocks.SOYUZ_LAUNCHER.get()));
+        add.accept(new ItemStack(ModBlocks.LAUNCHPAD_SOYUZ.get()));
+        add.accept(new ItemStack(ModBlocks.DECO_SOYUZ_ROCKET.get()));
+        add.accept(new ItemStack(ModItems.MISSILE_SOYUZ_LANDER.get()));
+        add.accept(new ItemStack(ModBlocks.SOYUZ_CAPSULE.get()));
+        add.accept(new ItemStack(ModBlocks.SAT_DOCK.get()));
+        add.accept(new ItemStack(ModItems.MISSILE_KIT.get()));
+        // The launch-table propellant and its industrial precursor used to be
+        // buried in unrelated tabs, making valid solid custom missiles appear
+        // impossible to fuel.
+        add.accept(new ItemStack(ModItems.ROCKET_FUEL.get()));
+        add.accept(new ItemStack(ModItems.SOLID_FUEL.get()));
+        add.accept(new ItemStack(ModItems.SOLID_FUEL_BF.get()));
         add.accept(new ItemStack(ModBlocks.CRATE_CONSERVE.get()));
         add.accept(new ItemStack(ModBlocks.RADAR.get()));
         add.accept(new ItemStack(ModBlocks.LARGE_RADAR.get()));
@@ -187,6 +200,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.DESIGNATOR_MANUAL.get()));
         add.accept(new ItemStack(ModItems.MISSILE_GENERIC.get()));
         add.accept(new ItemStack(ModItems.MISSILE_ABM.get()));
+        add.accept(new ItemStack(ModItems.MISSILE_ANTI_BALLISTIC.get()));
         add.accept(new ItemStack(ModItems.MISSILE_INCENDIARY.get()));
         add.accept(new ItemStack(ModItems.MISSILE_CLUSTER.get()));
         add.accept(new ItemStack(ModItems.MISSILE_BUSTER.get()));
@@ -213,6 +227,38 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.MISSILE_SHUTTLE.get()));
         add.accept(new ItemStack(ModItems.MISSILE_STEALTH.get()));
 
+        // Complete Soyuz payload/control surface. Blueprints and recipes are
+        // only useful when the resulting standalone items are discoverable.
+        add.accept(new ItemStack(ModItems.SAT_BASE.get()));
+        add.accept(new ItemStack(ModItems.SAT_HEAD_LASER.get()));
+        add.accept(new ItemStack(ModItems.SAT_LASER.get()));
+        add.accept(new ItemStack(ModItems.SAT_HEAD_RADAR.get()));
+        add.accept(new ItemStack(ModItems.SAT_RADAR.get()));
+        add.accept(new ItemStack(ModItems.SAT_HEAD_MAPPER.get()));
+        add.accept(new ItemStack(ModItems.SAT_MAPPER.get()));
+        add.accept(new ItemStack(ModItems.SAT_HEAD_RESONATOR.get()));
+        add.accept(new ItemStack(ModItems.SAT_RESONATOR.get()));
+        add.accept(new ItemStack(ModItems.SAT_HEAD_SCANNER.get()));
+        add.accept(new ItemStack(ModItems.SAT_DEPTH_SCANNER.get()));
+        add.accept(new ItemStack(ModItems.SAT_PRECISION_LASER.get()));
+        add.accept(new ItemStack(ModItems.SAT_DETECTOR.get()));
+        add.accept(new ItemStack(ModItems.SAT_RAY_SCAN.get()));
+        add.accept(new ItemStack(ModItems.SAT_SCIENCE.get()));
+        add.accept(new ItemStack(ModItems.SAT_SCIENCE_ASSEMBLER.get()));
+        add.accept(new ItemStack(ModItems.SAT_SCIENCE_SENSOR.get()));
+        add.accept(new ItemStack(ModItems.DISK_EMPTY.get()));
+        add.accept(new ItemStack(ModItems.DISK_FLIGHT_DATA.get()));
+        add.accept(new ItemStack(ModItems.DISK_ORBIT_DATA.get()));
+        add.accept(new ItemStack(ModItems.ORBITAL_ASSEMBLY_CRYSTAL_CIRCUIT.get()));
+        add.accept(new ItemStack(ModItems.SAT_MINER.get()));
+        add.accept(new ItemStack(ModItems.SAT_LUNAR_MINER.get()));
+        add.accept(new ItemStack(ModItems.SAT_RELAY.get()));
+        add.accept(new ItemStack(ModItems.SAT_GERALD.get()));
+        add.accept(new ItemStack(ModItems.SAT_CHIP.get()));
+        add.accept(new ItemStack(ModItems.SAT_COORD.get()));
+        add.accept(new ItemStack(ModItems.SAT_INTERFACE.get()));
+        add.accept(new ItemStack(ModItems.SAT_DESIGNATOR.get()));
+
         MissileTab.appendExtraItems(add);
     }
 
@@ -233,7 +279,35 @@ public final class CreativeModeTabEventHandler {
         };
 
         add.accept(new ItemStack(ModBlocks.NUKE_FAT_MAN.get()));
-        // add.accept(new ItemStack(ModBlocks.NUKE_PROTOTYPE.get()));
+        add.accept(new ItemStack(ModBlocks.NUKE_GADGET.get()));
+        add.accept(new ItemStack(ModBlocks.NUKE_BOY.get()));
+        add.accept(new ItemStack(ModBlocks.NUKE_MIKE.get()));
+        add.accept(new ItemStack(ModBlocks.NUKE_TSAR.get()));
+        add.accept(new ItemStack(ModItems.NUKE_PROTOTYPE.get()));
+        add.accept(new ItemStack(ModBlocks.NUKE_CUSTOM.get()));
+        add.accept(new ItemStack(ModBlocks.NUKE_FLEIJA.get()));
+        add.accept(new ItemStack(ModBlocks.NUKE_SOLINIUM.get()));
+        add.accept(new ItemStack(ModBlocks.NUKE_N2.get()));
+        add.accept(new ItemStack(ModBlocks.NUKE_FSTBMB.get()));
+
+        // Consumable legacy-style test boxes, restored for every canonical
+        // placeable bomb (including the two that never had a 1.7.10 kit ID).
+        add.accept(new ItemStack(ModItems.GADGET_KIT.get()));
+        add.accept(new ItemStack(ModItems.BOY_KIT.get()));
+        add.accept(new ItemStack(ModItems.MAN_KIT.get()));
+        add.accept(new ItemStack(ModItems.MIKE_KIT.get()));
+        add.accept(new ItemStack(ModItems.TSAR_KIT.get()));
+        add.accept(new ItemStack(ModItems.PROTOTYPE_KIT.get()));
+        add.accept(new ItemStack(ModItems.CUSTOM_KIT.get()));
+        add.accept(new ItemStack(ModItems.FLEIJA_KIT.get()));
+        add.accept(new ItemStack(ModItems.SOLINIUM_KIT.get()));
+        add.accept(new ItemStack(ModItems.N2_KIT.get()));
+        add.accept(new ItemStack(ModItems.BALEFIRE_KIT.get()));
+
+        // The N2 mine takes twelve individual charges.  This used to appear
+        // only in the quarantined DEV list, which made the registered and
+        // craftable item effectively undiscoverable in creative/JEI testing.
+        add.accept(new ItemStack(ModItems.N2_CHARGE.get()));
         add.accept(new ItemStack(ModBlocks.DUD_CONVENTIONAL.get()));
         add.accept(new ItemStack(ModBlocks.DUD_NUKE.get()));
         add.accept(new ItemStack(ModBlocks.DUD_SALTED.get()));
@@ -251,7 +325,13 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.BARREL_TAINT.get()));
         add.accept(new ItemStack(ModBlocks.BARREL_YELLOW.get()));
         
+        add.accept(new ItemStack(ModItems.ARMOR_BATTERY.get()));
+        add.accept(new ItemStack(ModItems.ARMOR_BATTERY_MK2.get()));
+        add.accept(new ItemStack(ModItems.ARMOR_BATTERY_MK3.get()));
         List<RegistrySupplier<Item>> batteriesToAdd = List.of(
+                ModItems.CAPACITOR_GOLD_PACK,
+                ModItems.CAPACITOR_NIOBIUM_PACK,
+                ModItems.CAPACITOR_TANTALUM_PACK,
             ModItems.BATTERY_SPARK,
             ModItems.BATTERY_TRIXITE
         );
@@ -371,7 +451,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.DUD_CONVENTIONAL.get()));
         add.accept(new ItemStack(ModBlocks.DUD_NUKE.get()));
         add.accept(new ItemStack(ModBlocks.DUD_SALTED.get()));
-        add.accept(new ItemStack(ModItems.MISSILE_TEST.get()));
+        // missile_test remains registered for old saves and development commands, but is not a player-facing weapon.
     }
 
     // БРОНЯ И ИНСТРУМЕНТЫ
@@ -403,6 +483,14 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.METEORITE_SWORD_SEARED.get()));
         add.accept(new ItemStack(ModItems.CROWBAR.get()));
 
+        add.accept(new ItemStack(ModItems.GOGGLES.get()));
+        add.accept(new ItemStack(ModItems.GAS_MASK.get()));
+        add.accept(new ItemStack(ModItems.GAS_MASK_M65.get()));
+        add.accept(new ItemStack(ModItems.GAS_MASK_MONO.get()));
+        add.accept(new ItemStack(ModItems.GAS_MASK_OLDE.get()));
+        add.accept(new ItemStack(ModItems.MASK_RAG.get()));
+        add.accept(new ItemStack(ModItems.MASK_PISS.get()));
+
         // Силовая броня добавляется полностью заряженной
         add.accept(createChargedArmorStack(ModItems.T51_HELMET.get()));
         add.accept(createChargedArmorStack(ModItems.T51_CHESTPLATE.get()));
@@ -419,15 +507,36 @@ public final class CreativeModeTabEventHandler {
         add.accept(createChargedArmorStack(ModItems.AJRO_LEGGINGS.get()));
         add.accept(createChargedArmorStack(ModItems.AJRO_BOOTS.get()));
 
-        add.accept(createChargedArmorStack(ModItems.BISMUTH_HELMET.get()));
-        add.accept(createChargedArmorStack(ModItems.BISMUTH_CHESTPLATE.get()));
-        add.accept(createChargedArmorStack(ModItems.BISMUTH_LEGGINGS.get()));
-        add.accept(createChargedArmorStack(ModItems.BISMUTH_BOOTS.get()));
+        add.accept(new ItemStack(ModItems.BISMUTH_HELMET.get()));
+        add.accept(new ItemStack(ModItems.BISMUTH_CHESTPLATE.get()));
+        add.accept(new ItemStack(ModItems.BISMUTH_LEGGINGS.get()));
+        add.accept(new ItemStack(ModItems.BISMUTH_BOOTS.get()));
 
         add.accept(createChargedArmorStack(ModItems.DNT_HELMET.get()));
         add.accept(createChargedArmorStack(ModItems.DNT_CHESTPLATE.get()));
         add.accept(createChargedArmorStack(ModItems.DNT_LEGGINGS.get()));
         add.accept(createChargedArmorStack(ModItems.DNT_BOOTS.get()));
+        add.accept(new ItemStack(ModItems.DNT_SCRAP_HELMET.get()));
+        add.accept(new ItemStack(ModItems.DNT_SCRAP_CHESTPLATE.get()));
+        add.accept(new ItemStack(ModItems.DNT_SCRAP_LEGGINGS.get()));
+        add.accept(new ItemStack(ModItems.DNT_SCRAP_BOOTS.get()));
+        add.accept(createChargedArmorStack(ModItems.HEV_HELMET.get()));
+        add.accept(createChargedArmorStack(ModItems.HEV_PLATE.get()));
+        add.accept(createChargedArmorStack(ModItems.HEV_LEGS.get()));
+        add.accept(createChargedArmorStack(ModItems.HEV_BOOTS.get()));
+        add.accept(createChargedArmorStack(ModItems.ENVSUIT_HELMET.get()));
+        add.accept(createChargedArmorStack(ModItems.ENVSUIT_PLATE.get()));
+        add.accept(createChargedArmorStack(ModItems.ENVSUIT_LEGS.get()));
+        add.accept(createChargedArmorStack(ModItems.ENVSUIT_BOOTS.get()));
+        add.accept(createChargedArmorStack(ModItems.BJ_HELMET.get()));
+        add.accept(createChargedArmorStack(ModItems.BJ_PLATE.get()));
+        add.accept(createChargedArmorStack(ModItems.BJ_PLATE_JETPACK.get()));
+        add.accept(createChargedArmorStack(ModItems.BJ_LEGS.get()));
+        add.accept(createChargedArmorStack(ModItems.BJ_BOOTS.get()));
+        add.accept(new ItemStack(ModItems.DIESELSUIT_HELMET.get()));
+        add.accept(new ItemStack(ModItems.DIESELSUIT_PLATE.get()));
+        add.accept(new ItemStack(ModItems.DIESELSUIT_LEGS.get()));
+        add.accept(new ItemStack(ModItems.DIESELSUIT_BOOTS.get()));
 
         add.accept(new ItemStack(ModItems.ALLOY_HELMET.get()));
         add.accept(new ItemStack(ModItems.ALLOY_CHESTPLATE.get()));
@@ -437,6 +546,17 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.COBALT_CHESTPLATE.get()));
         add.accept(new ItemStack(ModItems.COBALT_LEGGINGS.get()));
         add.accept(new ItemStack(ModItems.COBALT_BOOTS.get()));
+        add.accept(new ItemStack(ModItems.CMB_HELMET.get()));
+        add.accept(new ItemStack(ModItems.CMB_PLATE.get()));
+        add.accept(new ItemStack(ModItems.CMB_LEGS.get()));
+        add.accept(new ItemStack(ModItems.CMB_BOOTS.get()));
+        add.accept(new ItemStack(ModItems.ROBES_HELMET.get()));
+        add.accept(new ItemStack(ModItems.ROBES_PLATE.get()));
+        add.accept(new ItemStack(ModItems.ROBES_LEGS.get()));
+        add.accept(new ItemStack(ModItems.ROBES_BOOTS.get()));
+        add.accept(new ItemStack(ModItems.JACKT.get()));
+        add.accept(new ItemStack(ModItems.JACKT2.get()));
+        add.accept(new ItemStack(ModItems.ZIRCONIUM_LEGS.get()));
         add.accept(new ItemStack(ModItems.TITANIUM_HELMET.get()));
         add.accept(new ItemStack(ModItems.TITANIUM_CHESTPLATE.get()));
         add.accept(new ItemStack(ModItems.TITANIUM_LEGGINGS.get()));
@@ -458,6 +578,14 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.HAZMAT_CHESTPLATE.get()));
         add.accept(new ItemStack(ModItems.HAZMAT_LEGGINGS.get()));
         add.accept(new ItemStack(ModItems.HAZMAT_BOOTS.get()));
+        add.accept(new ItemStack(ModItems.HAZMAT_HELMET_RED.get()));
+        add.accept(new ItemStack(ModItems.HAZMAT_PLATE_RED.get()));
+        add.accept(new ItemStack(ModItems.HAZMAT_LEGS_RED.get()));
+        add.accept(new ItemStack(ModItems.HAZMAT_BOOTS_RED.get()));
+        add.accept(new ItemStack(ModItems.HAZMAT_HELMET_GREY.get()));
+        add.accept(new ItemStack(ModItems.HAZMAT_PLATE_GREY.get()));
+        add.accept(new ItemStack(ModItems.HAZMAT_LEGS_GREY.get()));
+        add.accept(new ItemStack(ModItems.HAZMAT_BOOTS_GREY.get()));
         add.accept(new ItemStack(ModItems.LIQUIDATOR_HELMET.get()));
         add.accept(new ItemStack(ModItems.LIQUIDATOR_CHESTPLATE.get()));
         add.accept(new ItemStack(ModItems.LIQUIDATOR_LEGGINGS.get()));
@@ -466,6 +594,24 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.PAA_CHESTPLATE.get()));
         add.accept(new ItemStack(ModItems.PAA_LEGGINGS.get()));
         add.accept(new ItemStack(ModItems.PAA_BOOTS.get()));
+        add.accept(new ItemStack(ModItems.PAA_MINING_CHESTPLATE.get()));
+        add.accept(new ItemStack(ModItems.PAA_MINING_LEGGINGS.get()));
+        add.accept(new ItemStack(ModItems.PAA_MINING_BOOTS.get()));
+        add.accept(createChargedArmorStack(ModItems.RPA_HELMET.get()));
+        add.accept(createChargedArmorStack(ModItems.RPA_PLATE.get()));
+        add.accept(createChargedArmorStack(ModItems.RPA_LEGS.get()));
+        add.accept(createChargedArmorStack(ModItems.RPA_BOOTS.get()));
+        add.accept(createChargedArmorStack(ModItems.NCRPA_HELMET.get()));
+        add.accept(createChargedArmorStack(ModItems.NCRPA_PLATE.get()));
+        add.accept(createChargedArmorStack(ModItems.NCRPA_LEGS.get()));
+        add.accept(createChargedArmorStack(ModItems.NCRPA_BOOTS.get()));
+        add.accept(new ItemStack(ModItems.GUN_PA_MELEE.get()));
+        add.accept(new ItemStack(ModItems.GUN_PA_RANGED.get()));
+        for (var ammo : com.hbm_m.powerarmor.NcrRocketAmmo.values()) add.accept(new ItemStack(ammo.item()));
+        add.accept(new ItemStack(ModItems.EUPHEMIUM_HELMET.get()));
+        add.accept(new ItemStack(ModItems.EUPHEMIUM_PLATE.get()));
+        add.accept(new ItemStack(ModItems.EUPHEMIUM_LEGS.get()));
+        add.accept(new ItemStack(ModItems.EUPHEMIUM_BOOTS.get()));
         add.accept(new ItemStack(ModItems.STARMETAL_HELMET.get()));
         add.accept(new ItemStack(ModItems.STARMETAL_CHESTPLATE.get()));
         add.accept(new ItemStack(ModItems.STARMETAL_LEGGINGS.get()));
@@ -512,11 +658,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.HAZMAT_CHESTPLATE.get()));
         add.accept(new ItemStack(ModItems.HAZMAT_LEGGINGS.get()));
         add.accept(new ItemStack(ModItems.HAZMAT_BOOTS.get()));
-
-        add.accept(new ItemStack(ModItems.PAA_HELMET.get()));
-        add.accept(new ItemStack(ModItems.PAA_CHESTPLATE.get()));
-        add.accept(new ItemStack(ModItems.PAA_LEGGINGS.get()));
-        add.accept(new ItemStack(ModItems.PAA_BOOTS.get()));
 
         add.accept(new ItemStack(ModItems.LIQUIDATOR_HELMET.get()));
         add.accept(new ItemStack(ModItems.LIQUIDATOR_CHESTPLATE.get()));
@@ -577,6 +718,8 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.RAREGROUND_ORE_CHUNK.get()));
         add.accept(new ItemStack(ModItems.FIREBRICK.get()));
         add.accept(new ItemStack(ModItems.WOOD_ASH_POWDER.get()));
+        add.accept(new ItemStack(ModItems.COAL_ASH_POWDER.get()));
+        add.accept(new ItemStack(ModItems.MISC_ASH_POWDER.get()));
         add.accept(new ItemStack(ModItems.SCRAP.get()));
         add.accept(new ItemStack(ModItems.NUGGET_SILICON.get()));
         add.accept(new ItemStack(ModItems.NUGGET_TANTALIUM.get()));
@@ -631,9 +774,36 @@ public final class CreativeModeTabEventHandler {
 
         }
 
+        for (int fold = 0; fold < ModItems.CHAINSTEEL_FOLDS; fold++) {
+            if (fold > 0) add.accept(new ItemStack(ModItems.dustedSteel(fold, false).get()));
+            add.accept(new ItemStack(ModItems.dustedSteel(fold, true).get()));
+        }
+
         // Standalone tiny powders
         add.accept(new ItemStack(ModItems.LITHIUM_POWDER_TINY.get()));
         add.accept(new ItemStack(ModItems.CS137_POWDER_TINY.get()));
+        add.accept(new ItemStack(ModItems.CS137_POWDER.get()));
+        add.accept(new ItemStack(ModItems.HEAVY_DUTY_ELEMENT.get()));
+        add.accept(new ItemStack(ModItems.PLATE_CAST_SCHRABIDATE.get()));
+        add.accept(new ItemStack(ModItems.SOOT_POWDER.get()));
+        add.accept(new ItemStack(ModItems.FLY_ASH_POWDER.get()));
+        add.accept(new ItemStack(ModItems.PETROLEUM_COKE.get()));
+        add.accept(new ItemStack(ModItems.COAL_COKE.get()));
+        add.accept(new ItemStack(ModItems.LIGNITE_COKE.get()));
+        add.accept(new ItemStack(ModItems.COAL_BRIQUETTE.get()));
+        add.accept(new ItemStack(ModItems.LIGNITE_BRIQUETTE.get()));
+        add.accept(new ItemStack(ModItems.WOOD_BRIQUETTE.get()));
+        add.accept(new ItemStack(ModItems.PISTON_PNEUMATIC.get()));
+        add.accept(new ItemStack(ModItems.COAL_TAR.get()));
+        add.accept(new ItemStack(ModItems.CRUDE_TAR.get()));
+        add.accept(new ItemStack(ModItems.CRACK_TAR.get()));
+        add.accept(new ItemStack(ModItems.WOOD_TAR.get()));
+        add.accept(new ItemStack(ModItems.PARAFFIN_TAR.get()));
+        add.accept(new ItemStack(ModItems.FULLERENE_ASH.get()));
+        add.accept(new ItemStack(ModItems.WIRE_LEAD.get()));
+        add.accept(new ItemStack(ModItems.WIRE_ZIRCONIUM.get()));
+        add.accept(new ItemStack(ModItems.I131_POWDER.get()));
+        add.accept(new ItemStack(ModItems.XE135_POWDER.get()));
         add.accept(new ItemStack(ModItems.I131_POWDER_TINY.get()));
         add.accept(new ItemStack(ModItems.XE135_POWDER_TINY.get()));
         add.accept(new ItemStack(ModItems.PALEOGENITE_POWDER_TINY.get()));
@@ -688,6 +858,17 @@ public final class CreativeModeTabEventHandler {
         // Упрощенный Consumer, по умолчанию использующий PARENT_AND_SEARCH_TABS
         Consumer<ItemStack> add = stack -> acceptor.accept(stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
         add.accept(new ItemStack(ModBlocks.ARMOR_TABLE.get()));
+        add.accept(new ItemStack(ModItems.GAS_MASK_FILTER.get()));
+        add.accept(new ItemStack(ModItems.GAS_MASK_FILTER_COMBO.get()));
+        add.accept(new ItemStack(ModItems.GAS_MASK_FILTER_MONO.get()));
+        add.accept(new ItemStack(ModItems.GAS_MASK_FILTER_RAG.get()));
+        add.accept(new ItemStack(ModItems.GAS_MASK_FILTER_PISS.get()));
+        add.accept(new ItemStack(ModItems.ATTACHMENT_MASK.get()));
+        add.accept(new ItemStack(ModItems.ATTACHMENT_MASK_MONO.get()));
+        add.accept(new ItemStack(ModItems.HAZMAT_KIT.get()));
+        add.accept(new ItemStack(ModItems.HAZMAT_RED_KIT.get()));
+        add.accept(new ItemStack(ModItems.HAZMAT_GREY_KIT.get()));
+        add.accept(new ItemStack(ModItems.SUIT_BATTERY.get()));
         add.accept(new ItemStack(ModBlocks.CRATE.get()));
         add.accept(new ItemStack(ModBlocks.CRATE_LEAD.get()));
         add.accept(new ItemStack(ModBlocks.CRATE_METAL.get()));
@@ -702,6 +883,12 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.RADAR_LINKER.get()));
 
         add.accept(new ItemStack(ModItems.RADAWAY.get()));
+        add.accept(new ItemStack(ModItems.RADAWAY_STRONG.get()));
+        add.accept(new ItemStack(ModItems.RADAWAY_FLUSH.get()));
+        add.accept(new ItemStack(ModItems.IV_EMPTY.get()));
+        add.accept(new ItemStack(ModItems.IV_BLOOD.get()));
+        add.accept(new ItemStack(ModItems.RADX.get()));
+        add.accept(new ItemStack(ModItems.PILL_IODINE.get()));
         add.accept(new ItemStack(ModItems.CAN_EMPTY.get()));
         add.accept(new ItemStack(ModItems.CANNED_ASBESTOS.get()));
         add.accept(new ItemStack(ModItems.CANNED_ASS.get()));
@@ -800,13 +987,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.PLATE_SCHRABIDIUM.get()));
         add.accept(new ItemStack(ModItems.PLATE_SATURNITE.get()));
         add.accept(new ItemStack(ModItems.PLATE_COMBINE_STEEL.get()));
-        add.accept(new ItemStack(ModItems.PLATE_FUEL_MOX.get()));
-        add.accept(new ItemStack(ModItems.PLATE_FUEL_PU238BE.get()));
-        add.accept(new ItemStack(ModItems.PLATE_FUEL_PU239.get()));
-        add.accept(new ItemStack(ModItems.PLATE_FUEL_RA226BE.get()));
-        add.accept(new ItemStack(ModItems.PLATE_FUEL_SA326.get()));
-        add.accept(new ItemStack(ModItems.PLATE_FUEL_U233.get()));
-        add.accept(new ItemStack(ModItems.PLATE_FUEL_U235.get()));
 
         add.accept(new ItemStack(ModItems.WIRE_FINE.get()));
         add.accept(new ItemStack(ModItems.WIRE_ALUMINIUM.get()));
@@ -836,6 +1016,18 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.WIRE_DENSE_SCHRABIDIUM.get()));
         add.accept(new ItemStack(ModItems.WIRE_DENSE_SATURNITE.get()));
         add.accept(new ItemStack(ModItems.WIRE_DENSE_COMBINE_STEEL.get()));
+        add.accept(new ItemStack(ModItems.WIRE_DENSE_BSCCO.get()));
+        add.accept(new ItemStack(ModItems.WIRE_DENSE_NEODYMIUM.get()));
+        add.accept(new ItemStack(ModItems.WIRE_DENSE_DINEUTRONIUM.get()));
+        add.accept(new ItemStack(ModItems.WIRE_DENSE_STAR_METAL.get()));
+        add.accept(new ItemStack(ModItems.WIRE_DENSE_MINGRADE.get()));
+        add.accept(new ItemStack(ModItems.WIRE_DENSE_MAGNETIZED_TUNGSTEN.get()));
+        add.accept(new ItemStack(ModItems.WIRE_DENSE_SCHRABIDATE.get()));
+        add.accept(new ItemStack(ModItems.PELLET_CHARGED.get()));
+        add.accept(new ItemStack(ModItems.POWDER_CHLOROPHYTE.get()));
+        add.accept(new ItemStack(ModItems.NUGGET_COPPER.get()));
+        add.accept(new ItemStack(ModItems.NUGGET_CALCIUM.get()));
+        add.accept(new ItemStack(ModItems.NUGGET_STRONTIUM.get()));
 
         add.accept(new ItemStack(ModItems.COIL_COPPER.get()));
         add.accept(new ItemStack(ModItems.COIL_ADVANCED_ALLOY.get()));
@@ -885,6 +1077,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.SILICON_CIRCUIT.get()));
         add.accept(new ItemStack(ModItems.PCB.get()));
         add.accept(new ItemStack(ModItems.CRT_DISPLAY.get()));
+        add.accept(new ItemStack(ModItems.CIRCUIT_NUMITRON.get()));
         add.accept(new ItemStack(ModItems.MAGNETRON.get()));
         add.accept(new ItemStack(ModItems.TURBINE_TITANIUM.get()));
         add.accept(new ItemStack(ModItems.VACUUM_TUBE.get()));
@@ -904,6 +1097,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.ATOMIC_CLOCK.get()));
         add.accept(new ItemStack(ModItems.QUANTUM_CHIP.get()));
         add.accept(new ItemStack(ModItems.QUANTUM_CIRCUIT.get()));
+        add.accept(new ItemStack(ModItems.CRYSTAL_CIRCUIT.get()));
         add.accept(new ItemStack(ModItems.QUANTUM_COMPUTER.get()));
 
         add.accept(new ItemStack(ModItems.BATTLE_GEARS.get()));
@@ -963,6 +1157,14 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.DEPTH_STONE_NETHER.get()));
 
         add.accept(new ItemStack(ModBlocks.DEPTH_BORAX.get()));
+        add.accept(new ItemStack(ModBlocks.ORE_ALEXANDRITE.get()));
+        add.accept(new ItemStack(ModBlocks.ORE_AUSTRALIUM.get()));
+        add.accept(new ItemStack(ModBlocks.GEM_RICH_BASALT.get()));
+        add.accept(new ItemStack(ModBlocks.OSMIRIDIUM_TEKTITE.get()));
+        add.accept(new ItemStack(ModBlocks.ANCIENT_SCRAP.get()));
+        add.accept(new ItemStack(ModBlocks.ASH_DIGAMMA.get()));
+        add.accept(new ItemStack(ModBlocks.BLOCK_SLAG.get()));
+        add.accept(new ItemStack(ModBlocks.TEKTITE.get()));
         add.accept(new ItemStack(ModBlocks.DEPTH_IRON.get()));
         add.accept(new ItemStack(ModBlocks.DEPTH_TITANIUM.get()));
         add.accept(new ItemStack(ModBlocks.DEPTH_TUNGSTEN.get()));
@@ -999,6 +1201,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.URANIUM_ORE_DEEPSLATE.get()));
         add.accept(new ItemStack(ModBlocks.SCHRABIDIUM_ORE.get()));
         add.accept(new ItemStack(ModBlocks.SCHRABIDIUM_ORE_NETHER.get()));
+        add.accept(new ItemStack(ModBlocks.ORE_NETHER_FIRE.get()));
         add.accept(new ItemStack(ModBlocks.SCHRABIDIUM_ORE_GNEISS.get()));
         add.accept(new ItemStack(ModBlocks.BLOCK_SCHRABIDIUM_CLUSTER.get()));
 
@@ -1013,6 +1216,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.RESOURCE_BAUXITE.get()));
         add.accept(new ItemStack(ModBlocks.RESOURCE_HEMATITE.get()));
         add.accept(new ItemStack(ModBlocks.RESOURCE_LIMESTONE.get()));
+        add.accept(new ItemStack(ModBlocks.OIL_SAND.get()));
         add.accept(new ItemStack(ModItems.LIMESTONE.get()));
         add.accept(new ItemStack(ModBlocks.RESOURCE_MALACHITE.get()));
         add.accept(new ItemStack(ModItems.MALACHITE_CHUNK.get()));
@@ -1365,6 +1569,35 @@ public final class CreativeModeTabEventHandler {
     public static void populateMachinesTab(BiConsumer<ItemStack, CreativeModeTab.TabVisibility> acceptor) {
         // Упрощенный Consumer, по умолчанию использующий PARENT_AND_SEARCH_TABS
         Consumer<ItemStack> add = stack -> acceptor.accept(stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+        add.accept(new ItemStack(ModBlocks.COMPRESSOR.get()));
+        add.accept(new ItemStack(ModBlocks.TORUS.get()));
+        add.accept(new ItemStack(ModBlocks.MHDT.get()));
+        add.accept(new ItemStack(ModBlocks.BREEDER_FUSION.get()));
+        add.accept(new ItemStack(ModBlocks.PLASMA_FORGE.get()));
+        add.accept(new ItemStack(ModBlocks.ICF.get()));
+        add.accept(new ItemStack(ModBlocks.STRUCT_ICF_CORE.get()));
+        add.accept(new ItemStack(ModBlocks.ICF_COMPONENT.get()));
+        add.accept(new ItemStack(ModBlocks.ICF_COMPONENT_STRUCTURE.get()));
+        add.accept(new ItemStack(ModBlocks.ICF_COMPONENT_STRUCTURE_BOLTED.get()));
+        add.accept(new ItemStack(ModBlocks.ICF_COMPONENT_VESSEL.get()));
+        add.accept(new ItemStack(ModBlocks.ICF_COMPONENT_VESSEL_WELDED.get()));
+        add.accept(new ItemStack(ModBlocks.ICF_CONTROLLER.get()));
+        add.accept(new ItemStack(ModBlocks.ICF_LASER_CASING.get()));
+        add.accept(new ItemStack(ModBlocks.ICF_LASER_PORT.get()));
+        add.accept(new ItemStack(ModBlocks.ICF_LASER_CELL.get()));
+        add.accept(new ItemStack(ModBlocks.ICF_LASER_EMITTER.get()));
+        add.accept(new ItemStack(ModBlocks.ICF_LASER_CAPACITOR.get()));
+        add.accept(new ItemStack(ModBlocks.ICF_LASER_TURBOCHARGER.get()));
+        add.accept(new ItemStack(ModBlocks.MACHINE_ICF_PRESS.get()));
+        add.accept(new ItemStack(ModBlocks.KLYSTRON.get()));
+        add.accept(new ItemStack(ModBlocks.COLLECTOR.get()));
+        add.accept(new ItemStack(ModBlocks.BOILER_FUSION.get()));
+        add.accept(new ItemStack(ModBlocks.COUPLER.get()));
+        add.accept(new ItemStack(ModBlocks.STRUCT_TORUS_CORE.get()));
+        add.accept(new ItemStack(ModBlocks.FUSION_COMPONENT.get()));
+        add.accept(new ItemStack(ModBlocks.FUSION_COMPONENT_BSCCO_WELDED.get()));
+        add.accept(new ItemStack(ModBlocks.FUSION_COMPONENT_BLANKET.get()));
+        add.accept(new ItemStack(ModBlocks.FUSION_COMPONENT_MOTOR.get()));
         add.accept(new ItemStack(ModBlocks.CRATE_IRON.get()));
         add.accept(new ItemStack(ModBlocks.CRATE_STEEL.get()));
         add.accept(new ItemStack(ModBlocks.CRATE_TUNGSTEN.get()));
@@ -1415,6 +1648,8 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.CYCLOTRON.get()));
         add.accept(new ItemStack(ModItems.PLATE_CAST_IRON.get()));
         add.accept(new ItemStack(ModItems.PLATE_CAST_STEEL.get()));
+        add.accept(new ItemStack(ModItems.PLATE_CAST_LEAD.get()));
+        add.accept(new ItemStack(ModItems.POWDER_POWER.get()));
         add.accept(new ItemStack(ModItems.PLATE_CAST_COPPER.get()));
         add.accept(new ItemStack(ModItems.PLATE_CAST_GOLD.get()));
         add.accept(new ItemStack(ModItems.PLATE_CAST_TITANIUM.get()));
@@ -1485,37 +1720,58 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.ZIRNOX.get()));
         add.accept(new ItemStack(ModBlocks.ARC_WELDER.get()));
         add.accept(new ItemStack(ModBlocks.SOLDERING_STATION.get()));
-        // add.accept(new ItemStack(ModBlocks.MIXER.get()));
+        add.accept(new ItemStack(ModItems.MIXER.get()));
         add.accept(new ItemStack(ModBlocks.DERRICK.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_CONSOLE.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_CONSOLE.get()));
         // add.accept(new ItemStack(ModBlocks.FLARE_STACK.get()));
         // add.accept(new ItemStack(ModBlocks.PUMPJACK.get()));
         add.accept(new ItemStack(ModBlocks.RADAR.get()));
         add.accept(new ItemStack(ModBlocks.LARGE_RADAR.get()));
-        // add.accept(new ItemStack(ModBlocks.CRACKING_TOWER.get()));
-        // add.accept(new ItemStack(ModBlocks.FRACTION_TOWER.get()));
+        add.accept(new ItemStack(ModBlocks.BROADCASTER_PC.get()));
+        add.accept(new ItemStack(ModBlocks.CRACKING_TOWER.get()));
+        add.accept(new ItemStack(ModBlocks.FRACTION_TOWER.get()));
         add.accept(new ItemStack(ModBlocks.MINING_DRILL.get()));
-        // add.accept(new ItemStack(ModBlocks.FEL.get()));
-        // add.accept(new ItemStack(ModBlocks.SILEX.get()));
+        add.accept(new ItemStack(ModBlocks.FEL.get()));
+        add.accept(new ItemStack(ModBlocks.SILEX.get()));
         add.accept(new ItemStack(ModBlocks.FLUID_TANK.get()));
         add.accept(new ItemStack(ModBlocks.MACHINE_BATTERY_SOCKET.get()));
         add.accept(new ItemStack(ModBlocks.INDUSTRIAL_BOILER.get()));
-        // add.accept(new ItemStack(ModBlocks.SOLAR_BOILER.get()));
-        // add.accept(new ItemStack(ModBlocks.SOLAR_MIRRORS.get()));
-        // add.accept(new ItemStack(ModBlocks.WATZ_POWERPLANT.get()));
-        // add.accept(new ItemStack(ModBlocks.HYDROTREATER.get()));
-        // add.accept(new ItemStack(ModBlocks.CATALYTIC_REFORMER.get()));
+        add.accept(new ItemStack(ModBlocks.SOLAR_BOILER.get()));
+        add.accept(new ItemStack(ModBlocks.SOLAR_MIRRORS.get()));
+        add.accept(new ItemStack(ModItems.MIRROR_TOOL.get()));
+        add.accept(new ItemStack(ModBlocks.MACHINE_LARGE_TURBINE.get()));
+        add.accept(new ItemStack(ModBlocks.STRUCT_WATZ_CORE.get()));
+        add.accept(new ItemStack(ModBlocks.WATZ_ELEMENT.get()));
+        add.accept(new ItemStack(ModBlocks.WATZ_COOLER.get()));
+        add.accept(new ItemStack(ModBlocks.WATZ_END.get()));
+        add.accept(new ItemStack(ModBlocks.WATZ_PUMP.get()));
+        add.accept(new ItemStack(ModItems.WATZ_MUD_BUCKET.get()));
+        com.hbm_m.item.ModItems.WATZ_PELLETS.values().forEach(pellet->add.accept(new ItemStack(pellet.get())));
+        add.accept(new ItemStack(ModBlocks.HYDROTREATER.get()));
+        add.accept(new ItemStack(ModBlocks.CATALYTIC_REFORMER.get()));
         // add.accept(new ItemStack(ModBlocks.DEUTERIUM_TOWER.get()));
-        // add.accept(new ItemStack(ModBlocks.CHEMICAL_FACTORY.get()));
-        // add.accept(new ItemStack(ModBlocks.STEAM_TURBINE.get()));
+        add.accept(new ItemStack(ModBlocks.CHEMICAL_FACTORY.get()));
+        add.accept(new ItemStack(ModBlocks.MACHINE_PUREX.get()));
+        add.accept(new ItemStack(ModBlocks.HEATEX.get()));
+        add.accept(new ItemStack(ModBlocks.PWR_CASING.get()));
+        add.accept(new ItemStack(ModBlocks.PWR_CHANNEL.get()));
+        add.accept(new ItemStack(ModBlocks.PWR_CONTROL.get()));
+        add.accept(new ItemStack(ModBlocks.PWR_CONTROLLER.get()));
+        add.accept(new ItemStack(ModBlocks.PWR_FUEL.get()));
+        add.accept(new ItemStack(ModBlocks.PWR_HEATEX.get()));
+        add.accept(new ItemStack(ModBlocks.PWR_HEATSINK.get()));
+        add.accept(new ItemStack(ModBlocks.PWR_NEUTRON_SOURCE.get()));
+        add.accept(new ItemStack(ModBlocks.PWR_PORT.get()));
+        add.accept(new ItemStack(ModBlocks.PWR_REFLECTOR.get()));
+        add.accept(new ItemStack(ModBlocks.STEAM_TURBINE.get()));
         // add.accept(new ItemStack(ModBlocks.LIQUEFACTOR.get()));
         // add.accept(new ItemStack(ModBlocks.CORE_EMITTER.get()));
         // add.accept(new ItemStack(ModBlocks.CORE_INJECTOR.get()));
         // add.accept(new ItemStack(ModBlocks.CORE_RECEIVER.get()));
-        // add.accept(new ItemStack(ModBlocks.VACUUM_DISTILL.get()));
+        add.accept(new ItemStack(ModBlocks.VACUUM_DISTILL.get()));
         // add.accept(new ItemStack(ModBlocks.TURBOFAN.get()));
-        // add.accept(new ItemStack(ModBlocks.INDUSTRIAL_TURBINE.get()));
-        // add.accept(new ItemStack(ModBlocks.TURBINE.get()));
+        add.accept(new ItemStack(ModBlocks.INDUSTRIAL_TURBINE.get()));
+        add.accept(new ItemStack(ModBlocks.TURBINE.get()));
         // add.accept(new ItemStack(ModBlocks.SUBSTATION.get()));
         add.accept(new ItemStack(ModBlocks.REFINERY.get()));
         add.accept(new ItemStack(ModBlocks.MACHINE_BATTERY.get()));
@@ -1548,7 +1804,7 @@ public final class CreativeModeTabEventHandler {
         // add.accept(new ItemStack(ModBlocks.COLLECTOR.get()));
         // add.accept(new ItemStack(ModBlocks.COMBINATION_OVEN.get()));
         // add.accept(new ItemStack(ModBlocks.COMBUSTION_ENGINE.get()));
-        // add.accept(new ItemStack(ModBlocks.COMPRESSOR.get()));
+        add.accept(new ItemStack(ModBlocks.COMPRESSOR.get()));
         // add.accept(new ItemStack(ModBlocks.CONDENSER_POWERED.get()));
         // add.accept(new ItemStack(ModBlocks.CONVEYOR_PRESS.get()));
         // add.accept(new ItemStack(ModBlocks.COUPLER.get()));
@@ -1569,7 +1825,7 @@ public final class CreativeModeTabEventHandler {
         // add.accept(new ItemStack(ModBlocks.HEATEX.get()));
         // add.accept(new ItemStack(ModBlocks.HEPHAESTUS.get()));
         // add.accept(new ItemStack(ModBlocks.ICF.get()));
-        // add.accept(new ItemStack(ModBlocks.INTAKE.get()));
+        add.accept(new ItemStack(ModBlocks.INTAKE.get()));
         // add.accept(new ItemStack(ModBlocks.KLYSTRON.get()));
         // add.accept(new ItemStack(ModBlocks.MHDT.get()));
         // add.accept(new ItemStack(ModBlocks.MICROWAVE.get()));
@@ -1577,15 +1833,15 @@ public final class CreativeModeTabEventHandler {
         // add.accept(new ItemStack(ModBlocks.OILBURNER.get()));
         // add.accept(new ItemStack(ModBlocks.OILBURNER_HP.get()));
         // add.accept(new ItemStack(ModBlocks.ORBUS.get()));
-        // add.accept(new ItemStack(ModBlocks.ORE_SLOPPER.get()));
+        add.accept(new ItemStack(ModBlocks.ORE_SLOPPER.get()));
         // add.accept(new ItemStack(ModBlocks.PLASMA_FORGE.get()));
         // add.accept(new ItemStack(ModBlocks.PYROOVEN.get()));
         // add.accept(new ItemStack(ModBlocks.QUADRUPOLE.get()));
         // add.accept(new ItemStack(ModBlocks.RADGEN.get()));
         // add.accept(new ItemStack(ModBlocks.RADIOLYSIS.get()));
-        // add.accept(new ItemStack(ModBlocks.REACTOR_SMALL.get()));
+        add.accept(new ItemStack(ModBlocks.REACTOR_SMALL.get()));
         // add.accept(new ItemStack(ModBlocks.RFC.get()));
-        // add.accept(new ItemStack(ModBlocks.ROTARY_FURNACE.get()));
+        add.accept(new ItemStack(ModBlocks.ROTARY_FURNACE.get()));
         // add.accept(new ItemStack(ModBlocks.SAWMILL.get()));
         // add.accept(new ItemStack(ModBlocks.SOLIDIFIER.get()));
         // add.accept(new ItemStack(ModBlocks.SOURCE.get()));
@@ -1619,12 +1875,14 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.BREEDER_FUSION.get()));
         add.accept(new ItemStack(ModBlocks.CHIMNEY_BRICK.get()));
         add.accept(new ItemStack(ModBlocks.CHIMNEY_INDUSTRIAL.get()));
+        add.accept(new ItemStack(ModBlocks.ASHPIT.get()));
         add.accept(new ItemStack(ModBlocks.COKER.get()));
         add.accept(new ItemStack(ModBlocks.COLLECTOR.get()));
         add.accept(new ItemStack(ModBlocks.COMBINATION_OVEN.get()));
         add.accept(new ItemStack(ModBlocks.COMBUSTION_ENGINE.get()));
         add.accept(new ItemStack(ModBlocks.COMPRESSOR.get()));
         add.accept(new ItemStack(ModBlocks.CONDENSER_POWERED.get()));
+        add.accept(new ItemStack(ModItems.POWERED_CONDENSER_UNLUBRICATED.get()));
         add.accept(new ItemStack(ModBlocks.CONVEYOR_PRESS.get()));
         add.accept(new ItemStack(ModBlocks.COUPLER.get()));
         add.accept(new ItemStack(ModBlocks.DETECTOR.get()));
@@ -1658,7 +1916,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.QUADRUPOLE.get()));
         add.accept(new ItemStack(ModBlocks.RADGEN.get()));
         add.accept(new ItemStack(ModBlocks.RADIOLYSIS.get()));
-        add.accept(new ItemStack(ModBlocks.REACTOR_SMALL.get()));
         add.accept(new ItemStack(ModBlocks.RFC.get()));
         add.accept(new ItemStack(ModBlocks.ROTARY_FURNACE.get()));
         add.accept(new ItemStack(ModBlocks.SAWMILL.get()));
@@ -1671,7 +1928,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.TORUS.get()));
         add.accept(new ItemStack(ModBlocks.TURBINEGAS.get()));
         add.accept(new ItemStack(ModBlocks.WATZ_PUMP.get()));
-        add.accept(new ItemStack(ModBlocks.CHUNGUS.get()));
 
         // ══════════════════════════════════════════════════════════════════════
         // DEV: importierte fehlende Bloecke aus dem Original-HBM (zur Sichtung)
@@ -1798,7 +2054,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.FUSION_HATCH.get()));
         add.accept(new ItemStack(ModBlocks.FUSION_HEATER.get()));
         add.accept(new ItemStack(ModBlocks.GAS_ASBESTOS.get()));
-        add.accept(new ItemStack(ModBlocks.GAS_COAL.get()));
         add.accept(new ItemStack(ModBlocks.GAS_EXPLOSIVE.get()));
         add.accept(new ItemStack(ModBlocks.GAS_FLAMMABLE.get()));
         add.accept(new ItemStack(ModBlocks.GAS_MELTDOWN.get()));
@@ -1861,7 +2116,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.MACHINE_CONTROLLER.get()));
         add.accept(new ItemStack(ModBlocks.MACHINE_CONVERTER_HE_RF.get()));
         add.accept(new ItemStack(ModBlocks.MACHINE_CONVERTER_RF_HE.get()));
-        add.accept(new ItemStack(ModBlocks.MACHINE_CRYSTALLIZER.get()));
         add.accept(new ItemStack(ModBlocks.MACHINE_DETECTOR.get()));
         add.accept(new ItemStack(ModBlocks.MACHINE_EPRESS.get()));
         add.accept(new ItemStack(ModBlocks.MACHINE_FENSU.get()));
@@ -1871,7 +2125,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.MACHINE_GASCENT.get()));
         add.accept(new ItemStack(ModBlocks.MACHINE_ICF_PRESS.get()));
         add.accept(new ItemStack(ModBlocks.MACHINE_KEYFORGE.get()));
-        add.accept(new ItemStack(ModBlocks.MACHINE_LARGE_TURBINE.get()));
         add.accept(new ItemStack(ModBlocks.MACHINE_MICROWAVE.get()));
         add.accept(new ItemStack(ModBlocks.MACHINE_MINING_LASER.get()));
         add.accept(new ItemStack(ModBlocks.MACHINE_MISSILE_ASSEMBLY.get()));
@@ -1885,6 +2138,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.MACHINE_SATLINKER.get()));
         add.accept(new ItemStack(ModBlocks.MACHINE_SOLAR_BOILER.get()));
         add.accept(new ItemStack(ModBlocks.MACHINE_STORAGE_DRUM.get()));
+        add.accept(new ItemStack(ModBlocks.MACHINE_WASTE_DRUM.get()));
         add.accept(new ItemStack(ModBlocks.MACHINE_UF6_TANK.get()));
         add.accept(new ItemStack(ModBlocks.MASS_STORAGE.get()));
         add.accept(new ItemStack(ModBlocks.METEOR_SPAWNER.get()));
@@ -1992,6 +2246,8 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModBlocks.STRUCT_WATZ_CORE.get()));
         add.accept(new ItemStack(ModBlocks.TEKTITE.get()));
         add.accept(new ItemStack(ModBlocks.TESLA.get()));
+        add.accept(new ItemStack(ModBlocks.MACHINE_TRANSFORMER.get()));
+        add.accept(new ItemStack(ModBlocks.METEOR_BATTERY.get()));
         add.accept(new ItemStack(ModBlocks.THERM_ENDO.get()));
         add.accept(new ItemStack(ModBlocks.THERM_EXO.get()));
         add.accept(new ItemStack(ModBlocks.TILE_LAB.get()));
@@ -2022,12 +2278,6 @@ public final class CreativeModeTabEventHandler {
         // DEV: importierte fehlende Items aus dem Original-HBM (zur Sichtung)
         // ══════════════════════════════════════════════════════════════════════
         add.accept(new ItemStack(ModItems.ACETYLENE_TORCH.get()));
-        add.accept(new ItemStack(ModItems.AJR_LEGS.get()));
-        add.accept(new ItemStack(ModItems.AJR_PLATE.get()));
-        add.accept(new ItemStack(ModItems.AJRO_LEGS.get()));
-        add.accept(new ItemStack(ModItems.AJRO_PLATE.get()));
-        add.accept(new ItemStack(ModItems.ALLOY_LEGS.get()));
-        add.accept(new ItemStack(ModItems.ALLOY_PLATE.get()));
         add.accept(new ItemStack(ModItems.AMMO_ARTY.get()));
         add.accept(new ItemStack(ModItems.AMMO_ARTY_CARGO.get()));
         add.accept(new ItemStack(ModItems.AMMO_ARTY_CHLORINE.get()));
@@ -2081,8 +2331,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.APPLE_SCHRABIDIUM.get()));
         add.accept(new ItemStack(ModItems.ARC_ELECTRODE.get()));
         add.accept(new ItemStack(ModItems.ARMOR_POLISH.get()));
-        add.accept(new ItemStack(ModItems.ASBESTOS_LEGS.get()));
-        add.accept(new ItemStack(ModItems.ASBESTOS_PLATE.get()));
         add.accept(new ItemStack(ModItems.ASHGLASSES.get()));
         add.accept(new ItemStack(ModItems.ASSEMBLY_NUKE.get()));
         add.accept(new ItemStack(ModItems.ATTACHMENT_MASK.get()));
@@ -2161,9 +2409,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.BIOMASS.get()));
         add.accept(new ItemStack(ModItems.BIOMASS_COMPRESSED.get()));
         add.accept(new ItemStack(ModItems.BISMUTH_AXE.get()));
-        add.accept(new ItemStack(ModItems.BISMUTH_LEGS.get()));
         add.accept(new ItemStack(ModItems.BISMUTH_PICKAXE.get()));
-        add.accept(new ItemStack(ModItems.BISMUTH_PLATE.get()));
         add.accept(new ItemStack(ModItems.BISMUTH_TOOL.get()));
         add.accept(new ItemStack(ModItems.BJ_BOOTS.get()));
         add.accept(new ItemStack(ModItems.BJ_HELMET.get()));
@@ -2263,7 +2509,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.CHOPPER_TORSO.get()));
         add.accept(new ItemStack(ModItems.CHOPPER_WING.get()));
         add.accept(new ItemStack(ModItems.CIGARETTE.get()));
-        add.accept(new ItemStack(ModItems.CINNEBAR.get()));
         add.accept(new ItemStack(ModItems.CIRCUIT_STAR.get()));
         add.accept(new ItemStack(ModItems.CLAY_TABLET.get()));
         add.accept(new ItemStack(ModItems.CMB_AXE.get()));
@@ -2282,9 +2527,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.COBALT_DECORATED_SHOVEL.get()));
         add.accept(new ItemStack(ModItems.COBALT_DECORATED_SWORD.get()));
         add.accept(new ItemStack(ModItems.COBALT_HOE.get()));
-        add.accept(new ItemStack(ModItems.COBALT_LEGS.get()));
         add.accept(new ItemStack(ModItems.COBALT_PICKAXE.get()));
-        add.accept(new ItemStack(ModItems.COBALT_PLATE.get()));
         add.accept(new ItemStack(ModItems.COBALT_SHOVEL.get()));
         add.accept(new ItemStack(ModItems.COBALT_SWORD.get()));
         add.accept(new ItemStack(ModItems.COFFEE.get()));
@@ -2333,7 +2576,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.DETONATOR_DE.get()));
         add.accept(new ItemStack(ModItems.DETONATOR_DEADMAN.get()));
         add.accept(new ItemStack(ModItems.DETONATOR_LASER.get()));
-        add.accept(new ItemStack(ModItems.DETONATOR_MULTI.get()));
         add.accept(new ItemStack(ModItems.DEUTERIUM_FILTER.get()));
         add.accept(new ItemStack(ModItems.DIAMOND_GAVEL.get()));
         add.accept(new ItemStack(ModItems.DIESELSUIT_BOOTS.get()));
@@ -2341,12 +2583,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.DIESELSUIT_LEGS.get()));
         add.accept(new ItemStack(ModItems.DIESELSUIT_PLATE.get()));
         add.accept(new ItemStack(ModItems.DISPERSER_CANISTER.get()));
-        add.accept(new ItemStack(ModItems.DNS_BOOTS.get()));
-        add.accept(new ItemStack(ModItems.DNS_HELMET.get()));
-        add.accept(new ItemStack(ModItems.DNS_LEGS.get()));
-        add.accept(new ItemStack(ModItems.DNS_PLATE.get()));
-        add.accept(new ItemStack(ModItems.DNT_LEGS.get()));
-        add.accept(new ItemStack(ModItems.DNT_PLATE.get()));
         add.accept(new ItemStack(ModItems.DNT_SWORD.get()));
         add.accept(new ItemStack(ModItems.DOOR_METAL.get()));
         add.accept(new ItemStack(ModItems.DOOR_RED.get()));
@@ -2373,9 +2609,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.ELEC_SWORD.get()));
         add.accept(new ItemStack(ModItems.ENERGY_CORE.get()));
         add.accept(new ItemStack(ModItems.ENTANGLEMENT_KIT.get()));
-        add.accept(new ItemStack(ModItems.ENVSUIT_BOOTS.get()));
-        add.accept(new ItemStack(ModItems.ENVSUIT_LEGS.get()));
-        add.accept(new ItemStack(ModItems.ENVSUIT_PLATE.get()));
         add.accept(new ItemStack(ModItems.EUPHEMIUM_BOOTS.get()));
         add.accept(new ItemStack(ModItems.EUPHEMIUM_HELMET.get()));
         add.accept(new ItemStack(ModItems.EUPHEMIUM_LEGS.get()));
@@ -2451,7 +2684,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.GUN_FIREEXT.get()));
         add.accept(new ItemStack(ModItems.GUN_KIT_1.get()));
         add.accept(new ItemStack(ModItems.GUN_KIT_2.get()));
-        add.accept(new ItemStack(ModItems.GUN_PA_RANGED.get()));
         add.accept(new ItemStack(ModItems.HAND_DRILL.get()));
         add.accept(new ItemStack(ModItems.HAND_DRILL_DESH.get()));
         add.accept(new ItemStack(ModItems.HAZMAT_BOOTS_GREY.get()));
@@ -2460,22 +2692,12 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.HAZMAT_HELMET_GREY.get()));
         add.accept(new ItemStack(ModItems.HAZMAT_HELMET_RED.get()));
         add.accept(new ItemStack(ModItems.HAZMAT_KIT.get()));
-        add.accept(new ItemStack(ModItems.HAZMAT_LEGS.get()));
         add.accept(new ItemStack(ModItems.HAZMAT_LEGS_GREY.get()));
         add.accept(new ItemStack(ModItems.HAZMAT_LEGS_RED.get()));
-        add.accept(new ItemStack(ModItems.HAZMAT_PAA_BOOTS.get()));
-        add.accept(new ItemStack(ModItems.HAZMAT_PAA_HELMET.get()));
-        add.accept(new ItemStack(ModItems.HAZMAT_PAA_LEGS.get()));
-        add.accept(new ItemStack(ModItems.HAZMAT_PAA_PLATE.get()));
-        add.accept(new ItemStack(ModItems.HAZMAT_PLATE.get()));
         add.accept(new ItemStack(ModItems.HAZMAT_PLATE_GREY.get()));
         add.accept(new ItemStack(ModItems.HAZMAT_PLATE_RED.get()));
         add.accept(new ItemStack(ModItems.HAZMAT_RED_KIT.get()));
         add.accept(new ItemStack(ModItems.HEAVY_COMPONENT.get()));
-        add.accept(new ItemStack(ModItems.HEV_BOOTS.get()));
-        add.accept(new ItemStack(ModItems.HEV_HELMET.get()));
-        add.accept(new ItemStack(ModItems.HEV_LEGS.get()));
-        add.accept(new ItemStack(ModItems.HEV_PLATE.get()));
         add.accept(new ItemStack(ModItems.HOLOTAPE_DAMAGED.get()));
         add.accept(new ItemStack(ModItems.HORSESHOE_MAGNET.get()));
         add.accept(new ItemStack(ModItems.HULL_BIG_ALUMINIUM.get()));
@@ -2483,12 +2705,18 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.HULL_BIG_TITANIUM.get()));
         add.accept(new ItemStack(ModItems.HULL_SMALL_ALUMINIUM.get()));
         add.accept(new ItemStack(ModItems.HULL_SMALL_STEEL.get()));
-        add.accept(new ItemStack(ModItems.ICF_PELLET.get()));
+        add.accept(com.hbm_m.item.industrial.IcfPelletItem.create(com.hbm_m.recipe.IcfFuel.DEUTERIUM,com.hbm_m.recipe.IcfFuel.TRITIUM,false));
+        add.accept(com.hbm_m.item.industrial.IcfPelletItem.create(com.hbm_m.recipe.IcfFuel.HELIUM3,com.hbm_m.recipe.IcfFuel.HELIUM4,false));
+        add.accept(com.hbm_m.item.industrial.IcfPelletItem.create(com.hbm_m.recipe.IcfFuel.LITHIUM,com.hbm_m.recipe.IcfFuel.OXYGEN,false));
+        add.accept(com.hbm_m.item.industrial.IcfPelletItem.create(com.hbm_m.recipe.IcfFuel.SODIUM,com.hbm_m.recipe.IcfFuel.CHLORINE,true));
+        add.accept(com.hbm_m.item.industrial.IcfPelletItem.create(com.hbm_m.recipe.IcfFuel.BERYLLIUM,com.hbm_m.recipe.IcfFuel.CALCIUM,true));
         add.accept(new ItemStack(ModItems.ICF_PELLET_DEPLETED.get()));
         add.accept(new ItemStack(ModItems.ICF_PELLET_EMPTY.get()));
         add.accept(new ItemStack(ModItems.INDUSTRIAL_MAGNET.get()));
-        add.accept(new ItemStack(ModItems.INGOT_ALUMINIUM.get()));
         add.accept(new ItemStack(ModItems.INJECTOR_5HTP.get()));
+        add.accept(new ItemStack(ModItems.FIVE_HTP.get()));
+        add.accept(new ItemStack(ModItems.IRON_CLADDING.get()));
+        add.accept(new ItemStack(ModItems.OBSIDIAN_CLADDING.get()));
         add.accept(new ItemStack(ModItems.INJECTOR_KNIFE.get()));
         add.accept(new ItemStack(ModItems.INK.get()));
         add.accept(new ItemStack(ModItems.INSERT_DOXIUM.get()));
@@ -2511,6 +2739,8 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.JETPACK_BOOST.get()));
         add.accept(new ItemStack(ModItems.JETPACK_BREAK.get()));
         add.accept(new ItemStack(ModItems.JETPACK_FLY.get()));
+        add.accept(new ItemStack(ModItems.JETPACK_MODULAR.get()));
+        ModItems.JETPACK_PARTS.values().forEach(part -> add.accept(new ItemStack(part.get())));
         add.accept(new ItemStack(ModItems.JETPACK_TANK.get()));
         add.accept(new ItemStack(ModItems.JETPACK_VECTOR.get()));
         add.accept(new ItemStack(ModItems.JOURNAL_BJ.get()));
@@ -2530,8 +2760,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.LEAD_GAVEL.get()));
         add.accept(new ItemStack(ModItems.LEMON.get()));
         add.accept(new ItemStack(ModItems.LINKER.get()));
-        add.accept(new ItemStack(ModItems.LIQUIDATOR_LEGS.get()));
-        add.accept(new ItemStack(ModItems.LIQUIDATOR_PLATE.get()));
         add.accept(new ItemStack(ModItems.LITHIUM.get()));
         add.accept(new ItemStack(ModItems.LODESTONE.get()));
         add.accept(new ItemStack(ModItems.LOOP_STEW.get()));
@@ -2539,8 +2767,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.LOOT_10.get()));
         add.accept(new ItemStack(ModItems.LOOT_15.get()));
         add.accept(new ItemStack(ModItems.LOOT_MISC.get()));
-        add.accept(new ItemStack(ModItems.MAN_CORE.get()));
-        add.accept(new ItemStack(ModItems.MAN_IGNITER.get()));
         add.accept(new ItemStack(ModItems.MAN_KIT.get()));
         add.accept(new ItemStack(ModItems.MARSHMALLOW.get()));
         add.accept(new ItemStack(ModItems.MASK_OF_INFAMY.get()));
@@ -2584,6 +2810,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.NITRA.get()));
         add.accept(new ItemStack(ModItems.NITRA_SMALL.get()));
         add.accept(new ItemStack(ModItems.NO9.get()));
+        add.accept(new ItemStack(ModItems.NOSSY_HAT.get()));
         add.accept(new ItemStack(ModItems.NOTHING.get()));
         add.accept(new ItemStack(ModItems.NUCLEAR_WASTE.get()));
         add.accept(new ItemStack(ModItems.NUCLEAR_WASTE_LONG.get()));
@@ -2660,8 +2887,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.ORE_SEARED.get()));
         add.accept(new ItemStack(ModItems.ORE_SEPARATED.get()));
         add.accept(new ItemStack(ModItems.OVERFUSE.get()));
-        add.accept(new ItemStack(ModItems.PAA_LEGS.get()));
-        add.accept(new ItemStack(ModItems.PAA_PLATE.get()));
         add.accept(new ItemStack(ModItems.PADLOCK.get()));
         add.accept(new ItemStack(ModItems.PADLOCK_REINFORCED.get()));
         add.accept(new ItemStack(ModItems.PADLOCK_RUSTY.get()));
@@ -2683,6 +2908,11 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.PARTICLE_DARK.get()));
         add.accept(new ItemStack(ModItems.PARTICLE_DIGAMMA.get()));
         add.accept(new ItemStack(ModItems.PARTICLE_EMPTY.get()));
+        add.accept(new ItemStack(ModItems.PA_COIL_GOLD.get()));
+        add.accept(new ItemStack(ModItems.WIRE_DENSE_NIOBIUM.get()));
+        add.accept(new ItemStack(ModItems.PA_COIL_NIOBIUM.get()));
+        add.accept(new ItemStack(ModItems.PA_COIL_BSCCO.get()));
+        add.accept(new ItemStack(ModItems.PA_COIL_CHLOROPHYTE.get()));
         add.accept(new ItemStack(ModItems.PARTICLE_HIGGS.get()));
         add.accept(new ItemStack(ModItems.PARTICLE_HYDROGEN.get()));
         add.accept(new ItemStack(ModItems.PARTICLE_LEAD.get()));
@@ -2692,6 +2922,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.PARTICLE_STRANGE.get()));
         add.accept(new ItemStack(ModItems.PARTICLE_TACHYON.get()));
         add.accept(new ItemStack(ModItems.PARTS_LEGENDARY.get()));
+        add.accept(new ItemStack(ModItems.PARTS_LEGENDARY_TIER2.get()));
         add.accept(new ItemStack(ModItems.PEAS.get()));
         add.accept(new ItemStack(ModItems.PEDESTAL_STEEL.get()));
         add.accept(new ItemStack(ModItems.PELLET_ANTIMATTER.get()));
@@ -2717,7 +2948,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.PILE_ROD_SOURCE.get()));
         add.accept(new ItemStack(ModItems.PILE_ROD_URANIUM.get()));
         add.accept(new ItemStack(ModItems.PILL_HERBAL.get()));
-        add.accept(new ItemStack(ModItems.PILL_IODINE.get()));
         add.accept(new ItemStack(ModItems.PILL_RED.get()));
         add.accept(new ItemStack(ModItems.PIN.get()));
         add.accept(new ItemStack(ModItems.PIPES_STEEL.get()));
@@ -2731,8 +2961,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.PISTON_SET_STEEL.get()));
         add.accept(new ItemStack(ModItems.PLAN_C.get()));
         add.accept(new ItemStack(ModItems.PLASTIC_BAG.get()));
-        add.accept(new ItemStack(ModItems.PLATE_ALUMINIUM.get()));
-        add.accept(new ItemStack(ModItems.PLATE_POLYMER.get()));
         add.accept(new ItemStack(ModItems.POLAROID.get()));
         add.accept(new ItemStack(ModItems.POLLUTION_DETECTOR.get()));
         add.accept(new ItemStack(ModItems.POWER_NET_TOOL.get()));
@@ -2751,7 +2979,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.RBMK_FUEL_HEA242.get()));
         add.accept(new ItemStack(ModItems.RBMK_FUEL_HEAUS.get()));
         add.accept(new ItemStack(ModItems.RBMK_FUEL_HEN.get()));
-        add.accept(new ItemStack(ModItems.RBMK_FUEL_HEP_ALT.get()));
         add.accept(new ItemStack(ModItems.RBMK_FUEL_HEP241.get()));
         add.accept(new ItemStack(ModItems.RBMK_FUEL_HES.get()));
         add.accept(new ItemStack(ModItems.RBMK_FUEL_HEU233.get()));
@@ -2817,10 +3044,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.ROD_EMPTY.get()));
         add.accept(new ItemStack(ModItems.ROD_OF_DISCORD.get()));
         add.accept(new ItemStack(ModItems.ROD_QUAD_EMPTY.get()));
-        add.accept(new ItemStack(ModItems.RPA_BOOTS.get()));
-        add.accept(new ItemStack(ModItems.RPA_HELMET.get()));
-        add.accept(new ItemStack(ModItems.RPA_LEGS.get()));
-        add.accept(new ItemStack(ModItems.RPA_PLATE.get()));
         add.accept(new ItemStack(ModItems.RTG_UNIT.get()));
         add.accept(new ItemStack(ModItems.RTTY_PAGER.get()));
         add.accept(new ItemStack(ModItems.RUNE_BLANK.get()));
@@ -2834,6 +3057,21 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.SAT_COORD.get()));
         add.accept(new ItemStack(ModItems.SAT_DESIGNATOR.get()));
         add.accept(new ItemStack(ModItems.SAT_GERALD.get()));
+        add.accept(new ItemStack(ModItems.SAT_LASER.get()));
+        add.accept(new ItemStack(ModItems.SAT_PRECISION_LASER.get()));
+        add.accept(new ItemStack(ModItems.SAT_MAPPER.get()));
+        add.accept(new ItemStack(ModItems.SAT_DEPTH_SCANNER.get()));
+        add.accept(new ItemStack(ModItems.SAT_RADAR.get()));
+        add.accept(new ItemStack(ModItems.SAT_RESONATOR.get()));
+        add.accept(new ItemStack(ModItems.SAT_DETECTOR.get()));
+        add.accept(new ItemStack(ModItems.SAT_RAY_SCAN.get()));
+        add.accept(new ItemStack(ModItems.SAT_SCIENCE.get()));
+        add.accept(new ItemStack(ModItems.SAT_SCIENCE_ASSEMBLER.get()));
+        add.accept(new ItemStack(ModItems.SAT_SCIENCE_SENSOR.get()));
+        add.accept(new ItemStack(ModItems.DISK_EMPTY.get()));
+        add.accept(new ItemStack(ModItems.DISK_FLIGHT_DATA.get()));
+        add.accept(new ItemStack(ModItems.DISK_ORBIT_DATA.get()));
+        add.accept(new ItemStack(ModItems.ORBITAL_ASSEMBLY_CRYSTAL_CIRCUIT.get()));
         add.accept(new ItemStack(ModItems.SAT_HEAD_SCANNER.get()));
         add.accept(new ItemStack(ModItems.SAT_INTERFACE.get()));
         add.accept(new ItemStack(ModItems.SAT_LUNAR_MINER.get()));
@@ -2856,8 +3094,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.SCRAP_PLASTIC.get()));
         add.accept(new ItemStack(ModItems.SCRAPS.get()));
         add.accept(new ItemStack(ModItems.SCRUMPY.get()));
-        add.accept(new ItemStack(ModItems.SECURITY_LEGS.get()));
-        add.accept(new ItemStack(ModItems.SECURITY_PLATE.get()));
         add.accept(new ItemStack(ModItems.SEG_10.get()));
         add.accept(new ItemStack(ModItems.SEG_15.get()));
         add.accept(new ItemStack(ModItems.SEG_20.get()));
@@ -2896,16 +3132,12 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.STAMP_44.get()));
         add.accept(new ItemStack(ModItems.STAMP_50.get()));
         add.accept(new ItemStack(ModItems.STAMP_9.get()));
-        add.accept(new ItemStack(ModItems.STARMETAL_LEGS.get()));
-        add.accept(new ItemStack(ModItems.STARMETAL_PLATE.get()));
         add.accept(new ItemStack(ModItems.STATIC_SANDWICH.get()));
         add.accept(new ItemStack(ModItems.STEALTH_BOY.get()));
         add.accept(new ItemStack(ModItems.STEAMSUIT_BOOTS.get()));
         add.accept(new ItemStack(ModItems.STEAMSUIT_HELMET.get()));
         add.accept(new ItemStack(ModItems.STEAMSUIT_LEGS.get()));
         add.accept(new ItemStack(ModItems.STEAMSUIT_PLATE.get()));
-        add.accept(new ItemStack(ModItems.STEEL_LEGS.get()));
-        add.accept(new ItemStack(ModItems.STEEL_PLATE.get()));
         add.accept(new ItemStack(ModItems.STICK_C4.get()));
         add.accept(new ItemStack(ModItems.STICK_DYNAMITE.get()));
         add.accept(new ItemStack(ModItems.STICK_DYNAMITE_FISHING.get()));
@@ -2926,6 +3158,7 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.SYRINGE_POISON.get()));
         add.accept(new ItemStack(ModItems.SYRINGE_TAINT.get()));
         add.accept(new ItemStack(ModItems.TANK_STEEL.get()));
+        add.accept(new ItemStack(ModItems.TANK_XENON.get()));
         add.accept(new ItemStack(ModItems.TAURUN_BOOTS.get()));
         add.accept(new ItemStack(ModItems.TAURUN_HELMET.get()));
         add.accept(new ItemStack(ModItems.TAURUN_LEGS.get()));
@@ -2934,8 +3167,6 @@ public final class CreativeModeTabEventHandler {
         add.accept(new ItemStack(ModItems.THERMO_ELEMENT.get()));
         add.accept(new ItemStack(ModItems.THRUSTER_NUCLEAR.get()));
         add.accept(new ItemStack(ModItems.TITANIUM_FILTER.get()));
-        add.accept(new ItemStack(ModItems.TITANIUM_LEGS.get()));
-        add.accept(new ItemStack(ModItems.TITANIUM_PLATE.get()));
         add.accept(new ItemStack(ModItems.TRENCHMASTER_BOOTS.get()));
         add.accept(new ItemStack(ModItems.TRENCHMASTER_HELMET.get()));
         add.accept(new ItemStack(ModItems.TRENCHMASTER_LEGS.get()));
@@ -3006,65 +3237,83 @@ public final class CreativeModeTabEventHandler {
             acceptor.accept(stack, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
         };
         add.accept(new ItemStack(ModItems.BLACK_HOLE.get()));
+        add.accept(new ItemStack(ModItems.SINGULARITY.get()));
+        add.accept(new ItemStack(ModItems.SINGULARITY_COUNTER_RESONANT.get()));
+        add.accept(new ItemStack(ModItems.SINGULARITY_SUPER_HEATED.get()));
+        add.accept(new ItemStack(ModItems.SINGULARITY_SPARK.get()));
         add.accept(new ItemStack(ModItems.PELLET_ANTIMATTER.get()));
         add.accept(new ItemStack(ModItems.FLAME_PONY.get()));
         add.accept(new ItemStack(ModItems.CREATIVE_BATTERY.get()));
         add.accept(new ItemStack(ModItems.RBMK_FUEL_DRX.get()));
+        ModItems.PWR_FUELS.values().forEach(item -> add.accept(new ItemStack(item.get())));
+        ModItems.HOT_RESEARCH_PLATES.values().forEach(item -> add.accept(new ItemStack(item.get())));
+        ModItems.TYPED_NUCLEAR_WASTE.values().forEach(item -> add.accept(new ItemStack(item.get())));
+        ModItems.SPENT_RBMK_PELLETS.values().forEach(item -> add.accept(new ItemStack(item.get())));
+        for (var kind : com.hbm_m.item.rbmk.RBMKFuelCycle.Kind.values()) add.accept(com.hbm_m.item.rbmk.RBMKFuelCycle.fresh(kind));
+        java.util.List.of(ModItems.WASTE_PLATE_U233, ModItems.WASTE_PLATE_U235, ModItems.WASTE_PLATE_PU239,
+                ModItems.WASTE_PLATE_MOX, ModItems.WASTE_PLATE_SA326, ModItems.WASTE_PLATE_RA226BE, ModItems.WASTE_PLATE_PU238BE)
+                .forEach(item -> add.accept(new ItemStack(item.get())));
 
         // RBMK blocks
-        // add.accept(new ItemStack(ModBlocks.RBMK_ROD.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_ROD_MOD.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_CONTROL.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_ROD.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_ROD_MOD.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_CONTROL.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_CONTROL_BLUE.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_CONTROL_GREEN.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_CONTROL_YELLOW.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_CONTROL_PURPLE.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_CONTROL_MOD.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_CONTROL_MOD_AUTO.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_CONTROL_AUTO.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_CONTROL_MOD.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_CONTROL_MOD_AUTO.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_CONTROL_AUTO.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_CONTROL_REASIM.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_CONTROL_REASIM_AUTO.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_MODERATOR.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_ABSORBER.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_REFLECTOR.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_COOLER.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_BOILER.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_HEATER.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_OUTGASSER.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_MODERATOR.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_ABSORBER.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_REFLECTOR.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_COOLER.get()));
+        add.accept(new ItemStack(ModItems.STEEL_BEAM.get()));
+        add.accept(new ItemStack(ModBlocks.STEEL_GRATE.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_BOILER.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_HEATER.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_OUTGASSER.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_STORAGE.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_BLANK.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_BLANK.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_STEAM_INLET.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_STEAM_OUTLET.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_LOADER.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_AUTOLOADER.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_CRANE_CONSOLE.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_DISPLAY.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_GAUGE.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_INDICATOR.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_LEVER.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_NUMITRON.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_GRAPH.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_DISPLAY_BLANK.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_DISPLAY.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_GAUGE.get()));
+        add.accept(new ItemStack(ModBlocks.RADIO_TORCH_READER.get()));
+        add.accept(new ItemStack(ModBlocks.RADIO_TORCH_RECEIVER.get()));
+        add.accept(new ItemStack(ModBlocks.RADIO_TORCH_SENDER.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_INDICATOR.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_LEVER.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_NUMITRON.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_GRAPH.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_TERMINAL.get()));
-        // add.accept(new ItemStack(ModBlocks.RBMK_KEYPAD.get()));
+        add.accept(new ItemStack(ModBlocks.RBMK_KEYPAD.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_DEBRIS.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_DEBRIS_BURNING.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_DEBRIS_DIGAMMA.get()));
         // add.accept(new ItemStack(ModBlocks.RBMK_DEBRIS_RADIATING.get()));
 
         // // RBMK items
-        // add.accept(new ItemStack(ModItems.RBMK_LID.get()));
-        // add.accept(new ItemStack(ModItems.RBMK_LID_GLASS.get()));
-        // add.accept(new ItemStack(ModItems.RBMK_FUEL_EMPTY.get()));
-        // add.accept(new ItemStack(ModItems.RBMK_FUEL_LEU235.get()));
-        // add.accept(new ItemStack(ModItems.RBMK_FUEL_HEU235.get()));
-        // add.accept(new ItemStack(ModItems.RBMK_FUEL_LEP.get()));
-        // add.accept(new ItemStack(ModItems.RBMK_FUEL_HEP.get()));
-        // add.accept(new ItemStack(ModItems.RBMK_FUEL_MOX.get()));
-        // add.accept(new ItemStack(ModItems.RBMK_PELLET_LEU235.get()));
-        // add.accept(new ItemStack(ModItems.RBMK_PELLET_HEU235.get()));
-        // add.accept(new ItemStack(ModItems.RBMK_PELLET_LEP.get()));
-        // add.accept(new ItemStack(ModItems.RBMK_PELLET_HEP.get()));
-        // add.accept(new ItemStack(ModItems.RBMK_PELLET_MOX.get()));
+        add.accept(new ItemStack(ModItems.RBMK_LID.get()));
+        add.accept(new ItemStack(ModItems.RBMK_LID_GLASS.get()));
+        add.accept(new ItemStack(ModItems.RBMK_FUEL_EMPTY.get()));
+        add.accept(new ItemStack(ModItems.RBMK_FUEL_LEU235.get()));
+        add.accept(new ItemStack(ModItems.RBMK_FUEL_HEU235.get()));
+        add.accept(new ItemStack(ModItems.RBMK_FUEL_LEP.get()));
+        add.accept(new ItemStack(ModItems.RBMK_FUEL_HEP.get()));
+        add.accept(new ItemStack(ModItems.RBMK_FUEL_MOX.get()));
+        add.accept(new ItemStack(ModItems.RBMK_PELLET_LEU235.get()));
+        add.accept(new ItemStack(ModItems.RBMK_PELLET_HEU235.get()));
+        add.accept(new ItemStack(ModItems.RBMK_PELLET_LEP.get()));
+        add.accept(new ItemStack(ModItems.RBMK_PELLET_HEP.get()));
+        add.accept(new ItemStack(ModItems.RBMK_PELLET_MOX.get()));
 
 
 
@@ -3084,6 +3333,7 @@ public final class CreativeModeTabEventHandler {
                 ModItems.BATTERY_LITHIUM_CELL_3,
                 ModItems.BATTERY_LITHIUM_CELL_6,
                 ModItems.BATTERY_SCHRABIDIUM,
+                ModItems.BATTERY_QUANTUM,
                 ModItems.BATTERY_SCHRABIDIUM_CELL,
                 ModItems.BATTERY_SCHRABIDIUM_CELL_2,
                 ModItems.BATTERY_SCHRABIDIUM_CELL_4,
@@ -3128,6 +3378,14 @@ public final class CreativeModeTabEventHandler {
         if (ModClothConfig.get().enableDebugLogging) {
             MainRegistry.LOGGER.info("Added {} battery variants to NTM Fuel tab", batteriesToAdd.size() * 2);
         }
+
+        add.accept(new ItemStack(ModItems.PLATE_FUEL_MOX.get()));
+        add.accept(new ItemStack(ModItems.PLATE_FUEL_PU238BE.get()));
+        add.accept(new ItemStack(ModItems.PLATE_FUEL_PU239.get()));
+        add.accept(new ItemStack(ModItems.PLATE_FUEL_RA226BE.get()));
+        add.accept(new ItemStack(ModItems.PLATE_FUEL_SA326.get()));
+        add.accept(new ItemStack(ModItems.PLATE_FUEL_U233.get()));
+        add.accept(new ItemStack(ModItems.PLATE_FUEL_U235.get()));
 
         add.accept(new ItemStack(ModItems.ROD_ZIRNOX_EMPTY.get()));
         add.accept(new ItemStack(ModItems.ROD_ZIRNOX_LITHIUM.get()));
@@ -3231,6 +3489,7 @@ public final class CreativeModeTabEventHandler {
         // add.accept(new ItemStack(ModItems.BLUEPRINT_FOLDER.get()));
 
         // Machine Upgrades
+        add.accept(new ItemStack(ModItems.UPGRADE_TEMPLATE.get()));
         add.accept(new ItemStack(ModItems.UPGRADE_SPEED_1.get()));
         add.accept(new ItemStack(ModItems.UPGRADE_SPEED_2.get()));
         add.accept(new ItemStack(ModItems.UPGRADE_SPEED_3.get()));

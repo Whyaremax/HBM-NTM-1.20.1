@@ -1,0 +1,9 @@
+{
+  "type": "hbm_m:depth_deposit",
+  "config": {
+    "ore": {"Name": "hbm_m:depth_borax"},
+    "filler": {"Name": "hbm_m:stone_depth"},
+    "radius": 5,
+    "fill": 0.8
+  }
+}

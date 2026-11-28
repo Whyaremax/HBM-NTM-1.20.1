@@ -1,0 +1,30 @@
+{
+  "type": "hbm_m:silex",
+  "item_inputs": [
+    {
+      "item": "hbm_m:nuclear_waste_long_depleted_tiny_u233",
+      "count": 1
+    }
+  ],
+  "dissolved_amount": 100,
+  "consumed_amount": 100,
+  "wavelength": "IR",
+  "outputs": [
+    {
+      "item": "hbm_m:nugget_lead",
+      "count": 1,
+      "weight": 60
+    },
+    {
+      "item": "hbm_m:nugget_bismuth",
+      "count": 1,
+      "weight": 25
+    },
+    {
+      "item": "hbm_m:dust_tiny",
+      "count": 1,
+      "weight": 15
+    }
+  ]
+}
+

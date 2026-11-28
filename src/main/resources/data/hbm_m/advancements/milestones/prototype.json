@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:nuke_prototype"
+    },
+    "title": {
+      "text": "Failure?"
+    },
+    "description": {
+      "text": "Detonate The Prototype and unleash its Fölkvangr field."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

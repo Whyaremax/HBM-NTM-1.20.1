@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.main.MainRegistry;
+import com.hbm_m.config.ModClothConfig;
 import dev.architectury.platform.Platform;
 
 import java.io.BufferedReader;
@@ -33,6 +34,10 @@ public class HTTPHandler {
 	public static VersionUpdate curseforgeUpdate;
 
 	public static void loadStats() {
+		if (!ModClothConfig.get().enableMOTD || Boolean.getBoolean("hbm_m.disableNetwork")) {
+			MainRegistry.LOGGER.debug("Skipping remote MOTD/version data lookup");
+			return;
+		}
 
 		Thread versionChecker = new Thread(() -> {
 			try {

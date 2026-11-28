@@ -4,144 +4,117 @@ package com.hbm_m.api.energy;
 import com.hbm_m.interfaces.IEnergyConnector;
 import com.hbm_m.interfaces.IEnergyProvider;
 import com.hbm_m.interfaces.IEnergyReceiver;
-
+import com.hbm_m.config.ModClothConfig;
+import net.minecraft.core.Direction;
 import net.minecraftforge.energy.IEnergyStorage;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Обертка для совместимости между HBM Energy (long) и Forge Energy (int).
- * Работает с младшими (LOW) или старшими (HIGH) 32 битами long-значения.
+ * Standards-compliant Forge Energy view of HBM's long-backed energy storage.
  *
- * ВАЖНО: HIGH режим работает с битами умноженными на 2^32!
+ * <p>Forge Energy is an {@code int}-based API. The exposed window is therefore
+ * capped at {@link Integer#MAX_VALUE}; callers can repeat extraction calls to
+ * drain a larger HBM buffer. Values are never encoded into particular faces.
  */
-public class LongEnergyWrapper implements IEnergyStorage {
+public final class LongEnergyWrapper implements IEnergyStorage {
 
     private final IEnergyConnector handler;
-    private final BitMode mode;
+    @Nullable
+    private final Direction side;
 
-    public enum BitMode {
-        LOW,  // Младшие 32 бита (0-2,147,483,647)
-        HIGH  // Старшие 32 бита (каждая единица = 2^32 в long)
-    }
-
-    public LongEnergyWrapper(IEnergyConnector handler, BitMode mode) {
+    public LongEnergyWrapper(IEnergyConnector handler, @Nullable Direction side) {
         this.handler = handler;
-        this.mode = mode;
+        this.side = side;
     }
 
-    // --- Утилиты для работы с битами ---
-    private static int getLow(long val) {
-        return (int) (val & 0xFFFFFFFFL);
+    private boolean sideAllowed() {
+        return ModClothConfig.get().enableExternalEnergy && (side == null || handler.canConnectEnergy(side));
     }
 
-    private static int getHigh(long val) {
-        return (int) (val >> 32);
+    private static long configuredLimit() {
+        return Math.max(1L, Math.min(Integer.MAX_VALUE, ModClothConfig.get().externalEnergyTransferLimit));
     }
 
-    private static long pack(int high, int low) {
-        return ((long) high << 32) | (low & 0xFFFFFFFFL);
+    private static int clampToForge(long value) {
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(0L, value));
     }
 
-    // --- Forge Energy IEnergyStorage ---
     @Override
     public int receiveEnergy(int maxReceive, boolean simulate) {
-        if (!(handler instanceof IEnergyReceiver receiver) || !receiver.canReceive()) {
+        if (maxReceive <= 0 || !sideAllowed() || !(handler instanceof IEnergyReceiver receiver)
+                || !receiver.canReceive()) {
             return 0;
         }
 
-        long currentEnergy = receiver.getEnergyStored();
-        long maxEnergy = receiver.getMaxEnergyStored();
+        // Keep the observable FE storage contract internally consistent: FE may
+        // fill at most its int-sized view even if HBM can fill the rest itself.
+        long externalCapacity = Math.min(Integer.MAX_VALUE, Math.max(0L, receiver.getMaxEnergyStored()));
+        long externalStored = Math.min(externalCapacity, Math.max(0L, receiver.getEnergyStored()));
+        long request = Math.min((long) maxReceive, externalCapacity - externalStored);
+        request = Math.min(request, Math.max(0L, receiver.getReceiveSpeed()));
+        request = Math.min(request, configuredLimit());
+        if (request <= 0) return 0;
 
-        if (mode == BitMode.LOW) {
-            // LOW режим: работаем с младшими битами
-            long toReceive = Math.min(maxReceive, maxEnergy - currentEnergy);
-            long received = receiver.receiveEnergy(toReceive, simulate);
-            return (int) Math.min(received, Integer.MAX_VALUE);
-
-        } else {
-            // HIGH режим: работаем со старшими битами
-            int currentHigh = getHigh(currentEnergy);
-            int maxHigh = getHigh(maxEnergy);
-            int currentLow = getLow(currentEnergy);
-
-            int canReceive = Math.min(maxReceive, maxHigh - currentHigh);
-            if (canReceive <= 0) return 0;
-
-            if (!simulate) {
-                // Увеличиваем HIGH биты, сохраняя LOW
-                long newEnergy = pack(currentHigh + canReceive, currentLow);
-                receiver.setEnergyStored(newEnergy);
-            }
-
-            return canReceive;
-        }
+        return clampToForge(Math.min(request, Math.max(0L, receiver.receiveEnergy(request, simulate))));
     }
 
     @Override
     public int extractEnergy(int maxExtract, boolean simulate) {
-        if (!(handler instanceof IEnergyProvider provider) || !provider.canExtract()) {
+        if (maxExtract <= 0 || !sideAllowed() || !(handler instanceof IEnergyProvider provider)
+                || !provider.canExtract()) {
             return 0;
         }
 
-        long currentEnergy = provider.getEnergyStored();
+        long request = Math.min((long) maxExtract, Math.max(0L, provider.getEnergyStored()));
+        request = Math.min(request, Math.max(0L, provider.getProvideSpeed()));
+        request = Math.min(request, configuredLimit());
+        if (request <= 0) return 0;
 
-        if (mode == BitMode.LOW) {
-            // LOW режим: работаем с младшими битами
-            long toExtract = Math.min(maxExtract, currentEnergy);
-            long extracted = provider.extractEnergy(toExtract, simulate);
-            return (int) Math.min(extracted, Integer.MAX_VALUE);
-
-        } else {
-            // HIGH режим: работаем со старшими битами
-            int currentHigh = getHigh(currentEnergy);
-            int currentLow = getLow(currentEnergy);
-
-            int canExtract = Math.min(maxExtract, currentHigh);
-            if (canExtract <= 0) return 0;
-
-            if (!simulate) {
-                // Уменьшаем HIGH биты, сохраняя LOW
-                long newEnergy = pack(currentHigh - canExtract, currentLow);
-                provider.setEnergyStored(newEnergy);
-            }
-
-            return canExtract;
-        }
+        return clampToForge(Math.min(request, Math.max(0L, provider.extractEnergy(request, simulate))));
     }
 
     @Override
     public int getEnergyStored() {
-        long energy = 0;
-
-        if (handler instanceof IEnergyProvider p) {
-            energy = p.getEnergyStored();
-        } else if (handler instanceof IEnergyReceiver r) {
-            energy = r.getEnergyStored();
+        if (handler instanceof IEnergyProvider provider) {
+            return clampToForge(provider.getEnergyStored());
         }
-
-        return (mode == BitMode.LOW) ? getLow(energy) : getHigh(energy);
+        if (handler instanceof IEnergyReceiver receiver) {
+            return clampToForge(receiver.getEnergyStored());
+        }
+        return 0;
     }
 
     @Override
     public int getMaxEnergyStored() {
-        long maxEnergy = 0;
-
-        if (handler instanceof IEnergyProvider p) {
-            maxEnergy = p.getMaxEnergyStored();
-        } else if (handler instanceof IEnergyReceiver r) {
-            maxEnergy = r.getMaxEnergyStored();
+        if (handler instanceof IEnergyProvider provider) {
+            return clampToForge(provider.getMaxEnergyStored());
         }
-
-        return (mode == BitMode.LOW) ? getLow(maxEnergy) : getHigh(maxEnergy);
+        if (handler instanceof IEnergyReceiver receiver) {
+            return clampToForge(receiver.getMaxEnergyStored());
+        }
+        return 0;
     }
 
     @Override
     public boolean canExtract() {
-        return handler instanceof IEnergyProvider p && p.canExtract();
+        return sideAllowed() && handler instanceof IEnergyProvider provider && provider.canExtract();
     }
 
     @Override
     public boolean canReceive() {
-        return handler instanceof IEnergyReceiver r && r.canReceive();
+        return sideAllowed() && handler instanceof IEnergyReceiver receiver && receiver.canReceive()
+                && receiver.getEnergyStored() < Math.min(Integer.MAX_VALUE, receiver.getMaxEnergyStored());
     }
 }
 //?}
+
+//? if fabric {
+/*package com.hbm_m.api.energy;
+
+import com.hbm_m.interfaces.IEnergyConnector;
+import net.minecraft.core.Direction;
+
+public final class LongEnergyWrapper {
+    public LongEnergyWrapper(IEnergyConnector handler, Direction side) {}
+}
+*///?}

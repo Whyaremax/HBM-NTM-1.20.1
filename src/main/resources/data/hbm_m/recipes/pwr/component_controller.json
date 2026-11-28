@@ -1,0 +1,22 @@
+{
+  "type": "hbm_m:assembler",
+  "duration": 200,
+  "power": 500,
+  "ingredients": [
+    {
+      "tag": "forge:plates/lead",
+      "count": 8
+    },
+    {
+      "tag": "forge:ingots/rubber",
+      "count": 4
+    },
+    {
+      "tag": "forge:circuits/basic",
+      "count": 4
+    }
+  ],
+  "output": {
+    "item": "hbm_m:pwr_controller"
+  }
+}

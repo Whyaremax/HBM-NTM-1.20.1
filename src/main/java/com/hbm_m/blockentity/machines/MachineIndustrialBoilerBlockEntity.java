@@ -1,10 +1,12 @@
 package com.hbm_m.blockentity.machines;
 
+import com.hbm_m.advancement.ReactorPowerCredit;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import com.hbm_m.api.fluids.IFluidStandardTransceiverMK2;
 import com.hbm_m.api.fluids.VanillaFluidEquivalence;
+import com.hbm_m.api.heat.IHeatSource;
 import com.hbm_m.block.machines.MachineIndustrialBoilerBlock;
 import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
@@ -14,11 +16,16 @@ import com.hbm_m.inventory.fluid.tank.FluidTank;
 import com.hbm_m.inventory.fluid.trait.FT_Heatable;
 import com.hbm_m.inventory.fluid.trait.FT_Heatable.HeatingStep;
 import com.hbm_m.inventory.fluid.trait.FT_Heatable.HeatingType;
+import com.hbm_m.recipe.SteamTurbineProcess;
+import java.lang.ref.WeakReference;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -70,6 +77,10 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
     private static final int MAX_HEAT = 12_800_000;
     private static final double DIFFUSION = 0.1D;
     private static final int MAX_ENERGY_TO_HEAT_PER_TICK = 20_000;
+    public static final double ELECTRICAL_HEAT_EFFICIENCY = 0.8D;
+    private static WeakReference<MinecraftServer> electricalCostServer = new WeakReference<>(null);
+    private static int electricalCostTick = Integer.MIN_VALUE;
+    private static long electricalCost = 1;
 
     // Fluid tanks
     private final FluidTank waterTank;
@@ -77,14 +88,17 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
 
     // Heat buffer (TU)
     private int heat = 0;
+    private final ReactorPowerCredit.Buffer heatCredits = new ReactorPowerCredit.Buffer();
     private boolean isOn = false;
 
     // GUI data
     protected final ContainerData data;
 
     //? if forge {
-    private final LazyOptional<IFluidHandler> lazyWaterHandler;
-    private final LazyOptional<IFluidHandler> lazySteamHandler;
+    private LazyOptional<IFluidHandler> lazyWaterHandler;
+    private LazyOptional<IFluidHandler> lazySteamHandler;
+    private int fluidGeneration;
+    private boolean fluidCapabilitiesLive = true;
     //?}
 
     public MachineIndustrialBoilerBlockEntity(BlockPos pos, BlockState state) {
@@ -128,7 +142,7 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineIndustrialBoilerBlockEntity be) {
-        if (level.isClientSide()) return;
+        if (level.isClientSide() || !be.isLoaded()) return;
 
         be.ensureNetworkInitialized();
 
@@ -144,6 +158,7 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
         net.minecraft.world.level.material.Fluid requestedInput = be.getRequestedInputFluid();
         for (Direction dir : Direction.values()) {
             BlockPos pipePos = pos.relative(dir);
+            if (!level.hasChunkAt(pipePos)) continue;
             BlockEntity pipeBe = level.getBlockEntity(pipePos);
             if (!(pipeBe instanceof com.hbm_m.api.fluids.IFluidConnectorMK2)) continue;
 
@@ -184,7 +199,7 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
 
     @Override
     public boolean isLoaded() {
-        return level != null && !isRemoved() && level.isLoaded(worldPosition);
+        return fluidCapabilitiesLive && level != null && !isRemoved() && level.hasChunkAt(worldPosition);
     }
 
     @Override
@@ -210,7 +225,31 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
     private boolean canAcceptInputFluid(net.minecraft.world.level.material.Fluid fluid) {
         if (fluid == null || fluid == Fluids.EMPTY || fluid == ModFluids.NONE.getSource()) return false;
         FT_Heatable trait = FluidType.getTrait(fluid, FT_Heatable.class);
-        return trait != null && trait.getEfficiency(HeatingType.BOILER) > 0 && trait.getFirstStep() != null;
+        return trait != null && Double.isFinite(trait.getEfficiency(HeatingType.BOILER))
+                && trait.getEfficiency(HeatingType.BOILER) > 0 && validStep(trait.getFirstStep());
+    }
+
+    private static boolean validStep(HeatingStep step) {
+        return step != null && step.amountReq > 0 && step.amountProduced > 0 && step.heatReq > 0
+                && step.typeProduced != null && step.typeProduced != Fluids.EMPTY && step.typeProduced != ModFluids.NONE.getSource();
+    }
+    @Override public long getDemand(net.minecraft.world.level.material.Fluid fluid, int pressure) {
+        return isLoaded() && pressure == 0 && canAcceptInputFluid(fluid)
+                && (waterTank.isEmpty() || VanillaFluidEquivalence.sameSubstance(waterTank.getStoredFluid(), fluid))
+                ? Math.max(0, waterTank.getMaxFill() - waterTank.getFill()) : 0;
+    }
+    @Override public long transferFluid(net.minecraft.world.level.material.Fluid fluid, int pressure, long amount) {
+        long demand = getDemand(fluid, pressure);
+        if (amount <= 0 || demand <= 0) return amount;
+        if (waterTank.isEmpty()) waterTank.conform(fluid);
+        return amount - waterTank.fillMb(fluid, (int) Math.min(Math.min(amount, demand), Integer.MAX_VALUE));
+    }
+    @Override public long getFluidAvailable(net.minecraft.world.level.material.Fluid fluid, int pressure) {
+        return isLoaded() && pressure == 0 && !steamTank.isEmpty()
+                && VanillaFluidEquivalence.sameSubstance(fluid, steamTank.getStoredFluid()) ? steamTank.getFill() : 0;
+    }
+    @Override public void useUpFluid(net.minecraft.world.level.material.Fluid fluid, int pressure, long amount) {
+        if (amount > 0 && getFluidAvailable(fluid, pressure) > 0) steamTank.drainMb((int) Math.min(amount, Integer.MAX_VALUE));
     }
 
     private void processFluidContainers() {
@@ -240,17 +279,45 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
     private void pullHeat() {
         int gainedHeat = 0;
 
-        if (energy > 0 && heat < MAX_HEAT) {
+        // Real thermal intake, kept separate from the existing FE fallback.
+        // A stacked boiler is above the exchanger's central controller; other
+        // heat sources may expose the same transactional server contract.
+        BlockPos below = worldPosition.below();
+        if (level != null && level.hasChunkAt(below) && heat < MAX_HEAT) {
+            BlockEntity source = level.getBlockEntity(below);
+            if (source instanceof UniversalMachinePartBlockEntity part && part.getControllerPos() != null
+                    && level.hasChunkAt(part.getControllerPos())) source = level.getBlockEntity(part.getControllerPos());
+            if (source instanceof IHeatSource thermal) {
+                long difference = thermal.getHeatStored() - heat;
+                long offered = difference <= 0 ? 0 : Math.min(MAX_HEAT - heat, Math.min(thermal.getHeatStored(), Math.max(1, (long) Math.ceil(difference * DIFFUSION))));
+                if (offered > 0) {
+                    var exchangerCredit = source instanceof HeatExBlockEntity exchanger ? exchanger.heatCredit() : null;
+                    int accepted = (int) Math.max(0, Math.min(offered, thermal.extractHeat(offered, false)));
+                    if (accepted > 0) {
+                        heatCredits.added(heat, accepted, exchangerCredit);
+                        heat += accepted; gainedHeat += accepted;
+                    }
+                }
+            }
+        }
+
+        // Thermal supply takes priority. The electrical fallback pays for the
+        // real steam/turbine yield instead of the former 1 FE -> 1 TU -> 40 FE
+        // feedback loop. Current water traits cost 2 FE/TU, allowing at most
+        // 80% electrical recovery. This does not reduce nuclear thermal heat.
+        if (gainedHeat == 0 && energy > 0 && heat < MAX_HEAT) {
             int targetPull = (int) Math.ceil((MAX_HEAT - heat) * DIFFUSION * 0.001D);
             if (targetPull < 1) targetPull = 1;
 
-            int pull = (int) Math.min(energy, Math.min(MAX_ENERGY_TO_HEAT_PER_TICK, targetPull));
+            long costPerTU = electricalHeatCostForTick();
+            int pull = (int) Math.min(Math.min(energy, MAX_ENERGY_TO_HEAT_PER_TICK) / costPerTU, targetPull);
             pull = Math.min(pull, MAX_HEAT - heat);
 
             if (pull > 0) {
-                energy -= pull;
+                energy -= pull * costPerTU;
+                heatCredits.clear();
                 heat += pull;
-                gainedHeat = pull;
+                gainedHeat += pull;
             }
         }
 
@@ -259,11 +326,53 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
         }
     }
 
+    /**
+     * Conservative FE/TU price derived from every active first-step BOILER
+     * conversion and the actual turbine contract. Heat is a fungible buffer:
+     * pricing only its current input would allow cheap preheating followed by
+     * a switch to a more profitable fluid. Input steam's existing FE value is
+     * deducted when calculating the new energy created by an upgrade step.
+     */
+    public static long getElectricalHeatCostPerTU() {
+        long highest = 1;
+        for (var input : BuiltInRegistries.FLUID) {
+            FT_Heatable trait = FluidType.getTrait(input, FT_Heatable.class);
+            if (trait == null) continue;
+            double efficiency = trait.getEfficiency(HeatingType.BOILER);
+            HeatingStep step = trait.getFirstStep();
+            if (!Double.isFinite(efficiency) || efficiency <= 0 || !validStep(step)) continue;
+            // Value all cooling stages, including sub-quantum material that
+            // can accumulate across batches. Pricing a single discrete batch
+            // at zero would make small-output heating recipes exploitable.
+            double outputPerMb = SteamTurbineProcess.recoverableEnergyPerMb(step.typeProduced, 1D);
+            double inputPerMb = SteamTurbineProcess.recoverableEnergyPerMb(input, 1D);
+            if (!Double.isFinite(outputPerMb) || !Double.isFinite(inputPerMb)) return Long.MAX_VALUE;
+            double gain = outputPerMb * step.amountProduced - inputPerMb * step.amountReq;
+            if (gain <= 0) continue;
+            double actualHeat = Math.max(1D, Math.min(Integer.MAX_VALUE, Math.ceil(step.heatReq / efficiency)));
+            double required = Math.ceil(gain / actualHeat / ELECTRICAL_HEAT_EFFICIENCY);
+            if (!Double.isFinite(required) || required >= Long.MAX_VALUE) return Long.MAX_VALUE;
+            highest = Math.max(highest, (long) required);
+        }
+        return highest;
+    }
+
+    private long electricalHeatCostForTick() {
+        if (!(level instanceof ServerLevel serverLevel)) return getElectricalHeatCostPerTU();
+        MinecraftServer server = serverLevel.getServer();
+        if (electricalCostServer.get() != server || electricalCostTick != server.getTickCount()) {
+            electricalCost = getElectricalHeatCostPerTU(); electricalCostTick = server.getTickCount();
+            electricalCostServer = new WeakReference<>(server);
+        }
+        return electricalCost;
+    }
+
     private void setupTanks() {
         FT_Heatable trait = FluidType.getTrait(waterTank.getTankType(), FT_Heatable.class);
         if (trait != null && trait.getEfficiency(HeatingType.BOILER) > 0) {
             HeatingStep step = trait.getFirstStep();
-            if (step != null) {
+            if (validStep(step)) {
+                if (!steamTank.isEmpty() && !VanillaFluidEquivalence.sameSubstance(steamTank.getStoredFluid(), step.typeProduced)) return;
                 if (steamTank.getFill() <= 0 || VanillaFluidEquivalence.sameSubstance(steamTank.getTankType(), step.typeProduced)) {
                     if (!VanillaFluidEquivalence.sameSubstance(steamTank.getTankType(), step.typeProduced)) {
                         steamTank.setTankType(step.typeProduced);
@@ -272,8 +381,9 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
 
                 int req = Math.max(1, step.amountReq);
                 int prod = Math.max(1, step.amountProduced);
-                int targetCap = Math.max(1, waterTank.getMaxFill() * prod / req);
-                steamTank.changeTankSize(targetCap);
+                int targetCap = (int) Math.min(Integer.MAX_VALUE, Math.max(1L, (long) waterTank.getMaxFill() * prod / req));
+                // Changing input stage must not shrink away retained output.
+                steamTank.changeTankSize(Math.max(targetCap, steamTank.getFill()));
                 return;
             }
         }
@@ -291,10 +401,10 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
         if (trait == null) return;
 
         double eff = trait.getEfficiency(HeatingType.BOILER);
-        if (eff <= 0) return;
+        if (!Double.isFinite(eff) || eff <= 0) return;
 
         HeatingStep step = trait.getFirstStep();
-        if (step == null) return;
+        if (!validStep(step)) return;
 
         if (steamTank.getFill() > 0 && !VanillaFluidEquivalence.sameSubstance(steamTank.getTankType(), step.typeProduced)) {
             return;
@@ -312,7 +422,7 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
         if (steamTank.getFill() <= 0) {
             steamTank.setTankType(step.typeProduced);
         }
-        steamTank.fillMb(step.typeProduced, step.amountProduced * ops);
+        ReactorPowerCredit.fill(heatCredits.source(heat), () -> steamTank.fillMb(step.typeProduced, step.amountProduced * ops));
         heat -= heatReq * ops;
         isOn = true;
     }
@@ -327,6 +437,9 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
     public int getSteamAmount() { return steamTank.getFill(); }
     public int getSteamCapacity() { return steamTank.getMaxFill(); }
     public int getThermalUnits() { return heat; }
+    public FluidTank getWaterTank() { return waterTank; }
+    public FluidTank getSteamTank() { return steamTank; }
+    public int getHeatStored() { return heat; }
 
     // --- NBT ---
     @Override
@@ -361,13 +474,15 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
         } else {
             heat = tag.getInt("ThermalUnits");
         }
+        heatCredits.clear();
         isOn = tag.getBoolean("IsOn");
+        heat = Math.max(0, Math.min(MAX_HEAT, heat));
     }
 
     // --- Capabilities ---
     //? if forge {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+    public @NotNull <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.FLUID_HANDLER) {
             // Water input from sides and bottom, steam output from top
             if (side == Direction.UP) {
@@ -375,14 +490,22 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
             }
             return lazyWaterHandler.cast();
         }
-        return super.getCapability(cap, side);
+        return super.getMachineCapability(cap, side);
     }
 
     @Override
     public void invalidateCaps() {
+        fluidCapabilitiesLive = false;
+        fluidGeneration++;
         super.invalidateCaps();
         lazyWaterHandler.invalidate();
         lazySteamHandler.invalidate();
+    }
+
+    @Override public void reviveCaps() {
+        super.reviveCaps(); super.onLoad(); fluidCapabilitiesLive = true;
+        lazyWaterHandler = LazyOptional.of(() -> new WaterFluidHandler(this));
+        lazySteamHandler = LazyOptional.of(() -> new SteamFluidHandler(this));
     }
     //?}
 
@@ -395,8 +518,7 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
-        // TODO: Implement menu
-        return null;
+        return new com.hbm_m.inventory.menu.IndustrialBoilerMenu(id, inv, this);
     }
 
     @Override
@@ -434,10 +556,13 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
     //? if forge {
     private static class WaterFluidHandler implements IFluidHandler {
         private final MachineIndustrialBoilerBlockEntity be;
+        private final int generation;
 
         WaterFluidHandler(MachineIndustrialBoilerBlockEntity be) {
             this.be = be;
+            this.generation = be.fluidGeneration;
         }
+        private boolean live() { return generation == be.fluidGeneration && be.fluidCapabilitiesLive && be.isLoaded(); }
 
         @Override
         public int getTanks() { return 1; }
@@ -452,12 +577,13 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
 
         @Override
         public boolean isFluidValid(int tank, @NotNull net.minecraftforge.fluids.FluidStack stack) {
-            return be.canAcceptInputFluid(stack.getFluid());
+            return tank == 0 && live() && be.canAcceptInputFluid(stack.getFluid())
+                    && (be.waterTank.isEmpty() || VanillaFluidEquivalence.sameSubstance(be.waterTank.getStoredFluid(), stack.getFluid()));
         }
 
         @Override
         public int fill(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (resource.isEmpty() || !be.canAcceptInputFluid(resource.getFluid())) return 0;
+            if (resource.isEmpty() || !isFluidValid(0, resource)) return 0;
             
             int space = be.waterTank.getMaxFill() - be.waterTank.getFill();
             int toFill = Math.min(space, resource.getAmount());
@@ -466,7 +592,9 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
                 if (be.waterTank.getFill() <= 0) {
                     be.waterTank.setTankType(resource.getFluid());
                 }
-                be.waterTank.fillMb(resource.getFluid(), toFill);
+                int accepted = be.waterTank.fillMb(resource.getFluid(), toFill);
+                if (accepted > 0) be.setChanged();
+                return accepted;
             }
             return toFill;
         }
@@ -484,10 +612,13 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
 
     private static class SteamFluidHandler implements IFluidHandler {
         private final MachineIndustrialBoilerBlockEntity be;
+        private final int generation;
 
         SteamFluidHandler(MachineIndustrialBoilerBlockEntity be) {
             this.be = be;
+            this.generation = be.fluidGeneration;
         }
+        private boolean live() { return generation == be.fluidGeneration && be.fluidCapabilitiesLive && be.isLoaded(); }
 
         @Override
         public int getTanks() { return 1; }
@@ -512,7 +643,8 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
 
         @Override
         public @NotNull net.minecraftforge.fluids.FluidStack drain(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (resource.isEmpty() || be.steamTank.getFill() <= 0) return net.minecraftforge.fluids.FluidStack.EMPTY;
+            if (!live() || resource.isEmpty() || be.steamTank.getFill() <= 0
+                    || !VanillaFluidEquivalence.sameSubstance(resource.getFluid(), be.steamTank.getStoredFluid())) return net.minecraftforge.fluids.FluidStack.EMPTY;
             
             int toDrain = Math.min(be.steamTank.getFill(), resource.getAmount());
             net.minecraftforge.fluids.FluidStack drained = new net.minecraftforge.fluids.FluidStack(be.steamTank.getTankType(), toDrain);
@@ -525,7 +657,7 @@ public class MachineIndustrialBoilerBlockEntity extends BaseMachineBlockEntity i
 
         @Override
         public @NotNull net.minecraftforge.fluids.FluidStack drain(int maxDrain, FluidAction action) {
-            if (be.steamTank.getFill() <= 0) return net.minecraftforge.fluids.FluidStack.EMPTY;
+            if (!live() || maxDrain <= 0 || be.steamTank.getFill() <= 0) return net.minecraftforge.fluids.FluidStack.EMPTY;
             
             int toDrain = Math.min(be.steamTank.getFill(), maxDrain);
             net.minecraftforge.fluids.FluidStack drained = new net.minecraftforge.fluids.FluidStack(be.steamTank.getTankType(), toDrain);

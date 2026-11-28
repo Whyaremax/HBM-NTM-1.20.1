@@ -1,0 +1,12 @@
+{
+  "format_version": 1,
+  "type": "fuselage",
+  "top": "10",
+  "bottom": "10",
+  "health": 35.0,
+  "rarity": "uncommon",
+  "legacy_field": "mp_fuselage_10_long_kerosene_metal",
+  "fuel": "kerosene",
+  "capacity": 5000.0,
+  "author": "Hoboy"
+}

@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:nuke_fat_man"
+    },
+    "title": {
+      "text": "Nagasaki^2"
+    },
+    "description": {
+      "text": "Detonate Fat Man and put HBM's implosion design to the test."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -13,6 +13,7 @@ import com.hbm_m.entity.mob.EntityCreeperTainted;
 import com.hbm_m.entity.mob.EntityCreeperVolatile;
 import com.hbm_m.entity.mob.NoloEntity;
 import com.hbm_m.entity.missile.MissileABMEntity;
+import com.hbm_m.entity.missile.CustomMissileEntity;
 import com.hbm_m.entity.missile.MissileBaseEntity;
 import com.hbm_m.entity.missile.MissileTestEntity;
 import com.hbm_m.entity.missile.MissileShuttleEntity;
@@ -40,6 +41,19 @@ public class ModEntities {
         DeferredRegister.create(MainRegistry.MOD_ID, Registries.ENTITY_TYPE);
 
 
+
+    public static final RegistrySupplier<EntityType<com.hbm_m.entity.mob.MaskManEntity>> MASK_MAN =
+        ENTITY_TYPES.register("entity_mob_mask_man", () -> EntityType.Builder.<com.hbm_m.entity.mob.MaskManEntity>of(
+                com.hbm_m.entity.mob.MaskManEntity::new, MobCategory.MONSTER)
+                .sized(2F, 5F).fireImmune().clientTrackingRange(12).build("entity_mob_mask_man"));
+    public static final RegistrySupplier<EntityType<com.hbm_m.entity.mob.BallsOTronPrime>> BALLS_O_TRON_PRIME =
+        ENTITY_TYPES.register("entity_balls_o_tron_prime", () -> EntityType.Builder.<com.hbm_m.entity.mob.BallsOTronPrime>of(
+                com.hbm_m.entity.mob.BallsOTronPrime::new, MobCategory.MONSTER)
+                .sized(3F, 3F).fireImmune().clientTrackingRange(20).updateInterval(2).build("entity_balls_o_tron_prime"));
+    public static final RegistrySupplier<EntityType<com.hbm_m.entity.projectile.BossShotEntity>> BOSS_SHOT =
+        ENTITY_TYPES.register("boss_shot", () -> EntityType.Builder.<com.hbm_m.entity.projectile.BossShotEntity>of(
+                com.hbm_m.entity.projectile.BossShotEntity::new, MobCategory.MISC)
+                .sized(.25F, .25F).clientTrackingRange(12).updateInterval(3).build("boss_shot"));
 
     public static final RegistrySupplier<EntityType<TurretBulletEntity>> TURRET_BULLET =
         ENTITY_TYPES.register("turret_bullet",
@@ -164,6 +178,10 @@ public class ModEntities {
                             .clientTrackingRange(256)
                             .updateInterval(3)
                             .build("missile_abm"));
+
+    public static final RegistrySupplier<EntityType<CustomMissileEntity>> MISSILE_CUSTOM =
+            ENTITY_TYPES.register("missile_custom",
+                    () -> missileBuilder(CustomMissileEntity::new).build("missile_custom"));
 
     // Soyuz Launcher: flight entity + cargo-mode descent capsule (see SoyuzLauncherBlockEntity)
     public static final RegistrySupplier<EntityType<com.hbm_m.entity.missile.SoyuzEntity>> SOYUZ =
@@ -300,6 +318,12 @@ public class ModEntities {
                             .updateInterval(1)
                             .build("cluster_rocket"));
 
+    public static final RegistrySupplier<EntityType<com.hbm_m.entity.projectile.NcrRocketEntity>> NCR_ROCKET =
+            ENTITY_TYPES.register("ncr_rocket",
+                    () -> EntityType.Builder.<com.hbm_m.entity.projectile.NcrRocketEntity>of(
+                                    com.hbm_m.entity.projectile.NcrRocketEntity::new, MobCategory.MISC)
+                            .sized(.25F, .25F).clientTrackingRange(8).updateInterval(1).build("ncr_rocket"));
+
     public static final RegistrySupplier<EntityType<com.hbm_m.entity.logic.EmpPulseEntity>> EMP_PULSE =
             ENTITY_TYPES.register("emp_pulse",
                     () -> EntityType.Builder.<com.hbm_m.entity.logic.EmpPulseEntity>of(
@@ -374,6 +398,10 @@ public class ModEntities {
                             .build("nuke_mk3"));
 
     // Gerald/Horizons orbital strike meteor (see com.hbm_m.satellite.SatelliteHorizons)
+    public static final RegistrySupplier<EntityType<com.hbm_m.entity.projectile.NaturalMeteorEntity>> NATURAL_METEOR =
+            ENTITY_TYPES.register("natural_meteor", () -> EntityType.Builder.of(com.hbm_m.entity.projectile.NaturalMeteorEntity::new, MobCategory.MISC)
+                    .sized(4F, 4F).fireImmune().clientTrackingRange(12).updateInterval(2).build("natural_meteor"));
+
     public static final RegistrySupplier<EntityType<com.hbm_m.entity.projectile.TomEntity>> TOM_METEOR =
             ENTITY_TYPES.register("tom_meteor",
                     () -> EntityType.Builder.<com.hbm_m.entity.projectile.TomEntity>of(com.hbm_m.entity.projectile.TomEntity::new, MobCategory.MISC)
@@ -462,6 +490,10 @@ public class ModEntities {
                             .sized(0.6F, 1.7F)
                             .clientTrackingRange(8)
                             .build("entity_mob_phosgene_creeper"));
+
+    public static final RegistrySupplier<EntityType<com.hbm_m.entity.mob.CyberCrabEntity>> CYBER_CRAB =
+            ENTITY_TYPES.register("entity_cyber_crab", () -> EntityType.Builder.of(com.hbm_m.entity.mob.CyberCrabEntity::new, MobCategory.MONSTER)
+                    .sized(.75F, .35F).clientTrackingRange(8).build("entity_cyber_crab"));
 
     public static final RegistrySupplier<EntityType<EntityMist>> ENTITY_MIST =
             ENTITY_TYPES.register("entity_mist",

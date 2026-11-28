@@ -4,7 +4,6 @@ import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.machines.MachinePressBlockEntity;
 import com.hbm_m.inventory.ModItemStackHandlerContainer;
 import com.hbm_m.item.industrial.ItemStamp;
-import com.hbm_m.item.ModItems;
 import com.hbm_m.main.MainRegistry;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
@@ -12,7 +11,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 public class MachinePressMenu extends AbstractContainerMenu {
@@ -22,7 +20,8 @@ public class MachinePressMenu extends AbstractContainerMenu {
     private final ContainerData data;
 
     public MachinePressMenu(int containerId, Inventory inv, FriendlyByteBuf extraData) {
-        this(containerId, inv, inv.player.level().getBlockEntity(extraData.readBlockPos()), new SimpleContainerData(9));
+        this(containerId, inv, inv.player.level().getBlockEntity(extraData.readBlockPos()),
+                new SimpleContainerData(MachinePressBlockEntity.MENU_DATA_COUNT));
     }
 
     public MachinePressMenu(int containerId, Inventory inv, BlockEntity entity, ContainerData data) {
@@ -55,31 +54,31 @@ public class MachinePressMenu extends AbstractContainerMenu {
     }
 
     public int getBurnTime() {
-        return this.data.get(2);
+        return ContainerDataCodec.readInt(this.data, 2);
     }
 
     public int getFuelPerOperation() {
-        return this.data.get(3);
-    }
-
-    public int getSpeed() {
         return this.data.get(4);
     }
 
-    public int getMaxSpeed() {
+    public int getSpeed() {
         return this.data.get(5);
     }
 
-    public int getHeatState() {
+    public int getMaxSpeed() {
         return this.data.get(6);
     }
 
-    public int getPressPosition() {
+    public int getHeatState() {
         return this.data.get(7);
     }
 
+    public int getPressPosition() {
+        return this.data.get(8);
+    }
+
     public boolean isRetracting() {
-        return this.data.get(8) == 1;
+        return this.data.get(9) == 1;
     }
 
     // Методы состояния
@@ -92,7 +91,7 @@ public class MachinePressMenu extends AbstractContainerMenu {
     }
 
     public boolean isBurning() {
-        return getBurnTime() >= 20;
+        return getBurnTime() > 0;
     }
 
     private static final int HOTBAR_SLOT_COUNT = 9;
@@ -164,12 +163,7 @@ public class MachinePressMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            net.minecraft.world.item.Item item = stack.getItem();
-            // Разрешаем кастомное топливо
-            if (item == ModItems.LIGNITE.get()) return true;
-
-            // Ванильная таблица топлива (кросс-лоадер)
-            return AbstractFurnaceBlockEntity.getFuel().getOrDefault(item, 0) > 0;
+            return MachinePressBlockEntity.fuelTicks(stack) > 0;
         }
     }
 

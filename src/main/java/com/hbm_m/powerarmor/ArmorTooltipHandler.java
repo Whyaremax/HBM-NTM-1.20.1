@@ -27,11 +27,12 @@ public class ArmorTooltipHandler {
 
     // Map to track which items belong to which armor sets (similar to original itemInfoSet)
     private static final HashMap<Item, List<DamageResistanceHandler.ArmorSet>> itemToSetsMap = new HashMap<>();
+    private static final Map<DamageResistanceHandler.ArmorSet, DamageResistanceHandler.ResistanceStats> setDescriptions =
+            DamageResistanceHandler.describeSets();
 
     static {
         // Initialize the item-to-sets mapping based on registered armor sets
-        for (Map.Entry<DamageResistanceHandler.ArmorSet, DamageResistanceHandler.ResistanceStats> entry : DamageResistanceHandler.setStats.entrySet()) {
-            DamageResistanceHandler.ArmorSet set = entry.getKey();
+        for (DamageResistanceHandler.ArmorSet set : setDescriptions.keySet()) {
             if (set.helmet != null) addItemToSet(set.helmet, set);
             if (set.chestplate != null) addItemToSet(set.chestplate, set);
             if (set.leggings != null) addItemToSet(set.leggings, set);
@@ -70,7 +71,8 @@ public class ArmorTooltipHandler {
             hasMods = !modsCompound.isEmpty();
         }
 
-        boolean hasHiddenFSBStats = stack.getItem() instanceof ModPowerArmorItem;
+        boolean hasHiddenFSBStats = stack.getItem() instanceof ModPowerArmorItem
+                || itemToSetsMap.containsKey(stack.getItem()) || DamageResistanceHandler.itemStats.containsKey(stack.getItem());
 
         if (hasMods || hasHiddenFSBStats) {
             MutableComponent text = Component.translatable("tooltip.hbm_m.hold_shift_for_details");
@@ -105,7 +107,8 @@ public class ArmorTooltipHandler {
                     ItemArmorMod mod = (ItemArmorMod) modStack.getItem();
                     
                     MutableComponent modLine = modStack.getHoverName().copy().withStyle(ChatFormatting.AQUA);
-                    List<Component> effectLines = mod.getEffectTooltipLines();
+                    List<Component> effectLines = new ArrayList<>(mod.getFittedEffectTooltipLines(stack));
+                    if (mod instanceof com.hbm_m.armormod.item.ArmorInsertItem insert) effectLines.add(insert.wearTooltip(modStack));
                     
                     if (!effectLines.isEmpty()) {
                         MutableComponent effectsComponent = Component.literal(" (").withStyle(ChatFormatting.GRAY);
@@ -120,6 +123,11 @@ public class ArmorTooltipHandler {
                     }
 
                     modsTooltipLines.add(Component.literal("  ").append(modLine));
+                    if (mod instanceof com.hbm_m.armormod.item.RespiratorAttachmentItem) {
+                        List<Component> filterDetails = new ArrayList<>();
+                        com.hbm_m.item.protection.FilterCarrier.appendFilterTooltip(modStack, filterDetails);
+                        filterDetails.forEach(line -> modsTooltipLines.add(Component.literal("    ").append(line)));
+                    }
                 }
             }
         }
@@ -223,7 +231,7 @@ public class ArmorTooltipHandler {
             List<DamageResistanceHandler.ArmorSet> sets = itemToSetsMap.get(item);
 
             for (DamageResistanceHandler.ArmorSet set : sets) {
-                DamageResistanceHandler.ResistanceStats stats = DamageResistanceHandler.setStats.get(set);
+                DamageResistanceHandler.ResistanceStats stats = setDescriptions.get(set);
                 if (stats == null) continue;
 
                 List<Component> toAdd = new ArrayList<>();

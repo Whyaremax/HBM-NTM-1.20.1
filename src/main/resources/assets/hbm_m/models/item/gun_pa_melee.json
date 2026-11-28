@@ -1,0 +1,17 @@
+{
+  "loader": "hbm_m:ncrpa_armor_parts",
+  "model": "hbm_m:models/armor/ncrpa.obj",
+  "textures": {
+    "default": "hbm_m:block/armor/ncrpa_arm",
+    "particle": "hbm_m:block/armor/ncrpa_arm",
+    "leftarm": "hbm_m:block/armor/ncrpa_arm",
+    "rightarm": "hbm_m:block/armor/ncrpa_arm"
+  },
+  "display": {
+    "gui": {"rotation": [0, 180, 180], "translation": [0, 3.33, 0], "scale": [0.042, 0.042, 0.042]},
+    "fixed": {"rotation": [0, 180, 180], "translation": [0, 3.33, 0], "scale": [0.042, 0.042, 0.042]},
+    "ground": {"rotation": [30, 225, -180], "translation": [0, 3.1, 0], "scale": [0.026, 0.026, 0.026]},
+    "thirdperson_righthand": {"rotation": [25, 225, -180], "translation": [0, 2.4, 0], "scale": [0.021, 0.021, 0.021]},
+    "firstperson_righthand": {"rotation": [15, 225, -180], "translation": [0, 2, 0], "scale": [0.027, 0.027, 0.027]}
+  }
+}

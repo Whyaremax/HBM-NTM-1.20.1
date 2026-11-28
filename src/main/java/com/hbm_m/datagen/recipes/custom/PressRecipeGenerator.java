@@ -25,6 +25,11 @@ public final class PressRecipeGenerator {
         generatePlates(writer);
         generateWires(writer);
         generateCircuits(writer);
+        for (int i = 0; i < ModItems.BOXCAR_PAGES.size(); i++) {
+            PressRecipeBuilder.pressRecipe(new ItemStack(ModItems.BOXCAR_PAGES.get(i).get()))
+                    .stamp(ModItems.BOXCAR_STAMPS.get(i).get()).material(Items.PAPER)
+                    .save(writer, RefStrings.resourceLocation("press/boxcars_page_" + (i + 1)));
+        }
     }
 
     private static void generatePlates(Consumer<FinishedRecipe> writer) {
@@ -191,7 +196,8 @@ public final class PressRecipeGenerator {
 
         PressRecipeBuilder.pressRecipe(new ItemStack(ModItems.WIRE_CARBON.get(), 8))
                 .stamp(ModTags.Items.STAMPS_WIRE)
-                .material(ModItems.getIngot(ModIngots.LEAD).get())
+                // Preserve the published carbon item, not the erroneous lead alias.
+                .material(ModItems.getIngot(ModIngots.GRAPHITE).get())
                 //? if fabric && < 1.21.1 {
                 /*.save(writer, new ResourceLocation(RefStrings.MODID, "wire_carbon"));
                 *///?} else {

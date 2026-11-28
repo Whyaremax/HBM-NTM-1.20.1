@@ -19,9 +19,72 @@ public class ModClothConfig {
     // ════════════════════════════════════════════════════════════════
     public boolean enableRadiation = true;
     public boolean enableChunkRads = true;
+    public boolean rbmkMeltdowns = true;
+    public boolean rbmkFuelDepletion = true;
+    public boolean rbmkXenonPoisoning = true;
+    /** Original default LBSM gold/lead centrifuge bismuth byproducts; takes effect on server restart. */
+    public boolean enableSimpleCentrifugeByproducts = true;
+    /** Original near-bedrock deposits in newly generated chunks; recipes remain available when disabled. */
+    public boolean enableDepthDeposits = true;
+    public boolean enableAncientTombs = true;
+    public boolean enableMeteorVaults = true;
+    public boolean enableNaturalMeteors = true;
+    public boolean enableNaturalMeteorTerrainDamage = true;
+    public boolean enableNaturalMeteorShowers = true;
+    public int naturalMeteorAverageSeconds = 18_000;
+    public boolean enableCorruptedBroadcaster = true;
+    public boolean enableExpeditionSites = true;
+    public boolean enableLunarShutdownPenalty = true;
+    public boolean enableMaskManEncounters = true;
+    public int maskManDelaySeconds = 20 * 60;
+    public int maskManMinimumDose = 50;
+    public boolean maskManRequiresUnderground = true;
+    /** Deterministic loaded-tick aging, using the original normal-profile mean wait. */
+    public int storageDrumLongDecayTicks = 216_000;
+    public int storageDrumShortDecayTicks = 18_000;
+    /** Shared per-server incident product budget; loaded-only commits never force component chunks. */
+    public int watzIncidentWorkBudget = 64;
+    /** Local visible waste corrosion only; never enables passive polluted-block mining penalties. */
+    public boolean watzMudCorrosion = true;
+
+    /** Explicit HBM-owned hazard categories; recipe tags never opt items into these. */
+    public boolean enableHotHazard = true;
+    public boolean enableSlopperBladeDamage = true;
+    /** Original optional machine-gravity rule; fusion does not explode when tilted. */
+    public boolean enableFusionFoundationCheck = false;
+    /** Source MHD lower-plasma efficiency threshold, not a fabricated minimum ignition requirement. */
+    public long fusionMhdtMinimumPlasma = 5_000_000L;
+    /** Original ICF laser component scaling; immutable topology bounds prevent unbounded counts. */
+    public long icfCapacitorPower = 2_500_000L;
+    public long icfTurboPower = 5_000_000L;
+    /** Visible HBM laser beams only, never hazards assigned through external material tags. */
+    public boolean enableIcfLaserBlockDamage = true;
+    public boolean enableIcfLaserEntityDamage = true;
+    public boolean enableExplosiveHazard = true;
+    public boolean enableHydroactiveHazard = true;
+    public boolean enableBlindingHazard = true;
+    public boolean enableToxicGasHazard = true;
+    public boolean enableDigammaHazard = true;
+    public boolean enableAirborneAsbestos = true;
+    public boolean enableBerylliosis = true;
 
     /** MOTD при входе в мир и уведомление о новой версии на Modrinth (ориг. GeneralConfig.enableMOTD). */
     public boolean enableMOTD = true;
+
+    /** Exposes standard Forge Energy capabilities on completed HBM machines and items. */
+    public boolean enableExternalEnergy = true;
+
+    /** Maximum FE accepted or extracted by one capability call. */
+    public long externalEnergyTransferLimit = Integer.MAX_VALUE;
+
+    /** Optional ProjectE mapping policy. ProjectE itself is never required. */
+    public ProjectEPolicy projectEPolicy = ProjectEPolicy.BALANCED;
+
+    public enum ProjectEPolicy {
+        OFF,
+        BALANCED,
+        PERMISSIVE
+    }
 
     // ════════════════════════════════════════════════════════════════
     // Эффекты мира
@@ -70,6 +133,7 @@ public class ModClothConfig {
     // ════════════════════════════════════════════════════════════════
     // Экранные наложения (overlay) — клиент
     // ════════════════════════════════════════════════════════════════
+    public int respiratorOverlayOpacity = 100;
     public RadiationPixelEffectSettings radiationPixelEffect = new RadiationPixelEffectSettings();
 
     public static class RadiationPixelEffectSettings {
@@ -144,6 +208,14 @@ public class ModClothConfig {
 
     public int vatsRenderDistanceChunks = 7;
 
+    /** Accessibility choice. False replaces nuclear white flashes with a smooth dark pulse. */
+    public boolean enableNuclearFlashes = false;
+    /** Persist an explicit choice and suppress the next-launch warning. */
+    public boolean rememberNuclearFlashChoice = false;
+    public int nuclearCloudletLimitFancy = 3000;
+    public int nuclearCloudletLimitFast = 1500;
+    public int nuclearParticleFrameBudget = 512;
+
     // ════════════════════════════════════════════════════════════════
     // Машины
     // ════════════════════════════════════════════════════════════════
@@ -154,6 +226,20 @@ public class ModClothConfig {
     }
 
     public FrackingTowerSettings frackingTower = new FrackingTowerSettings();
+    /** Source heater tuning, stored/synchronized solely through ConfigSchema. */
+    public SolidFuelHeaterSettings firebox = new SolidFuelHeaterSettings(false);
+    public SolidFuelHeaterSettings heatingOven = new SolidFuelHeaterSettings(true);
+    public static class SolidFuelHeaterSettings {
+        public int baseHeat;
+        public double burnTimeMultiplier;
+        public int heatCap;
+        public double heatPullEfficiency;
+        public double timeLog=1, timeWood=1, timeCoal=1.25, timeLignite=1.25, timeCoke=1.25,
+                timeSolid=1.5, timeRocket=1.5, timeBalefire=.5;
+        public double heatLog=1, heatWood=1, heatCoal=2, heatLignite=2, heatCoke=2,
+                heatSolid=3, heatRocket=5, heatBalefire=15;
+        public SolidFuelHeaterSettings(boolean oven){baseHeat=oven?500:100;burnTimeMultiplier=oven?.125:1;heatCap=oven?500000:100000;heatPullEfficiency=oven?.5:0;}
+    }
 
     public static class FrackingTowerSettings {
         public long maxPower = 5_000_000L;
@@ -208,6 +294,36 @@ public class ModClothConfig {
     // ════════════════════════════════════════════════════════════════
     /** Минимальное время миллисекунд на тик для MK5 chunk processing. Ориг. ключ: 6.02_mk5BlastTime = 50 */
     public int mk5TickTimeMs = 50;
+    /** Hard global operation cap for resumable HBM explosion jobs per server tick. */
+    public int explosionWorkBudget = 16384;
+    /** Wall-clock cap for the resumable explosion service per server tick. */
+    public int explosionTickTimeMs = 20;
+    /** Absolute safety clamp applied after weapon and datapack yield calculations. */
+    public int maxWeaponRadius = 500;
+    /** Canonical nuclear payloads may remove vanilla bedrock near ground zero. */
+    public boolean nuclearWeaponsBreakBedrock = true;
+    /** Independent hard cap for the much smaller bedrock-removal sphere. */
+    public int maxNuclearBedrockRadius = 32;
+    /** Secondary nuclear effects are independently controllable by server owners. */
+    public boolean enableNuclearFallout = true;
+    public boolean enableNuclearRadiation = true;
+    public boolean enableNuclearEmp = true;
+    /** Server-authoritative Soyuz orbital weapon controls. */
+    public boolean enableOrbitalWeapons = true;
+    /** Legacy Death Ray: 40-block crater after a five-minute recharge. */
+    public int orbitalDeathRayRadius = 40;
+    public int orbitalDeathRayCooldownTicks = 5 * 60 * 20;
+    /** Legacy precision laser: small crater after a five-second recharge. */
+    public int orbitalPrecisionLaserRadius = 5;
+    public int orbitalPrecisionLaserCooldownTicks = 5 * 20;
+    /** Visible warning beam duration before either orbital weapon applies effects. */
+    public int orbitalStrikeChargeTicks = 60;
+    /** Maximum block radius accepted by /hbm radiation area commands. */
+    public int radiationCommandMaxRadius = 512;
+    /** Player dose removed by one decontaminator tick (20 ticks = one second). */
+    public float decontaminatorCleanupPerTick = 2.0F;
+    /** Multiplier applied to all four ambient-radiation absorber tiers. */
+    public float absorberCleanupMultiplier = 4.0F;
     /** Базовая скорость MK3/Tom blast (блоков/тик). Ориг. ключ: 6.01_blastSpeed = 1024 */
     public int blastSpeed = 1024;
     /** Радиус области радиоактивных осадков, в % от базового радиуса. Ориг. ключ: 6.03_falloutRange = 100 */

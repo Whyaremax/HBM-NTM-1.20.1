@@ -2,6 +2,7 @@ package com.hbm_m.hazard.type;
 
 import java.util.List;
 
+import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.hazard.modifier.HazardModifier;
 import com.hbm_m.util.ContaminationUtil;
 
@@ -16,6 +17,9 @@ public class HazardTypeDigamma extends HazardTypeBase {
 
     @Override
     public void onUpdate(LivingEntity target, float level, ItemStack stack) {
+        if (!ModClothConfig.get().enableDigammaHazard) {
+            return;
+        }
         ContaminationUtil.applyDigammaData(target, level / 20F);
     }
 

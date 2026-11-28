@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:missile_doomsday"
+    },
+    "title": {
+      "text": "Missile of Mass Destruction"
+    },
+    "description": {
+      "text": "Send a Tier 4 missile into flight from a powered launch pad."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 
 public class MachineZirnoxMenu extends AbstractContainerMenu {
 
@@ -66,8 +67,8 @@ public class MachineZirnoxMenu extends AbstractContainerMenu {
 
         // Fluid IO
         this.addSlot(new Slot(machineContainer, MachineZirnoxBlockEntity.SLOT_CO2_IN, 143, 124));
-        this.addSlot(new TakeOnlySlot(machineContainer, MachineZirnoxBlockEntity.SLOT_CO2_OUT, 143, 142));
         this.addSlot(new Slot(machineContainer, MachineZirnoxBlockEntity.SLOT_WATER_IN, 179, 124));
+        this.addSlot(new TakeOnlySlot(machineContainer, MachineZirnoxBlockEntity.SLOT_CO2_OUT, 143, 142));
         this.addSlot(new TakeOnlySlot(machineContainer, MachineZirnoxBlockEntity.SLOT_WATER_OUT, 179, 142));
 
         for (int row = 0; row < 3; row++) {
@@ -100,7 +101,9 @@ public class MachineZirnoxMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        if (blockEntity == null || blockEntity.getLevel() != player.level()) {
+        if (blockEntity == null || blockEntity.getLevel() != player.level() || blockEntity.isRemoved()
+                || !player.level().hasChunkAt(blockEntity.getBlockPos())
+                || player.level().getBlockEntity(blockEntity.getBlockPos()) != blockEntity) {
             return false;
         }
         BlockPos pos = blockEntity.getBlockPos();
@@ -109,6 +112,7 @@ public class MachineZirnoxMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        if (index < 0 || index >= this.slots.size() || !stillValid(player)) return ItemStack.EMPTY;
         ItemStack result = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
 
@@ -125,7 +129,7 @@ public class MachineZirnoxMenu extends AbstractContainerMenu {
                         MachineZirnoxBlockEntity.SLOT_CO2_IN + 1, false)) {
                     return ItemStack.EMPTY;
                 }
-            } else if (holdsFluid(stack, ModFluids.WATER.getSource()) || stack.is(Items.WATER_BUCKET)) {
+            } else if (holdsFluid(stack, Fluids.WATER) || stack.is(Items.WATER_BUCKET)) {
                 if (!this.moveItemStackTo(stack, MachineZirnoxBlockEntity.SLOT_WATER_IN,
                         MachineZirnoxBlockEntity.SLOT_WATER_IN + 1, false)) {
                     return ItemStack.EMPTY;

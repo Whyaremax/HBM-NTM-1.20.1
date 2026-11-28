@@ -1,6 +1,7 @@
 package com.hbm_m.block.generic;
 
 import com.hbm_m.radiation.ChunkRadiationManager;
+import com.hbm_m.config.ModClothConfig;
 
 import com.hbm_m.item.BlockAbsorberItem;
 
@@ -84,7 +85,8 @@ public class BlockAbsorber extends Block {
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         EnumAbsorberTier tier = getTier(state);
         ChunkRadiationManager.getProxy().decrementRad(
-                level, pos.getX(), pos.getY(), pos.getZ(), tier.absorbAmount);
+                level, pos.getX(), pos.getY(), pos.getZ(),
+                tier.absorbAmount * Math.max(0F, ModClothConfig.get().absorberCleanupMultiplier));
         level.scheduleTick(pos, this, 10);
     }
 }

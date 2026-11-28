@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "translation_key": "block.hbm_m.nuke_fleija",
+  "gui_layout": "hbm_m:fleija",
+  "breaks_bedrock": true,
+  "radius_config": "fleijaRadius",
+  "fuse_ticks": 80,
+  "fallout": false,
+  "radiation": false,
+  "emp": false,
+  "mushroom_type": 2,
+  "effect_profile": "fleija",
+  "components": [
+    "hbm_m:fleija_igniter",
+    "hbm_m:fleija_igniter",
+    "hbm_m:fleija_propellant",
+    "hbm_m:fleija_propellant",
+    "hbm_m:fleija_propellant",
+    "hbm_m:fleija_core",
+    "hbm_m:fleija_core",
+    "hbm_m:fleija_core",
+    "hbm_m:fleija_core",
+    "hbm_m:fleija_core",
+    "hbm_m:fleija_core"
+  ]
+}

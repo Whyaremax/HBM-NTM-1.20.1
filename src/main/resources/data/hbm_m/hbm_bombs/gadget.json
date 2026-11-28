@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "translation_key": "block.hbm_m.nuke_gadget",
+  "gui_layout": "hbm_m:gadget",
+  "breaks_bedrock": true,
+  "radius_config": "gadgetRadius",
+  "fuse_ticks": 100,
+  "fallout": true,
+  "radiation": true,
+  "emp": false,
+  "mushroom_type": 0,
+  "components": [
+    "hbm_m:gadget_wireing",
+    "hbm_m:gadget_explosive",
+    "hbm_m:gadget_explosive",
+    "hbm_m:gadget_explosive",
+    "hbm_m:gadget_explosive",
+    "hbm_m:gadget_core"
+  ]
+}

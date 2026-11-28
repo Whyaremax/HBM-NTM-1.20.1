@@ -1,0 +1,32 @@
+{
+  "type": "hbm_m:assembler",
+  "duration": 300,
+  "power": 100,
+  "ingredients": [
+    {
+      "item": "hbm_m:shell_steel",
+      "count": 4
+    },
+    {
+      "tag": "forge:ingots/rubber",
+      "count": 24
+    },
+    {
+      "tag": "forge:plates/lead",
+      "count": 12
+    },
+    {
+      "item": "hbm_m:motor_desh",
+      "count": 1
+    },
+    {
+      "tag": "forge:circuits/basic",
+      "count": 4
+    }
+  ],
+  "output": {
+    "item": "hbm_m:machine_purex",
+    "count": 1
+  }
+}
+

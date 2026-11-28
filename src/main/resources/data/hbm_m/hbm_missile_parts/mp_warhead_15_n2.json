@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "type": "warhead",
+  "top": "none",
+  "bottom": "15",
+  "health": 20.0,
+  "rarity": "rare",
+  "legacy_field": "mp_warhead_15_n2",
+  "payload": "n2",
+  "weight": 5.0,
+  "strength": 100.0,
+  "witty": "[screams geometrically]"
+}

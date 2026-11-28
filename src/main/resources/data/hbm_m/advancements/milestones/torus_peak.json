@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:torus"
+    },
+    "title": {
+      "text": "P O W E R"
+    },
+    "description": {
+      "text": "Generate 400 trillion FE/s with one Fusion Torus for 60 consecutive seconds."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

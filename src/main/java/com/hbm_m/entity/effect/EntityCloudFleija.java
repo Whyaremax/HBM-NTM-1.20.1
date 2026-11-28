@@ -12,8 +12,11 @@ import net.minecraft.world.level.Level;
  * Расширяющееся циановое облако Fleija. Порт {@code com.hbm.entity.effect.EntityCloudFleija}.
  */
 public class EntityCloudFleija extends Entity {
+    public static final int RAINBOW = 2;
 
     private static final EntityDataAccessor<Integer> MAX_AGE =
+            SynchedEntityData.defineId(EntityCloudFleija.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> STYLE =
             SynchedEntityData.defineId(EntityCloudFleija.class, EntityDataSerializers.INT);
 
     public int age;
@@ -37,9 +40,19 @@ public class EntityCloudFleija extends Entity {
         return this.entityData.get(MAX_AGE);
     }
 
+    /** 0 = Fleija cyan implosion, 1 = Solinium blue-rinse pulse, 2 = Dark Fusion Core breach. */
+    public void setStyle(int style) {
+        this.entityData.set(STYLE, Math.max(0, Math.min(RAINBOW, style)));
+    }
+
+    public int getStyle() {
+        return this.entityData.get(STYLE);
+    }
+
     @Override
     protected void defineSynchedData() {
         this.entityData.define(MAX_AGE, 100);
+        this.entityData.define(STYLE, 0);
     }
 
     @Override
@@ -60,12 +73,14 @@ public class EntityCloudFleija extends Entity {
         if (tag.contains("maxAge")) {
             setMaxAge(tag.getInt("maxAge"));
         }
+        setStyle(tag.getInt("style"));
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putShort("age", (short) this.age);
         tag.putInt("maxAge", getMaxAge());
+        tag.putInt("style", getStyle());
     }
 
     @Override

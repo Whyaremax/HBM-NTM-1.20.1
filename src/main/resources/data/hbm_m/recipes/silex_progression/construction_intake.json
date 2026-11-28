@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "PMP",
+    "PTP"
+  ],
+  "key": {
+    "G": {
+      "item": "hbm_m:deco_steel_scaffold",
+      "count": 1
+    },
+    "P": {
+      "tag": "forge:plates/steel",
+      "count": 1
+    },
+    "M": {
+      "item": "hbm_m:motor",
+      "count": 1
+    },
+    "T": {
+      "item": "hbm_m:tank_steel",
+      "count": 1
+    }
+  },
+  "result": {
+    "item": "hbm_m:intake",
+    "count": 1
+  }
+}
+

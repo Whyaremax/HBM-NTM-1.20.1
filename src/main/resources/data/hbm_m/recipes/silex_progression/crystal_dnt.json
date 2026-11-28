@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "QDQ",
+    "SBS",
+    "QDQ"
+  ],
+  "key": {
+    "Q": {
+      "item": "hbm_m:glass_quartz",
+      "count": 1
+    },
+    "D": {
+      "tag": "forge:ingots/dineutronium",
+      "count": 1
+    },
+    "B": {
+      "item": "hbm_m:egg_balefire",
+      "count": 1
+    },
+    "S": {
+      "item": "hbm_m:spark_mix_powder",
+      "count": 1
+    }
+  },
+  "result": {
+    "item": "hbm_m:laser_crystal_dnt",
+    "count": 1
+  }
+}
+

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "hbm_m:rune_blank"
+    },
+    {
+      "item": "hbm_m:spark_mix_powder"
+    },
+    {
+      "item": "hbm_m:singularity_counter_resonant"
+    }
+  ],
+  "result": {
+    "item": "hbm_m:rune_isa"
+  }
+}

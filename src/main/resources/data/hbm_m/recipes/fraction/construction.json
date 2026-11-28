@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["H", "G", "H"],
+  "key": {
+    "H": {"item": "hbm_m:plate_welded_steel"},
+    "G": {"item": "hbm_m:deco_steel_scaffold"}
+  },
+  "result": {"item": "hbm_m:fraction_tower", "count": 1}
+}

@@ -71,21 +71,44 @@ public final class HbmConfigStore {
         try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             JsonObject obj = GSON.fromJson(r, JsonObject.class);
             if (obj != null) {
-                Map<String, String> map = new LinkedHashMap<>();
-                for (Map.Entry<String, JsonElement> e : obj.entrySet()) {
-                    if (e.getKey().startsWith("_desc_") || e.getKey().equals("_comment")) continue;
-
-                    JsonElement v = e.getValue();
-                    if (v != null && v.isJsonPrimitive()) {
-                        map.put(e.getKey(), v.getAsString());
-                    }
-                }
+                Map<String, String> map = normalizeValues(side,obj);
                 ConfigSchema.applyAll(cfg, side, map);
             }
         } catch (Exception e) {
             LOGGER.error("[hbm_m] Не удалось прочитать конфиг {}: {}", file, e.toString());
         }
     }
+
+    /** Normalize source-style objects in this SAME side file. Known native
+     * flat keys take precedence, including an explicitly invalid value (which
+     * the schema then rejects); no competing legacy file is read or persisted. */
+    public static Map<String,String> normalizeValues(ConfigSide side,JsonObject obj){
+        Map<String,String> values=new LinkedHashMap<>();
+        if(side==ConfigSide.SERVER)for(String group:java.util.List.of("firebox","heatingOven")){
+            JsonObject nested=object(obj,group);
+            if(nested==null&&group.equals("heatingOven"))nested=object(obj,"heatingoven");
+            if(nested==null)continue;
+            for(String field:java.util.List.of("baseHeat","burnTimeMultiplier","heatCap","heatPullEfficiency",
+                    "timeLog","timeWood","timeCoal","timeLignite","timeCoke","timeSolid","timeRocket","timeBalefire",
+                    "heatLog","heatWood","heatCoal","heatLignite","heatCoke","heatSolid","heatRocket","heatBalefire")){
+                if(group.equals("firebox")&&field.equals("heatPullEfficiency"))continue;
+                if(obj.has(group+"."+field))continue;
+                String legacy=switch(field){case "baseHeat"->"I:baseHeat";case "heatCap"->"I:heatCap";case "burnTimeMultiplier"->"D:burnTimeMult";case "heatPullEfficiency"->"D:heatPullEff";default->"D:"+field;};
+                JsonObject module=object(nested,"M:burnModule");if(module==null)module=object(nested,"burnModule");
+                JsonElement source=nested.get(field);
+                if(source==null)source=nested.get(legacy);
+                if(source==null&&module!=null){source=module.get(field);if(source==null)source=module.get(legacy);
+                    if(source==null&&field.equals("heatBalefire"))source=module.get("D:heatBalefie");}
+                if(source!=null&&source.isJsonPrimitive())values.put(group+"."+field,source.getAsString());
+            }
+        }
+        for(var entry:obj.entrySet()){
+            if(entry.getKey().startsWith("_desc_")||entry.getKey().equals("_comment"))continue;
+            if(entry.getValue()!=null&&entry.getValue().isJsonPrimitive())values.put(entry.getKey(),entry.getValue().getAsString());
+        }
+        return values;
+    }
+    private static JsonObject object(JsonObject parent,String key){var value=parent.get(key);return value!=null&&value.isJsonObject()?value.getAsJsonObject():null;}
 
     /**
      * Сохраняет снапшот стороны в JSON. Создаёт родительский каталог при необходимости.
@@ -94,6 +117,7 @@ public final class HbmConfigStore {
     public static void save(ConfigSide side, ModClothConfig cfg) {
         Path file = ConfigPaths.file(side);
         try {
+            ConfigSchema.validate(cfg);
             Files.createDirectories(file.getParent());
             
             Map<String, Object> map = ConfigSchema.snapshotForJson(cfg, side);

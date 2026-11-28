@@ -1,0 +1,27 @@
+newmtl glass
+Kd 1.0 1.0 1.0
+map_Kd hbm_m:block/machine/iter_exterior/glass
+
+newmtl torus
+Kd 1.0 1.0 1.0
+map_Kd hbm_m:block/machine/iter_exterior/torus
+
+newmtl motor
+Kd 1.0 1.0 1.0
+map_Kd hbm_m:block/machine/iter_exterior/motor
+
+newmtl rails
+Kd 1.0 1.0 1.0
+map_Kd hbm_m:block/machine/iter_exterior/rails
+
+newmtl toroidal
+Kd 1.0 1.0 1.0
+map_Kd hbm_m:block/machine/iter_exterior/toroidal
+
+newmtl solenoid
+Kd 1.0 1.0 1.0
+map_Kd hbm_m:block/machine/iter_exterior/solenoid
+
+newmtl plasma
+Kd 1.0 1.0 1.0
+map_Kd hbm_m:block/machine/iter_exterior/plasma

@@ -18,6 +18,18 @@ import net.minecraft.world.entity.player.Player;
  */
 public class ItemOreDensityScanner extends Item {
 
+    public record Reading(java.util.List<Double> densities,double total,int tier,net.minecraft.world.level.material.Fluid fluid,int fluidAmount){
+        public Reading{densities=java.util.List.copyOf(densities);}
+        public double density(BedrockOreDensity.Type type){return densities.get(type.ordinal());}
+    }
+    /** Same immutable server reading used by the HUD, source generator and audit tests. */
+    public static Reading readAt(int x,int z){
+        var densities=new java.util.ArrayList<Double>();double total=0;
+        for(var type:BedrockOreDensity.Type.values()){double value=BedrockOreDensity.getDensity(x,z,type);densities.add(value);total+=value;}
+        total/=BedrockOreDensity.Type.values().length;
+        return new Reading(densities,total,BedrockOreDensity.getTier(total),BedrockOreDensity.getBoreFluid(total),BedrockOreDensity.getBoreFluidAmountMb(total));
+    }
+
     public ItemOreDensityScanner(Properties properties) {
         super(properties);
     }
@@ -29,18 +41,18 @@ public class ItemOreDensityScanner extends Item {
 
         int x = player.getBlockX();
         int z = player.getBlockZ();
+        var reading=readAt(x,z);
 
         StringBuilder line = new StringBuilder();
         for (BedrockOreDensity.Type type : BedrockOreDensity.Type.values()) {
-            double density = BedrockOreDensity.getDensity(x, z, type);
+            double density = reading.density(type);
             line.append(typeLabel(type)).append(": ").append(formatDensity(density)).append("  ");
         }
 
-        double total = BedrockOreDensity.getTotalDensity(x, z);
-        int tier = BedrockOreDensity.getTier(total);
-        int fluidAmount = BedrockOreDensity.getBoreFluidAmountMb(total);
+        int tier = reading.tier();
+        int fluidAmount = reading.fluidAmount();
         String fluidName = fluidAmount <= 0 ? "none"
-                : net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(BedrockOreDensity.getBoreFluid(total)).getPath();
+                : net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(reading.fluid()).getPath();
 
         line.append(ChatFormatting.YELLOW).append("Tier ").append(tier);
         if (fluidAmount > 0) {

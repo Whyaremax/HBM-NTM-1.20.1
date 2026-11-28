@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import com.hbm_m.client.gui.FluidGuiRendering;
 import com.hbm_m.inventory.menu.MachineBreederMenu;
 import com.hbm_m.lib.RefStrings;
 
@@ -12,8 +13,6 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
 
@@ -63,23 +62,7 @@ public class GUIMachineBreeder extends GuiInfoScreen<MachineBreederMenu> {
         if (pixelHeight == 0 && fluid.getAmount() > 0) pixelHeight = 1;
         if (pixelHeight > TANK_HEIGHT) pixelHeight = TANK_HEIGHT;
 
-        IClientFluidTypeExtensions fluidProps = IClientFluidTypeExtensions.of(fluid.getFluid());
-        ResourceLocation fluidTextureId = fluidProps.getStillTexture(fluid);
-        var fluidSprite = this.minecraft.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(fluidTextureId);
-        int fluidColor = fluidProps.getTintColor(fluid);
-
-        float r = (fluidColor >> 16 & 255) / 255.0F;
-        float g = (fluidColor >> 8 & 255) / 255.0F;
-        float b = (fluidColor & 255) / 255.0F;
-        float a = ((fluidColor >> 24) & 255) / 255.0F;
-        if (a == 0) a = 1.0F;
-
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(r, g, b, a);
-        com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0, InventoryMenu.BLOCK_ATLAS);
-
-        guiGraphics.blit(x, y + TANK_HEIGHT - pixelHeight, 0, TANK_WIDTH, pixelHeight, fluidSprite);
-
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        FluidGuiRendering.renderFluid(guiGraphics, fluid, x, y + TANK_HEIGHT - pixelHeight, TANK_WIDTH, pixelHeight);
     }
 
     @Override

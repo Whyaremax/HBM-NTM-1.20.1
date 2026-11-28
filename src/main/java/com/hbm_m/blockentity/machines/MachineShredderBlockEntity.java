@@ -7,6 +7,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
+import com.hbm_m.hazard.BerylliumDust;
 import com.hbm_m.inventory.menu.MachineShredderMenu;
 import com.hbm_m.item.ModItems;
 import com.hbm_m.item.industrial.ItemBlades;
@@ -37,6 +38,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Шреддер машина - перерабатывает предметы в пыль/скрап
@@ -349,6 +351,7 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
     }
 
     private void processItem() {
+        boolean berylliumPowderMade = false;
         // Обрабатываем все входные слоты одновременно (как в оригинале)
         for (int inpSlot = INPUT_START; inpSlot <= INPUT_END; inpSlot++) {
             ItemStack inputStack = inventory.getStackInSlot(inpSlot);
@@ -381,12 +384,15 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
                         if (outputStack.isEmpty()) {
                             inventory.setStackInSlot(outSlot, result.copy());
                             inputStack.shrink(1);
+                            flag = true;
                             break;
                         }
                     }
                 }
+                if (flag && BerylliumDust.isPowder(result)) berylliumPowderMade = true;
             }
         }
+        if (berylliumPowderMade) BerylliumDust.emit(level, Vec3.atCenterOf(worldPosition).add(0, 0.62, 0));
     }
 
     private boolean hasSpace(ItemStack stack) {

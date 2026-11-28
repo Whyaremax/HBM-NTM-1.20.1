@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "item": "hbm_m:machine_assembler"
+    },
+    "title": {
+      "text": "HBM Industry"
+    },
+    "description": {
+      "text": "Industry, prospecting, and enrichment."
+    },
+    "background": "minecraft:textures/block/stone.png",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "available": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:industry/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:pwr_controller"
+    },
+    "title": {
+      "text": "New energy"
+    },
+    "description": {
+      "text": "Build a working fission reactor."
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "hbm_m:fission_reactor_built"
+    }
+  }
+}

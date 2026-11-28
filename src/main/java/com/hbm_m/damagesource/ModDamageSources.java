@@ -46,14 +46,19 @@ public final class ModDamageSources {
     // Типы урона от окружения (без конкретного атакующего)
     public static DamageSource nuclearBlast(Level level) { return create(level, ModDamageTypes.NUCLEAR_BLAST); }
     public static DamageSource radiation(Level level) { return create(level, ModDamageTypes.RADIATION); }
+    public static DamageSource ams(Level level) { return create(level, ModDamageTypes.AMS); }
+    public static DamageSource amsCore(Level level) { return create(level, ModDamageTypes.AMS_CORE); }
+    public static DamageSource lunar(Level level) { return create(level, ModDamageTypes.LUNAR); }
     public static DamageSource taint(Level level) { return create(level, ModDamageTypes.TAINT); }
     public static DamageSource acid(Level level) { return create(level, ModDamageTypes.ACID); }
     public static DamageSource rubble(Level level) { return create(level, ModDamageTypes.RUBBLE); }
     public static DamageSource blackHole(Level level) { return create(level, ModDamageTypes.BLACK_HOLE); }
     public static DamageSource meteorite(Level level) { return create(level, ModDamageTypes.METEORITE); }
+    public static DamageSource broadcast(Level level) { return create(level, ModDamageTypes.BROADCAST); }
     public static DamageSource building(Level level) { return create(level, ModDamageTypes.BUILDING); }
     public static DamageSource cloud(Level level) { return create(level, ModDamageTypes.CLOUD); }
     public static DamageSource electricity(Level level) { return create(level, ModDamageTypes.ELECTRICITY); }
+    public static DamageSource electricity(Entity wearer) { return create(wearer, wearer, ModDamageTypes.ELECTRICITY); }
     public static DamageSource exhaust(Level level) { return create(level, ModDamageTypes.EXHAUST); }
     public static DamageSource spikes(Level level) { return create(level, ModDamageTypes.SPIKES); }
     public static DamageSource monoxide(Level level) { return create(level, ModDamageTypes.MONOXIDE); }

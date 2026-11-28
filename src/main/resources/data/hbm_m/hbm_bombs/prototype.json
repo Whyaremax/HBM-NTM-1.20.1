@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "translation_key": "block.hbm_m.nuke_prototype",
+  "gui_layout": "hbm_m:prototype",
+  "breaks_bedrock": true,
+  "radius_config": "prototypeRadius",
+  "fuse_ticks": 40,
+  "fallout": false,
+  "radiation": false,
+  "emp": false,
+  "entity_damage": true,
+  "mushroom_type": 2,
+  "effect_profile": "fleija",
+  "components": [
+    "hbm_m:cell_sas3",
+    "hbm_m:cell_sas3",
+    "hbm_m:rod_quad_uranium",
+    "hbm_m:rod_quad_uranium",
+    "hbm_m:rod_quad_lead",
+    "hbm_m:rod_quad_lead",
+    "hbm_m:rod_quad_np237",
+    "hbm_m:rod_quad_np237",
+    "hbm_m:rod_quad_lead",
+    "hbm_m:rod_quad_lead",
+    "hbm_m:rod_quad_uranium",
+    "hbm_m:rod_quad_uranium",
+    "hbm_m:cell_sas3",
+    "hbm_m:cell_sas3"
+  ]
+}

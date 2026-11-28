@@ -1,16 +1,12 @@
 {
-  "loader": "forge:obj",
+  "loader": "hbm_m:steam_facility_loader",
+  "parts": ["Turbine", "Gauge", "Flywheel"],
   "model": "hbm_m:models/block/machines/industrial_turbine.obj",
   "flip_v": true,
   "render_type": "minecraft:cutout",
   "textures": {
     "particle": "hbm_m:block/machine/industrial_turbine",
     "default": "hbm_m:block/machine/industrial_turbine"
-  },
-  "transform": {
-    "translation": [0.5, 0, -0.5],
-    "rotation": [0, 90, 0],
-    "scale": 1.0
   },
   "display": {
     "gui": {

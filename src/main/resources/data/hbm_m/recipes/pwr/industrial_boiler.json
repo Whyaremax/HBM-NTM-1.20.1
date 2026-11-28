@@ -1,0 +1,11 @@
+{
+  "type": "hbm_m:assembler",
+  "duration": 200,
+  "power": 500,
+  "ingredients": [
+    { "item": "hbm_m:plate_cast_steel", "count": 8 },
+    { "tag": "forge:ingots/copper", "count": 8 },
+    { "tag": "forge:ingots/polymer", "count": 4 }
+  ],
+  "output": { "item": "hbm_m:industrial_boiler" }
+}

@@ -30,6 +30,17 @@ public final class ClientPowerArmorRenderForge {
         event.register("ajr_armor_parts", new AJRArmorModelLoader());
         event.register("bismuth_armor_parts", new BismuthArmorModelLoader());
         event.register("dnt_armor_parts", new DNTArmorModelLoader());
+        event.register("hev_armor_parts", HEVArmorModels.loader());
+        event.register("envsuit_armor_parts", EnvironmentSuitModels.loader());
+        event.register("steamsuit_armor_parts", SteamSuitModels.loader());
+        event.register("dieselsuit_armor_parts", DieselSuitModels.loader());
+        event.register("bj_armor_parts", LunarArmorModels.loader());
+        event.register("bj_winged_armor_parts", LunarArmorModels.wingedLoader());
+        event.register("fau_armor_parts", FauArmorModels.loader());
+        event.register("no9_armor_parts", MiningHelmetModels.loader());
+        event.register("nossy_hat_parts", FabulousHatModels.loader());
+        ExpeditionArmorModels.loaders(event);
+        RemnantArmorModels.loaders(event);
     }
 
     @SubscribeEvent
@@ -39,6 +50,16 @@ public final class ClientPowerArmorRenderForge {
         event.register(ClientPowerArmorRender.AJRO_MODEL_BAKED);
         event.register(ClientPowerArmorRender.BISMUTH_MODEL_BAKED);
         event.register(ClientPowerArmorRender.DNT_MODEL_BAKED);
+        event.register(HEVArmorModels.MODEL);
+        event.register(EnvironmentSuitModels.MODEL);
+        event.register(SteamSuitModels.MODEL);
+        event.register(DieselSuitModels.MODEL);
+        event.register(LunarArmorModels.MODEL);
+        event.register(FauArmorModels.MODEL);
+        event.register(MiningHelmetModels.MODEL);
+        event.register(FabulousHatModels.MODEL);
+        ExpeditionArmorModels.inventoryModels(event);
+        RemnantArmorModels.inventoryModels(event);
     }
 
     @SubscribeEvent
@@ -93,6 +114,19 @@ public final class ClientPowerArmorRenderForge {
         accessor.hbm_m$getLayers().add(new AJROPowerArmorLayer((LivingEntityRenderer) renderer));
         accessor.hbm_m$getLayers().add(new BismuthPowerArmorLayer((LivingEntityRenderer) renderer));
         accessor.hbm_m$getLayers().add(new DNTPowerArmorLayer((LivingEntityRenderer) renderer));
+        accessor.hbm_m$getLayers().add(new HEVArmorModels.Layer((LivingEntityRenderer) renderer));
+        accessor.hbm_m$getLayers().add(new EnvironmentSuitModels.Layer((LivingEntityRenderer) renderer));
+        accessor.hbm_m$getLayers().add(new SteamSuitModels.Layer((LivingEntityRenderer) renderer));
+        accessor.hbm_m$getLayers().add(new DieselSuitModels.Layer((LivingEntityRenderer) renderer));
+        accessor.hbm_m$getLayers().add(new LunarArmorModels.Layer((LivingEntityRenderer) renderer));
+        accessor.hbm_m$getLayers().add(new LunarArmorModels.WingedLayer((LivingEntityRenderer) renderer));
+        accessor.hbm_m$getLayers().add(new FauArmorModels.Layer((LivingEntityRenderer) renderer));
+        accessor.hbm_m$getLayers().add(new MiningHelmetModels.Layer((LivingEntityRenderer) renderer));
+        accessor.hbm_m$getLayers().add(new FabulousHatModels.Layer((LivingEntityRenderer) renderer));
+        accessor.hbm_m$getLayers().add(new ExpeditionArmorModels.TaurunLayer((LivingEntityRenderer) renderer));
+        accessor.hbm_m$getLayers().add(new ExpeditionArmorModels.TrenchmasterLayer((LivingEntityRenderer) renderer));
+        accessor.hbm_m$getLayers().add(new RemnantArmorModels.RemnantsLayer((LivingEntityRenderer) renderer));
+        accessor.hbm_m$getLayers().add(new RemnantArmorModels.RangerLayer((LivingEntityRenderer) renderer));
     }
 
     private ClientPowerArmorRenderForge() {}

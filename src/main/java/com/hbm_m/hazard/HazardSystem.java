@@ -1,17 +1,18 @@
 package com.hbm_m.hazard;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import com.hbm_m.handler.HazmatRegistry;
 import com.hbm_m.block.generic.BlockSellafieldSlaked;
+import com.hbm_m.handler.HazmatRegistry;
 import com.hbm_m.hazard.modifier.HazardModifier;
 import com.hbm_m.hazard.type.HazardTypeBase;
+import com.hbm_m.main.MainRegistry;
 
-import net.minecraft.tags.TagKey;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -21,10 +22,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Централизованная система для определения опасностей, исходящих от предметов.
- * Позволяет регистрировать правила для Тегов и конкретных Предметов.
- * Система работает по принципу приоритетов: Теги < Предметы.
- * Это статичный класс-утилита, его не нужно создавать.
+ * Central item-hazard registry.
+ *
+ * <p>Hazards are deliberately restricted to items owned by {@code hbm_m}. Forge
+ * tags are still used by recipes for material interchangeability, but are not
+ * a trust boundary: assigning a hazard through {@code forge:*} would silently
+ * contaminate Mekanism, Thermal, IC2-compatible, and datapack items. Keeping
+ * this invariant here makes accidental cross-mod poisoning impossible even if
+ * a future registration call is incorrect.</p>
  */
 
 public final class HazardSystem {
@@ -35,23 +40,11 @@ public final class HazardSystem {
     // ВНУТРЕННИЕ ХРАНИЛИЩА ПРАВИЛ 
     // Они приватные, чтобы гарантировать целостность данных. Все взаимодействие идет через публичные методы.
 
-    // Правила для тегов (самый низкий приоритет)
-    private static final Map<TagKey<Item>, HazardData> TAG_RULES = new ConcurrentHashMap<>();
-    // Правила для конкретных предметов (самый высокий приоритет)
     private static final Map<Item, HazardData> ITEM_RULES = new ConcurrentHashMap<>();
     // Кэш для уже вычисленных результатов. Ключ - Item, Значение - финальный список опасностей.
     private static final Map<Item, List<HazardEntry>> HAZARD_CACHE = new ConcurrentHashMap<>();
 
     // ПУБЛИЧНЫЕ МЕТОДЫ РЕГИСТРАЦИИ 
-
-    /**
-     * Регистрирует правило опасности для всех предметов с указанным тегом.
-     * @param tag  Ключ тега (например, TagKeys.create(Registries.ITEM, new ResourceLocation("forge", "ingots/uranium")))
-     * @param data Данные об опасности.
-     */
-    public static void register(TagKey<Item> tag, HazardData data) {
-        TAG_RULES.put(tag, data);
-    }
 
     /**
      * Регистрирует правило опасности для конкретного предмета.
@@ -61,7 +54,12 @@ public final class HazardSystem {
      */
 
     public static void register(Item item, HazardData data) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+        if (!MainRegistry.MOD_ID.equals(id.getNamespace())) {
+            throw new IllegalArgumentException("HBM hazards may only be assigned to hbm_m items, got " + id);
+        }
         ITEM_RULES.put(item, data);
+        HAZARD_CACHE.remove(item);
     }
 
     /**
@@ -89,46 +87,23 @@ public final class HazardSystem {
         }
 
         Item item = stack.getItem();
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+        if (!MainRegistry.MOD_ID.equals(id.getNamespace())) {
+            return Collections.emptyList();
+        }
 
         // 1. Сначала проверяем кэш
         if (HAZARD_CACHE.containsKey(item)) {
             return HAZARD_CACHE.get(item);
         }
 
-        // Если в кэше нет, выполняем полную логику (ваш существующий код) 
-        List<HazardData> applicableData = new ArrayList<>();
-        stack.getTags().forEach(tag -> {
-            if (TAG_RULES.containsKey(tag)) {
-                applicableData.add(TAG_RULES.get(tag));
-            }
-        });
-
-        if (ITEM_RULES.containsKey(item)) {
-            applicableData.add(ITEM_RULES.get(item));
-        }
-
-        if (applicableData.isEmpty()) {
+        HazardData data = ITEM_RULES.get(item);
+        if (data == null) {
             HAZARD_CACHE.put(item, Collections.emptyList()); // Кэшируем и пустой результат
             return Collections.emptyList();
         }
 
-        // 2. "Сворачиваем" правила в итоговый список опасностей
-        List<HazardEntry> finalEntries = new ArrayList<>();
-        int mutex = 0;
-
-        for (HazardData data : applicableData) {
-            // Если правило помечено как "переопределяющее", очищаем все, что было найдено до него.
-            if (data.doesOverride) {
-                finalEntries.clear();
-                mutex = 0; // Сбрасываем и мьютекс
-            }
-
-            // Проверяем мьютекс (пока не используется, но логика готова)
-            if ((data.getMutex() & mutex) == 0) {
-                finalEntries.addAll(data.entries);
-                mutex |= data.getMutex();
-            }
-        }
+        List<HazardEntry> finalEntries = List.copyOf(data.entries);
         HAZARD_CACHE.put(item, finalEntries);
         return finalEntries;
     }

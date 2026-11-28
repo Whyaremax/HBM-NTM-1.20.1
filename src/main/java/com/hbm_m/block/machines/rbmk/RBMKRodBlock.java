@@ -1,5 +1,6 @@
 package com.hbm_m.block.machines.rbmk;
 
+import com.hbm_m.advancement.Milestones;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.rbmk.RBMKColumnBlockEntity;
 import com.hbm_m.blockentity.machines.rbmk.RBMKRodBlockEntity;
@@ -55,6 +56,7 @@ public class RBMKRodBlock extends RBMKColumnBlock {
 
         // Insert fuel rod by right-clicking with one
         if (!held.isEmpty() && held.getItem() instanceof RBMKRodItem && rod.fuelSlot.isEmpty()) {
+            Milestones.rememberOperator(rod, player);
             rod.fuelSlot = held.copy();
             rod.fuelSlot.setCount(1);
             if (!player.isCreative()) held.shrink(1);

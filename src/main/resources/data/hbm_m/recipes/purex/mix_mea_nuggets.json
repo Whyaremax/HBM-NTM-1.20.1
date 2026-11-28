@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "hbm_m:nuclear_fuel_mixing",
+  "ingredients": [
+    {
+      "tag": "forge:nuggets/am241"
+    },
+    {
+      "tag": "forge:nuggets/am241"
+    },
+    {
+      "tag": "forge:nuggets/am242"
+    },
+    {
+      "tag": "forge:nuggets/am242"
+    },
+    {
+      "tag": "forge:nuggets/am242"
+    },
+    {
+      "tag": "forge:nuggets/am242"
+    }
+  ],
+  "result": {
+    "item": "hbm_m:billet_am_mix",
+    "count": 1
+  }
+}
+

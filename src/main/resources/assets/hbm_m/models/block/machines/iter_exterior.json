@@ -1,0 +1,8 @@
+{
+  "loader": "hbm_m:fusion_machine_loader",
+  "model": "hbm_m:models/block/machines/iter_exterior.obj",
+  "flip_v": true,
+  "textures": {
+    "particle": "hbm_m:block/iter"
+  }
+}

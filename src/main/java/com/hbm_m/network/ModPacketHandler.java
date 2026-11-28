@@ -46,12 +46,14 @@ public class ModPacketHandler {
     public static final ResourceLocation VANILLA_EXPLOSION     = id("vanilla_explosion");
     public static final ResourceLocation DOOR_CONTRAPTION_STATE = id("door_contrap_state");
     public static final ResourceLocation CONFIG_SYNC           = id("config_sync");
+    public static final ResourceLocation MISSILE_PART_DEFINITIONS = id("missile_part_definitions");
 
     // C2S
     public static final ResourceLocation GIVE_TEMPLATE         = id("give_template");
     public static final ResourceLocation UPDATE_BATTERY        = id("update_battery");
     public static final ResourceLocation SET_ASSEMBLER_RECIPE  = id("set_assembler_recipe");
     public static final ResourceLocation SET_CHEM_RECIPE       = id("set_chem_recipe");
+    public static final ResourceLocation SET_CHEM_FACTORY_RECIPE = id("set_chem_factory_recipe");
     public static final ResourceLocation TOGGLE_WOOD_BURNER    = id("toggle_wood_burner");
     public static final ResourceLocation BUILD_MISSILE         = id("build_missile");
     public static final ResourceLocation FLUID_TANK_MODE       = id("fluid_tank_mode");
@@ -125,6 +127,11 @@ public class ModPacketHandler {
         registerS2C(POWER_ARMOR_DASH,
                 PowerArmorDashPacket::decode,
                 PowerArmorDashPacket::handle);
+        registerS2C(RemnantMeleeMotionPacket.ID, RemnantMeleeMotionPacket::decode, RemnantMeleeMotionPacket::handle);
+        registerS2C(SuitDashHudPacket.ID, SuitDashHudPacket::decode, SuitDashHudPacket::handle);
+        registerS2C(LifeExtenderHudPacket.ID, LifeExtenderHudPacket::decode, LifeExtenderHudPacket::handle);
+        registerS2C(NeutrinoMarkersPacket.ID, NeutrinoMarkersPacket::decode, NeutrinoMarkersPacket::handle);
+        registerS2C(TeslaArcPacket.ID, TeslaArcPacket::decode, TeslaArcPacket::handle);
 
         registerS2C(ORPHANED_PHANTOMS,
                 HighlightBlocksPacket.OrphanedPhantomsPacket::fromBytes,
@@ -146,6 +153,10 @@ public class ModPacketHandler {
                 ConfigSyncS2CPacket::decode,
                 ConfigSyncS2CPacket::handle);
 
+        registerS2C(MISSILE_PART_DEFINITIONS,
+                com.hbm_m.network.missile.S2CMissilePartDefinitionsPacket::decode,
+                com.hbm_m.network.missile.S2CMissilePartDefinitionsPacket::handle);
+
     }
 
     public static void register() {
@@ -153,6 +164,14 @@ public class ModPacketHandler {
         REGISTERED = true;
 
         // ── C2S (клиент → сервер) ────────────────────────────────────────────
+
+        registerC2S(SlopperRecoveryC2SPacket.ID,
+                SlopperRecoveryC2SPacket::decode,
+                SlopperRecoveryC2SPacket::handle);
+
+        registerC2S(CompressorControlC2SPacket.ID,
+                CompressorControlC2SPacket::decode,
+                CompressorControlC2SPacket::handle);
 
         registerC2S(GIVE_TEMPLATE,
                 GiveTemplateC2SPacket::decode,
@@ -169,6 +188,19 @@ public class ModPacketHandler {
         registerC2S(SET_CHEM_RECIPE,
                 SetChemPlantRecipeC2SPacket::decode,
                 SetChemPlantRecipeC2SPacket::handle);
+
+        registerC2S(SET_CHEM_FACTORY_RECIPE,
+                SetChemicalFactoryRecipeC2SPacket::decode,
+                SetChemicalFactoryRecipeC2SPacket::handle);
+        registerC2S(HeatExControlPacket.ID, HeatExControlPacket::decode, HeatExControlPacket::handle);
+        registerC2S(SetPurexRecipeC2SPacket.ID, SetPurexRecipeC2SPacket::decode, SetPurexRecipeC2SPacket::handle);
+        registerC2S(FractionTowerControlPacket.ID, FractionTowerControlPacket::decode, FractionTowerControlPacket::handle);
+        registerC2S(CrackingTowerControlC2SPacket.ID, CrackingTowerControlC2SPacket::decode, CrackingTowerControlC2SPacket::handle);
+        registerC2S(CatalyticReformerControlC2SPacket.ID, CatalyticReformerControlC2SPacket::decode, CatalyticReformerControlC2SPacket::handle);
+        registerC2S(CokerControlC2SPacket.ID, CokerControlC2SPacket::decode, CokerControlC2SPacket::handle);
+        registerC2S(OilProcessingControlC2SPacket.ID, OilProcessingControlC2SPacket::decode, OilProcessingControlC2SPacket::handle);
+        registerC2S(LaserMachineControlPacket.ID, LaserMachineControlPacket::decode, LaserMachineControlPacket::handle);
+        registerC2S(WatzLockC2SPacket.ID, WatzLockC2SPacket::decode, WatzLockC2SPacket::handle);
 
         registerC2S(TOGGLE_WOOD_BURNER,
                 ToggleWoodBurnerPacket::decode,
@@ -229,6 +261,8 @@ public class ModPacketHandler {
         registerC2S(RBMK_CONSOLE_CONTROL,
                 RBMKConsoleControlPacket::decode,
                 RBMKConsoleControlPacket::handle);
+        registerC2S(RBMKControlCurvePacket.ID, RBMKControlCurvePacket::decode, RBMKControlCurvePacket::handle);
+        registerC2S(RadioInstrumentPacket.ID, RadioInstrumentPacket::decode, RadioInstrumentPacket::handle);
 
         registerC2S(SOYUZ_LAUNCHER_CONTROL,
                 SoyuzLauncherControlPacket::decode,
@@ -249,6 +283,29 @@ public class ModPacketHandler {
         registerC2S(CONFIG_EDIT,
                 ConfigEditC2SPacket::decode,
                 ConfigEditC2SPacket::handle);
+        registerC2S(FusionControlC2SPacket.ID,
+                FusionControlC2SPacket::decode,
+                FusionControlC2SPacket::handle);
+        registerC2S(FusionBreederControlC2SPacket.ID,
+                FusionBreederControlC2SPacket::decode,
+                FusionBreederControlC2SPacket::handle);
+        registerC2S(FusionPlasmaForgeControlC2SPacket.ID,
+                FusionPlasmaForgeControlC2SPacket::decode,
+                FusionPlasmaForgeControlC2SPacket::handle);
+        registerC2S(IcfRecoveryC2SPacket.ID,IcfRecoveryC2SPacket::decode,IcfRecoveryC2SPacket::handle);
+        registerC2S(MachineMixerRecoveryC2SPacket.ID,MachineMixerRecoveryC2SPacket::decode,MachineMixerRecoveryC2SPacket::handle);
+        registerC2S(PyroOvenRecoveryC2SPacket.ID,PyroOvenRecoveryC2SPacket::decode,PyroOvenRecoveryC2SPacket::handle);
+        registerC2S(SolidifierRecoveryC2SPacket.ID,SolidifierRecoveryC2SPacket::decode,SolidifierRecoveryC2SPacket::handle);
+        registerC2S(LunarJetpackInputPacket.ID, LunarJetpackInputPacket::decode, LunarJetpackInputPacket::handle);
+        registerC2S(PortableJetpackInputPacket.ID, PortableJetpackInputPacket::decode, PortableJetpackInputPacket::handle);
+        registerC2S(WingInputPacket.ID, WingInputPacket::decode, WingInputPacket::handle);
+        registerC2S(DntRocketInputPacket.ID, DntRocketInputPacket::decode, DntRocketInputPacket::handle);
+        registerC2S(RemnantMeleeInputPacket.ID, RemnantMeleeInputPacket::decode, RemnantMeleeInputPacket::handle);
+        registerC2S(NcrRangedInputPacket.ID, NcrRangedInputPacket::decode, NcrRangedInputPacket::handle);
+        registerC2S(SuitDashInputPacket.ID, SuitDashInputPacket::decode, SuitDashInputPacket::handle);
+        registerC2S(MiningLampC2SPacket.ID, MiningLampC2SPacket::decode, MiningLampC2SPacket::handle);
+        registerC2S(HelmetOpticsC2SPacket.ID, HelmetOpticsC2SPacket::decode, HelmetOpticsC2SPacket::handle);
+        registerC2S(ArmorMagnetC2SPacket.ID, ArmorMagnetC2SPacket::decode, ArmorMagnetC2SPacket::handle);
     }
 
     // ══════════════════════ Вспомогательные методы ════════════════════════════
@@ -307,11 +364,11 @@ public class ModPacketHandler {
      * Вызывается с серверной стороны.
      */
     public static void sendToPlayer(ServerPlayer player, ResourceLocation id, S2CPacket packet) {
-        if (DISABLE_S2C) {
+        if (DISABLE_S2C || !canSendToPlayer(player)) {
             if (NET_DEBUG_PACKETS) {
                 com.hbm_m.main.MainRegistry.LOGGER.info(
-                        "[NET-DBG] S2C disabled, drop -> {} id={}",
-                        player.getGameProfile().getName(),
+                        "[NET-DBG] S2C unavailable, drop -> {} id={}",
+                        player == null ? "<null>" : player.getGameProfile().getName(),
                         id
                 );
             }
@@ -328,6 +385,20 @@ public class ModPacketHandler {
             );
         }
         NetworkManager.sendToPlayer(player, id, buf);
+    }
+
+    /**
+     * True once vanilla has attached a usable Netty channel to this player.
+     * Login events and Forge GameTest mock players may expose a packet listener
+     * before that channel exists; attempting an Architectury send in that
+     * window otherwise dereferences {@code channel().pipeline()}.
+     */
+    public static boolean canSendToPlayer(ServerPlayer player) {
+        if (player == null || player.connection == null || player.connection.connection == null) {
+            return false;
+        }
+        io.netty.channel.Channel channel = player.connection.connection.channel();
+        return channel != null && channel.isOpen();
     }
 
     /**

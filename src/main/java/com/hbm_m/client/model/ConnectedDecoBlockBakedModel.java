@@ -332,14 +332,16 @@ public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> 
         return b == ModBlocks.DECO_STEEL.get() || b == ModBlocks.DECO_RUSTY_STEEL.get();
     }
 
-    private static boolean[] collectConnections(BlockAndTintGetter level, BlockPos pos, Direction face, BlockState centerState) {
+    protected boolean connects(Block center,Block neighbor){return decoCtConnects(center,neighbor);}
+
+    private boolean[] collectConnections(BlockAndTintGetter level, BlockPos pos, Direction face, BlockState centerState) {
         int[][] offsets = FaceOffsets.get(face);
         boolean[] cons = new boolean[8];
         Block centerBlock = centerState.getBlock();
         for (int i = 0; i < 8; i++) {
             int[] o = offsets[i];
             BlockState neighbor = level.getBlockState(pos.offset(o[0], o[1], o[2]));
-            cons[i] = neighbor != null && decoCtConnects(centerBlock, neighbor.getBlock());
+            cons[i] = neighbor != null && connects(centerBlock, neighbor.getBlock());
         }
         return cons;
     }

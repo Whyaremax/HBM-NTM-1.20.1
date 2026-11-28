@@ -1,0 +1,2 @@
+{"type":"minecraft:smelting","category":"misc","ingredient":{"item":"hbm_m:crystal_osmiridium"},
+ "result":"hbm_m:osmiridium_ingot","experience":2.0,"cookingtime":200}

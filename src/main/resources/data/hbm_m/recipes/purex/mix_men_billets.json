@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "hbm_m:nuclear_fuel_mixing",
+  "ingredients": [
+    {
+      "item": "hbm_m:billet_u238"
+    },
+    {
+      "item": "hbm_m:billet_u238"
+    },
+    {
+      "item": "hbm_m:billet_neptunium"
+    }
+  ],
+  "result": {
+    "item": "hbm_m:billet_neptunium_fuel",
+    "count": 3
+  }
+}
+

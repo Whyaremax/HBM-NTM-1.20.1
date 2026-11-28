@@ -2,6 +2,8 @@ package com.hbm_m.client.render.implementations;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.concurrent.atomic.AtomicLong;
+
 import com.hbm_m.client.model.SoyuzRocketBakedModel;
 import com.hbm_m.client.render.MeshRenderCache;
 import com.hbm_m.client.render.SingleMeshVboRenderer;
@@ -22,6 +24,8 @@ import net.minecraft.resources.ResourceLocation;
  * {@code deco_soyuz_rocket} block / the launcher's mounted-rocket preview).
  */
 public class SoyuzEntityRenderer extends EntityRenderer<SoyuzEntity> {
+
+    private static final AtomicLong SUCCESSFUL_WORLD_RENDERS = new AtomicLong();
 
     private static final ResourceLocation ROCKET_MODEL_ID =
             ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "block/deco_soyuz_rocket");
@@ -44,6 +48,7 @@ public class SoyuzEntityRenderer extends EntityRenderer<SoyuzEntity> {
         poseStack.pushPose();
         renderer.render(poseStack, packedLight, entity.blockPosition(), null, bufferSource);
         poseStack.popPose();
+        SUCCESSFUL_WORLD_RENDERS.incrementAndGet();
 
         super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
     }
@@ -51,6 +56,11 @@ public class SoyuzEntityRenderer extends EntityRenderer<SoyuzEntity> {
     @Override
     public ResourceLocation getTextureLocation(SoyuzEntity entity) {
         return DUMMY_TEXTURE;
+    }
+
+    /** Runtime evidence hook used by the opt-in headed client smoke test. */
+    public static long successfulWorldRenderCount() {
+        return SUCCESSFUL_WORLD_RENDERS.get();
     }
 
     @Nullable

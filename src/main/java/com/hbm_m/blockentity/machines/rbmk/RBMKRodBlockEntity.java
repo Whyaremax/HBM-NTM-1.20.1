@@ -1,14 +1,17 @@
 package com.hbm_m.blockentity.machines.rbmk;
 
+import com.hbm_m.advancement.Milestones;
+import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.handler.rbmk.NeutronNodeWorld;
 import com.hbm_m.handler.rbmk.RBMKDials;
-import com.hbm_m.radiation.ChunkRadiationManager;
+import com.hbm_m.radiation.LocalRadiation;
 import com.hbm_m.handler.rbmk.RBMKNeutronHandler;
 import com.hbm_m.handler.rbmk.RBMKNeutronHandler.RBMKNeutronNode;
 import com.hbm_m.handler.rbmk.RBMKNeutronHandler.RBMKNeutronStream;
 import com.hbm_m.handler.rbmk.RBMKNeutronHandler.RBMKType;
 import com.hbm_m.inventory.menu.RBMKRodMenu;
+import com.hbm_m.item.ModItems;
 import com.hbm_m.item.rbmk.RBMKRodItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,6 +23,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -35,6 +39,10 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
     public boolean moderated = false;
     public boolean explodeOnBroken = true;
     public ItemStack fuelSlot = ItemStack.EMPTY;
+    public final RBMKInventory inventory = new RBMKInventory(1, i -> fuelSlot, (i, s) -> fuelSlot = s,
+            (i, s) -> s.getItem() instanceof RBMKRodItem, this::setChanged) {
+        @Override public int getMaxStackSize() { return 1; }
+    };
 
     public static final Direction[] FLUX_DIRS = {
         Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST
@@ -42,15 +50,28 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
 
     public RBMKRodBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RBMK_ROD_BE.get(), pos, state);
+        moderated = state.getBlock() instanceof com.hbm_m.block.machines.rbmk.RBMKRodBlock block && block.moderated;
     }
 
     // â"€â"€â"€ Tick â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     public static void tick(Level level, BlockPos pos, BlockState state, RBMKRodBlockEntity be) {
+        if (!level.isClientSide && (!NeutronNodeWorld.isLiveColumn(level, pos, be)
+                || !RBMKNeutronHandler.validFlux(be.fluxQuantity, be.fluxFastRatio))) {
+            NeutronNodeWorld.removeFluxNode(level, pos);
+            return;
+        }
         baseTick(level, pos, state, be);
         if (level.isClientSide) return;
 
         if (!be.fuelSlot.isEmpty() && be.fuelSlot.getItem() instanceof RBMKRodItem rod) {
+            double savedYield = RBMKRodItem.getYield(be.fuelSlot), savedPoison = RBMKRodItem.getPoison(be.fuelSlot);
+            double savedCore = RBMKRodItem.getCoreHeat(be.fuelSlot), savedHull = RBMKRodItem.getHullHeat(be.fuelSlot);
+            if (!Double.isFinite(savedYield) || savedYield < 0 || !Double.isFinite(savedPoison) || savedPoison < 0 || savedPoison > 100
+                    || !Double.isFinite(savedCore) || savedCore < 0 || !Double.isFinite(savedHull) || savedHull < 0) {
+                NeutronNodeWorld.removeFluxNode(level, pos);
+                return;
+            }
             be.rodColor = rod.colorTint;
 
             double fluxRatioOut, fluxIn;
@@ -70,6 +91,10 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
 
             double fluxOut = rod.burn(level, be.fuelSlot, fluxIn);
             rod.updateHeat(level, be.fuelSlot, 1.0);
+            if (RBMKRodItem.getHullHeat(be.fuelSlot) > rod.meltingPoint && !RBMKDials.getMeltdownsDisabled(level)) {
+                be.meltdown(level);
+                return;
+            }
             be.heat += rod.provideHeat(level, be.fuelSlot, be.heat, 1.0);
 
             if (be.heat > be.maxHeat()) {
@@ -81,14 +106,14 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
             be.heat = Math.min(be.heat, 10_000);
 
             if (!be.hasLid())
-                ChunkRadiationManager.incrementRad(level, pos.getX(), pos.getY(), pos.getZ(),
-                    (float)(be.fluxQuantity * 0.05f));
+                LocalRadiation.emit(level, pos, (float) be.fluxQuantity, 5);
 
             be.lastFluxQuantity = be.fluxQuantity;
             be.lastFluxRatio    = be.fluxFastRatio;
             be.fluxQuantity = be.fluxFastRatio = 0;
             be.spreadFlux(level, fluxOut, fluxRatioOut);
             be.hasRod = true;
+            be.setChanged();
         } else {
             be.lastFluxQuantity = be.lastFluxRatio = 0;
             be.fluxQuantity = be.fluxFastRatio = 0;
@@ -100,14 +125,17 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
 
     @Override
     public void receiveFlux(RBMKNeutronStream stream) {
+        if (!RBMKNeutronHandler.validFlux(stream.fluxQuantity, stream.fluxRatio)
+                || !RBMKNeutronHandler.validFlux(fluxQuantity, fluxFastRatio)) return;
         double fastIn  = fluxQuantity * fluxFastRatio;
         double fastNew = stream.fluxQuantity * stream.fluxRatio;
+        if (!Double.isFinite(fluxQuantity + stream.fluxQuantity) || !Double.isFinite(fastIn + fastNew)) return;
         fluxQuantity  += stream.fluxQuantity;
         fluxFastRatio  = fluxQuantity > 0 ? (fastIn + fastNew) / fluxQuantity : 0;
     }
 
     private void spreadFlux(Level level, double flux, double ratio) {
-        if (flux == 0) { NeutronNodeWorld.removeNode(level, getBlockPos()); return; }
+        if (!RBMKNeutronHandler.validFlux(flux, ratio) || flux == 0) { NeutronNodeWorld.removeFluxNode(level, getBlockPos()); return; }
         NeutronNodeWorld.StreamWorld sw = NeutronNodeWorld.getOrAddWorld(level);
         RBMKNeutronNode node = sw.getNode(getBlockPos());
         if (node == null) { node = RBMKNeutronHandler.makeNode(sw, this); sw.addNode(node); }
@@ -119,11 +147,16 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
 
     @Override
     public void onMelt(Level level, int reduce) {
-        boolean hadFuel = !fuelSlot.isEmpty();
+        boolean hadFuel = fuelSlot.getItem() instanceof RBMKRodItem;
         fuelSlot = ItemStack.EMPTY;
-        // TODO: replace column with corium when corium blocks are added
         standardMelt(level, reduce);
-        if (hadFuel)   spawnDebris(level, "fuel");
+        if (hadFuel) {
+            if (level.getBlockState(worldPosition).is(ModBlocks.RBMK_DEBRIS_RADIATING.get())) {
+                Milestones.award(this, "unit_4");
+            }
+            spawnDebris(level, "fuel");
+            Block.popResource(level, worldPosition.above(), new ItemStack(ModItems.DEBRIS_FUEL.get()));
+        }
         if (moderated) { spawnDebris(level, "graphite"); spawnDebris(level, "graphite"); }
         spawnDebris(level, "element");
         if (getLidState() == 1) spawnDebris(level, "lid");
@@ -156,6 +189,7 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
             data.putDouble("c_heat",     RBMKRodItem.getHullHeat(fuelSlot));
             data.putDouble("c_coreHeat", RBMKRodItem.getCoreHeat(fuelSlot));
             data.putDouble("c_maxHeat",  rod.meltingPoint);
+            data.putDouble("flux", lastFluxQuantity);
         }
         return data;
     }
@@ -163,7 +197,10 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
     // â"€â"€â"€ MenuProvider â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     @Override public Component getDisplayName() { return Component.translatable("block.hbm_m.rbmk_element"); }
-    @Override public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) { return new RBMKRodMenu(id, inv, this); }
+    @Override public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
+        Milestones.rememberOperatorIfAbsent(this, player);
+        return new RBMKRodMenu(id, inv, this);
+    }
 
     // â"€â"€â"€ IRBMKLoadable â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
@@ -184,8 +221,10 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
-        tag.putDouble("fluxQuantity", lastFluxQuantity);
-        tag.putDouble("fluxMod", lastFluxRatio);
+        tag.putDouble("fluxQuantity", fluxQuantity);
+        tag.putDouble("fluxMod", fluxFastRatio);
+        tag.putDouble("lastFluxQuantity", lastFluxQuantity);
+        tag.putDouble("lastFluxRatio", lastFluxRatio);
         tag.putBoolean("hasRod", hasRod);
         tag.putBoolean("explodeOnBroken", explodeOnBroken);
         if (!fuelSlot.isEmpty()) tag.put("fuelSlot", safeItemSave(fuelSlot));
@@ -196,6 +235,8 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
         super.load(tag);
         fluxQuantity    = tag.getDouble("fluxQuantity");
         fluxFastRatio   = tag.getDouble("fluxMod");
+        lastFluxQuantity = tag.getDouble("lastFluxQuantity");
+        lastFluxRatio = tag.getDouble("lastFluxRatio");
         hasRod          = tag.getBoolean("hasRod");
         explodeOnBroken = !tag.contains("explodeOnBroken") || tag.getBoolean("explodeOnBroken");
         if (tag.contains("fuelSlot"))
@@ -224,4 +265,3 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
     }
     *///?}
 }
-

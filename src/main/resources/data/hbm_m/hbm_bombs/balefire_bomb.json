@@ -1,0 +1,17 @@
+{
+  "format_version": 1,
+  "translation_key": "block.hbm_m.nuke_fstbmb",
+  "gui_layout": "hbm_m:balefire_bomb",
+  "breaks_bedrock": true,
+  "radius_config": "mikeRadius",
+  "fuse_ticks": 18000,
+  "fallout": false,
+  "radiation": true,
+  "emp": true,
+  "mushroom_type": 1,
+  "effect_profile": "balefire",
+  "components": [
+    "hbm_m:egg_balefire",
+    ["hbm_m:battery_spark", "hbm_m:battery_trixite"]
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "icon": {"item": "hbm_m:coin_maskman"},
+    "title": {"translate": "advancements.hbm_m.mask_man.title"},
+    "description": {"translate": "advancements.hbm_m.mask_man.description"},
+    "frame": "challenge"
+  },
+  "criteria": {
+    "defeat": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {"entity": {"type": "hbm_m:entity_mob_mask_man"}}
+    }
+  }
+}

@@ -1,5 +1,8 @@
 package com.hbm_m.powerarmor;
 
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+
 /**
  * Общий (multiloader) клиентский стейт для режимов силовой брони.
  *
@@ -25,11 +28,24 @@ public final class PowerArmorClientState {
         vatsActive = false;
     }
 
+    public static boolean canUseVats(Player player) {
+        return abilitySet(player) instanceof ModArmorFSB armor && armor.vats;
+    }
+
     // Thermal vision
     private static boolean thermalActive = false;
 
     public static boolean isThermalActive() {
         return thermalActive;
+    }
+
+    public static boolean canUseThermal(Player player) {
+        return abilitySet(player) instanceof ModArmorFSB armor && armor.thermal;
+    }
+
+    private static net.minecraft.world.item.Item abilitySet(Player player) {
+        if (player == null || !player.isAlive() || player.isSpectator() || !ModArmorFSB.hasFSBArmor(player)) return null;
+        return player.getItemBySlot(EquipmentSlot.CHEST).getItem();
     }
 
     public static void activateThermal() {

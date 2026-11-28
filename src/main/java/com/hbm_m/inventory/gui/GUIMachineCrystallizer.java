@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 
 import com.hbm_m.api.fluids.HbmFluidRegistry;
-import com.hbm_m.client.gui.FluidGuiRendering;
 import com.hbm_m.inventory.menu.MachineCrystallizerMenu;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
@@ -16,7 +15,6 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import dev.architectury.fluid.FluidStack;
 import net.minecraft.world.level.material.Fluid;
 
 /**
@@ -75,34 +73,7 @@ public class GUIMachineCrystallizer extends GuiInfoScreen<MachineCrystallizerMen
         // Шкала жидкости. Окошко бака на текстуре GUI занимает y=18..70 (top+18 — верх,
         // top+70 — низ). renderFluidTank рисует жидкость снизу вверх: уровень растёт от
         // нижнего края окна. Поэтому передаём ВЕРХ окна — top+18.
-        renderFluidTank(guiGraphics, menu.getBlockEntity().getTank(), this.leftPos + 35, this.topPos + 18);
-    }
-
-    private void renderFluidTank(GuiGraphics guiGraphics, FluidTank tank, int x, int y) {
-        Fluid fluid = tank.getStoredFluid();
-        int amountMb = tank.getFluidAmountMb();
-        if (fluid == net.minecraft.world.level.material.Fluids.EMPTY || amountMb <= 0) return;
-
-        int pixelHeight = (int) ((long) amountMb * TANK_HEIGHT / TANK_CAPACITY);
-        if (pixelHeight == 0 && amountMb > 0) pixelHeight = 1;
-        if (pixelHeight > TANK_HEIGHT) pixelHeight = TANK_HEIGHT;
-
-        int fluidColor = HbmFluidRegistry.getTintColor(fluid) & 0xFFFFFF;
-        float r = (fluidColor >> 16 & 255) / 255.0F;
-        float g = (fluidColor >> 8 & 255) / 255.0F;
-        float b = (fluidColor & 255) / 255.0F;
-
-        ResourceLocation png = FluidGuiRendering.guiTexturePngForFluid(fluid, FluidStack.create(fluid, (long) amountMb));
-        if (png == null) return;
-
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(r, g, b, 1.0F);
-
-        FluidGuiRendering.renderTiledFluid(guiGraphics, png, x, y + TANK_HEIGHT - pixelHeight, TANK_WIDTH, pixelHeight);
-
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        menu.getBlockEntity().getTank().renderTank(guiGraphics, this.leftPos + 35, this.topPos + 18, TANK_WIDTH, TANK_HEIGHT);
     }
 
 

@@ -46,8 +46,10 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         var axeTag = this.tag(BlockTags.MINEABLE_WITH_AXE); // Тег для топора
 
         var ironToolTag = this.tag(BlockTags.NEEDS_IRON_TOOL);
+        ironToolTag.add(ModBlocks.GEM_RICH_BASALT.get(), ModBlocks.ORE_AUSTRALIUM.get());
         var stoneToolTag = this.tag(BlockTags.NEEDS_STONE_TOOL);
         var diamondToolTag = this.tag(BlockTags.NEEDS_DIAMOND_TOOL);
+        diamondToolTag.add(ModBlocks.ANCIENT_SCRAP.get(), ModBlocks.ORE_ALEXANDRITE.get());
 
         // --- 2. Списки исключений (Кто чем копается) ---
 
@@ -240,7 +242,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                 .add(ModBlocks.URANIUM_ORE.get());
         *///?} else {
                 this.tag(BlockTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/uranium")))
-                .add(ModBlocks.URANIUM_ORE.get());
+                .add(ModBlocks.URANIUM_ORE.get(), ModBlocks.URANIUM_ORE_DEEPSLATE.get());
         //?}
 
         // ============ CONNECTED TEXTURES (CT) ============
@@ -248,6 +250,25 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         this.tag(ModTags.Blocks.DECO_STEEL_CONNECTABLE)
                 .add(ModBlocks.DECO_STEEL.get())
                 .add(ModBlocks.DECO_RUSTY_STEEL.get());
+
+        // Explicit HBM blocks only. This is a structural blast-attenuation
+        // contract, never a Forge material tag and never a hazard assignment.
+        this.tag(ModTags.Blocks.NUCLEAR_BLAST_SHIELDING)
+                .add(ModBlocks.REINFORCED_STONE.get())
+                .add(ModBlocks.REINFORCED_GLASS.get())
+                .add(ModBlocks.BRICK_DUCRETE.get())
+                .add(ModBlocks.BRICK_OBSIDIAN.get())
+                .add(ModBlocks.CONCRETE_REBAR.get())
+                .add(ModBlocks.CONCRETE_REBAR_ALT.get())
+                .add(ModBlocks.CONCRETE_SUPER.get())
+                .add(ModBlocks.CONCRETE_SUPER_M0.get())
+                .add(ModBlocks.CONCRETE_SUPER_M1.get())
+                .add(ModBlocks.CONCRETE_SUPER_M2.get())
+                .add(ModBlocks.CONCRETE_SUPER_M3.get())
+                .add(ModBlocks.DUCRETE.get())
+                .add(ModBlocks.REINFORCED_BRICK.get())
+                .add(ModBlocks.REINFORCED_DUCRETE.get())
+                .add(ModBlocks.REINFORCED_LAMINATE.get());
 
         // ============ BEACON BASE BLOCKS ============
         // Порт 1.7.10 BlockHazard.makeBeaconable(): все блоки, помеченные makeBeaconable(),

@@ -3,7 +3,7 @@ package com.hbm_m.block.generic;
 import com.hbm_m.hazard.HazardRegistry;
 import com.hbm_m.hazard.HazardSystem;
 import com.hbm_m.particle.ModParticleTypes;
-import com.hbm_m.radiation.ChunkRadiationManager;
+import com.hbm_m.radiation.LocalRadiation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,12 +18,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * Порт {@link com.hbm.blocks.generic.BlockHazard} (1.7.10).
  *
- * <p>Базовый класс для радиоактивных/опасных блоков. Реализует пер-тик эмиттер радиации
- * в чанк через свой собственный scheduled {@code tick} (каждые 20 тиков):
- * {@code rad = hazard × 0.1F} накачивается в ambient чанка через {@link ChunkRadiationManager#incrementRad}.
- * Чанк не хранит источник — пока блок существует и его scheduled-тики выполняются,
- * радиация добавляется; если блок сломать, эмиттер останавливается и накопленный ambient
- * естественным образом затухает (×0.99 − 0.05 за цикл).</p>
+ * <p>Placed material emits from its own position. Scheduled ticks renew the
+ * source without dumping a second dose into the chunk's fallout field.</p>
  *
  * <p>{@link ExtDisplayEffect} управляет визуальными частицами (RADFOG/SCHRAB/FLAMES/LAVAPOP).</p>
  */
@@ -73,7 +69,8 @@ public class BlockHazard extends Block {
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
         super.onPlace(state, level, pos, oldState, isMoving);
         float rad = currentRad();
-        if (rad > 0F && !level.isClientSide) {
+        if (rad > 0F && level instanceof ServerLevel server) {
+            LocalRadiation.emit(server, pos, rad, RAD_TICK_INTERVAL + 5);
             level.scheduleTick(pos, this, RAD_TICK_INTERVAL);
         }
     }
@@ -85,7 +82,7 @@ public class BlockHazard extends Block {
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         float rad = currentRad();
         if (rad > 0F) {
-            ChunkRadiationManager.incrementRad(level, pos.getX(), pos.getY(), pos.getZ(), rad);
+            LocalRadiation.emit(level, pos, rad, RAD_TICK_INTERVAL + 5);
             level.scheduleTick(pos, this, RAD_TICK_INTERVAL);
         }
     }

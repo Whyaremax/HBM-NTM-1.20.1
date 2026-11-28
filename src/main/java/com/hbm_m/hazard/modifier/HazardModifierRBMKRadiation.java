@@ -16,6 +16,8 @@ public class HazardModifierRBMKRadiation extends HazardModifier {
 
     @Override
     public float modify(ItemStack stack, LivingEntity holder, float level) {
-        return level;
+        if (!(stack.getItem() instanceof com.hbm_m.item.rbmk.RBMKRodItem)) return level;
+        double spent = net.minecraft.util.Mth.clamp(1 - com.hbm_m.item.rbmk.RBMKRodItem.getEnrichment(stack), 0, 1);
+        return (float) (level + (target - level) * (linear ? spent : Math.sqrt(spent)));
     }
 }

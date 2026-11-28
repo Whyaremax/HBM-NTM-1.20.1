@@ -1,0 +1,33 @@
+{
+  "type": "hbm_m:chemical_plant",
+  "duration": 100,
+  "power": 100,
+  "item_inputs": [
+    {
+      "item": "hbm_m:glass_quartz",
+      "count": 4
+    },
+    {
+      "tag": "forge:ingots/desh",
+      "count": 2
+    },
+    {
+      "tag": "forge:ingots/niobium",
+      "count": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "hbm_m:carbondioxide",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "hbm_m:laser_crystal_co2",
+      "count": 1
+    }
+  ],
+  "fluid_outputs": []
+}
+

@@ -127,6 +127,13 @@ public class MachineMixerBlock extends BaseEntityBlock implements IMultiblockCon
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
+    @Override public java.util.List<net.minecraft.world.item.ItemStack> getDrops(BlockState state,net.minecraft.world.level.storage.loot.LootParams.Builder context){
+        var stack=new net.minecraft.world.item.ItemStack(this);
+        if(context.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY) instanceof MachineMixerBlockEntity mixer)
+            stack.getOrCreateTag().put("BlockEntityTag",mixer.saveWithoutMetadata());
+        return java.util.List.of(stack);
+    }
+
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide) {

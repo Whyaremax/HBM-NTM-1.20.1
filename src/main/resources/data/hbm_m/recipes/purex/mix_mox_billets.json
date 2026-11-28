@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "hbm_m:nuclear_fuel_mixing",
+  "ingredients": [
+    {
+      "item": "hbm_m:billet_uranium_fuel"
+    },
+    {
+      "item": "hbm_m:billet_uranium_fuel"
+    },
+    {
+      "item": "hbm_m:billet_pu239"
+    }
+  ],
+  "result": {
+    "item": "hbm_m:billet_mox_fuel",
+    "count": 3
+  }
+}
+

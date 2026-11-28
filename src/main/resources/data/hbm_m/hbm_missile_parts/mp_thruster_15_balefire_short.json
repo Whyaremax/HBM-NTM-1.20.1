@@ -1,0 +1,12 @@
+{
+  "format_version": 1,
+  "type": "thruster",
+  "top": "15",
+  "bottom": "none",
+  "health": 25.0,
+  "rarity": "common",
+  "legacy_field": "mp_thruster_15_balefire_short",
+  "fuel": "balefire",
+  "consumption": 1.0,
+  "lift": 5.0
+}

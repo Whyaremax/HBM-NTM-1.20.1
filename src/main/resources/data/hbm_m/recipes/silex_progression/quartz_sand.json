@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "minecraft:sand"
+    },
+    {
+      "tag": "minecraft:sand"
+    },
+    {
+      "tag": "forge:dusts/quartz",
+      "count": 1
+    },
+    {
+      "tag": "forge:dusts/quartz",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "hbm_m:sand_quartz",
+    "count": 1
+  }
+}
+

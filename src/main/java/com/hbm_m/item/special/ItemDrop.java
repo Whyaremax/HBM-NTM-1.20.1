@@ -24,6 +24,14 @@ public class ItemDrop extends Item {
         super(properties);
     }
 
+    @Override public boolean hasCraftingRemainingItem(ItemStack stack) {
+        return stack.is(ModItems.BLACK_HOLE.get()) || super.hasCraftingRemainingItem(stack);
+    }
+
+    @Override public ItemStack getCraftingRemainingItem(ItemStack stack) {
+        return stack.is(ModItems.BLACK_HOLE.get()) ? new ItemStack(ModItems.NUCLEAR_WASTE.get()) : super.getCraftingRemainingItem(stack);
+    }
+
     @Override
     public boolean onEntityItemUpdate(ItemStack stack, ItemEntity itemEntity) {
         Level level = itemEntity.level();

@@ -1,0 +1,10 @@
+package com.hbm_m.compat.jei;
+import com.hbm_m.main.MainRegistry;import com.hbm_m.recipe.SolidificationRecipes;import java.util.concurrent.atomic.AtomicBoolean;import mezz.jei.api.runtime.IJeiRuntime;import net.minecraft.client.*;import net.minecraft.resources.ResourceLocation;
+/** Retains the original paid-WATZ fixture page while validating the entire final source catalog. */
+public final class SolidifierJeiClientSmoke{
+ private static int phase,ticks,frames;private static final AtomicBoolean saved=new AtomicBoolean();private SolidifierJeiClientSmoke(){}
+ public static void rendered(ResourceLocation id){if(Boolean.getBoolean("hbm_m.clientSmoke")&&id.getPath().equals("solidification/watz"))frames++;}
+ public static boolean verify(IJeiRuntime r){if(phase==2)return true;if(r==null)return false;var c=Minecraft.getInstance();if(phase==0){SolidifierCompletionJeiSmoke.validateTexts(c);var rows=r.getRecipeManager().createRecipeLookup(SolidificationJeiCategory.RECIPE_TYPE).get().toList();if(!rows.equals(SolidificationRecipes.all()))throw new AssertionError("Solidifier JEI final source table differs");var mud=rows.stream().filter(row->row.id().getPath().equals("solidification/watz")).toList();if(mud.size()!=1||mud.get(0).inputAmount()!=1000)throw new AssertionError("Genuine source WATZ to MUD missing");r.getRecipesGui().showRecipes(r.getRecipeManager().getRecipeCategory(SolidificationJeiCategory.RECIPE_TYPE),mud,java.util.List.of());phase=1;frames=ticks=0;}
+  org.lwjgl.glfw.GLFW.glfwSetCursorPos(c.getWindow().getWindow(),4+(ticks&1),4);if(++ticks>=10&&frames>=2&&!saved.get()){SolidifierCompletionJeiSmoke.window(c);ticks=-1000;Screenshot.grab(c.gameDirectory,"hbm-solidifier-jei.png",c.getMainRenderTarget(),message->saved.set(true));}if(saved.get()){phase=2;c.setScreen(null);MainRegistry.LOGGER.info("HBM_SOLIDIFIER_JEI_PASS boundRows={} canonicalEnRuAllRows=true actualSelectedDraw=true wholeWindowBounds=true actualWatz1000Mud=true finalTraitRulesVisible=true",SolidificationRecipes.all().size());return true;}return false;
+ }
+}

@@ -30,7 +30,7 @@ public class MissileItem extends Item {
     }
 
     public MissileItem(MissileFormFactor form, MissileTier tier, MissileFuel fuel) {
-        super(new Item.Properties());
+        super(new Item.Properties().stacksTo(1));
         this.formFactor = form;
         this.tier = tier;
         this.fuel = fuel;
@@ -66,7 +66,7 @@ public class MissileItem extends Item {
                         .append("mB"));
             }
             if (this.fuel != MissileFuel.SOLID) {
-                tooltip.add(Component.translatable("item.hbm_m.missile.desc.fluidNotRequiredWip")
+                tooltip.add(Component.translatable("item.hbm_m.missile.desc.padFluidsRequired")
                         .withStyle(ChatFormatting.YELLOW));
             }
         }
@@ -132,4 +132,3 @@ public class MissileItem extends Item {
         }
     }
 }
-

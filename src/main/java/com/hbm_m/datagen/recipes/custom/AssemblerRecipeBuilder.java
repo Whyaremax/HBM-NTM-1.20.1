@@ -58,7 +58,7 @@ public class AssemblerRecipeBuilder implements RecipeBuilder {
      * Удобный метод для добавления ванильных предметов.
      */
     public AssemblerRecipeBuilder addIngredient(Item item, int count) {
-        return addIngredient(Ingredient.of(item), count);
+        return addIngredient(ForgeMaterialCompat.ingredient(item), count);
     }
 
     public AssemblerRecipeBuilder withBlueprintPool(String pool) {

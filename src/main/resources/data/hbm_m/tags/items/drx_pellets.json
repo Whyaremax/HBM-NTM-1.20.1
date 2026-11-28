@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "hbm_m:rbmk_pellet_drx",
+    "hbm_m:rbmk_spent_pellet_drx_0",
+    "hbm_m:rbmk_spent_pellet_drx_1",
+    "hbm_m:rbmk_spent_pellet_drx_2",
+    "hbm_m:rbmk_spent_pellet_drx_3",
+    "hbm_m:rbmk_spent_pellet_drx_4",
+    "hbm_m:rbmk_spent_pellet_drx_0_xenon",
+    "hbm_m:rbmk_spent_pellet_drx_1_xenon",
+    "hbm_m:rbmk_spent_pellet_drx_2_xenon",
+    "hbm_m:rbmk_spent_pellet_drx_3_xenon",
+    "hbm_m:rbmk_spent_pellet_drx_4_xenon"
+  ]
+}

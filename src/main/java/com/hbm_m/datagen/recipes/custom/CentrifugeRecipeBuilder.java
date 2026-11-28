@@ -24,6 +24,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 public class CentrifugeRecipeBuilder implements RecipeBuilder {
     private final Ingredient input;
     private final ItemStack[] outputs;
+    private ItemStack[] simpleByproductOutputs;
     private final Advancement.Builder advancement = Advancement.Builder.advancement();
 
     private CentrifugeRecipeBuilder(Ingredient input, ItemStack[] outputs) {
@@ -38,7 +39,11 @@ public class CentrifugeRecipeBuilder implements RecipeBuilder {
     }
 
     public static CentrifugeRecipeBuilder itemRecipe(Item item, ItemStack... outputs) {
-        return new CentrifugeRecipeBuilder(Ingredient.of(item), padOutputs(outputs));
+        return new CentrifugeRecipeBuilder(ForgeMaterialCompat.ingredient(item), padOutputs(outputs));
+    }
+    public CentrifugeRecipeBuilder simpleByproducts(ItemStack... outputs) {
+        this.simpleByproductOutputs = padOutputs(outputs);
+        return this;
     }
 
     private static ItemStack[] padOutputs(ItemStack[] outputs) {
@@ -99,6 +104,17 @@ public class CentrifugeRecipeBuilder implements RecipeBuilder {
                 results.add(entry);
             }
             pJson.add("results", results);
+            if (this.builder.simpleByproductOutputs != null) {
+                JsonArray simple = new JsonArray();
+                for (ItemStack stack : this.builder.simpleByproductOutputs) {
+                    if (stack == null || stack.isEmpty()) continue;
+                    JsonObject entry = new JsonObject();
+                    entry.addProperty("item", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+                    if (stack.getCount() > 1) entry.addProperty("count", stack.getCount());
+                    simple.add(entry);
+                }
+                pJson.add("simple_byproduct_results", simple);
+            }
         }
 
         @Override

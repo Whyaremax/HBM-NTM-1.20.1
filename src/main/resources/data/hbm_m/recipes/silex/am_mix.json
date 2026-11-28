@@ -1,0 +1,25 @@
+{
+  "type": "hbm_m:silex",
+  "item_inputs": [
+    {
+      "item": "hbm_m:am_mix_ingot",
+      "count": 1
+    }
+  ],
+  "dissolved_amount": 900,
+  "consumed_amount": 100,
+  "wavelength": "VISIBLE",
+  "outputs": [
+    {
+      "item": "hbm_m:nugget_am241",
+      "count": 1,
+      "weight": 3
+    },
+    {
+      "item": "hbm_m:nugget_am242",
+      "count": 1,
+      "weight": 6
+    }
+  ]
+}
+

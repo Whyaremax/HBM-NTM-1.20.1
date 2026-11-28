@@ -1,6 +1,10 @@
 package com.hbm_m.compat.jei;
 
 import com.hbm_m.recipe.AnvilRecipe.OverlayType;
+import com.hbm_m.recipe.AnvilRecipe;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Slot layout for anvil JEI recipes, ported from {@code AnvilRecipeHandler.RecipeSet}.
@@ -12,6 +16,28 @@ public final class JeiAnvilLayout {
     }
 
     private JeiAnvilLayout() {
+    }
+
+    /** One slot per counted requirement; alternatives rotate inside that slot. */
+    public static List<List<ItemStack>> inputAlternatives(AnvilRecipe recipe){
+        var slots=new ArrayList<List<ItemStack>>();
+        switch(recipe.getOverlay()){
+            case SMITHING->{addMachineInputs(slots,recipe);}
+            case RECYCLING->{
+                if(!recipe.getInventoryRequirements().isEmpty())slots.add(recipe.getInventoryRequirements().get(0).displayStacks());
+                else {var input=recipe.getRecyclingInputStack();if(!input.isEmpty())slots.add(List.of(input));}
+            }
+            case CONSTRUCTION->{for(var requirement:recipe.getInventoryRequirements())slots.add(requirement.displayStacks());}
+            default->{
+                if(!recipe.getInventoryRequirements().isEmpty())for(var requirement:recipe.getInventoryRequirements())slots.add(requirement.displayStacks());
+                else addMachineInputs(slots,recipe);
+            }
+        }
+        return List.copyOf(slots);
+    }
+    private static void addMachineInputs(List<List<ItemStack>> slots,AnvilRecipe recipe){
+        if(!recipe.getInputA().isEmpty())slots.add(List.of(recipe.getInputA()));
+        if(!recipe.getInputB().isEmpty())slots.add(List.of(recipe.getInputB()));
     }
 
     public static Layout resolve(OverlayType overlay, int inputCount, int outputCount) {

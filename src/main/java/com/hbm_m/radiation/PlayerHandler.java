@@ -37,6 +37,9 @@ import java.util.UUID;
 
 
 public class PlayerHandler {
+
+    private static final float MIN_LETHAL_RADIATION_DAMAGE = 1_000F;
+    private static final float MAX_LETHAL_RADIATION_DAMAGE = 1_000_000F;
     
     // Хранит текущий уровень радиации для каждого игрока
     private static final HashMap<UUID, Float> playerRads = new HashMap<>();
@@ -85,7 +88,7 @@ public class PlayerHandler {
         playerRads.put(uuid, clamped);
 
         if (player instanceof ServerPlayer serverPlayer) {
-            if (serverPlayer.connection != null) {
+            if (ModPacketHandler.canSendToPlayer(serverPlayer)) {
                 float environmentRad = getIncomingEnvironmentRad(serverPlayer);
 
                 ModPacketHandler.sendToPlayer(serverPlayer, ModPacketHandler.RADIATION_DATA,
@@ -118,6 +121,14 @@ public class PlayerHandler {
         if (player == null || rads <= 0) return;
         
         setPlayerRads(player, Math.max(0, getPlayerRads(player) - rads));
+    }
+
+    /** Worn, per-tick recovery must not produce 20 extra HUD packets a second. */
+    public static void decrementPlayerRadsOnTick(Player player, float rads) {
+        if (player == null || player.level().isClientSide() || !ModClothConfig.get().enableRadiation
+                || !Float.isFinite(rads) || rads <= 0) return;
+        float current = getPlayerRads(player);
+        if (current > 0) playerRads.put(player.getUUID(), Math.round(Math.max(0F, current - rads) * 10F) / 10F);
     }
 
     // ═══════════════════════════════════════════
@@ -199,7 +210,7 @@ public class PlayerHandler {
         }
 
         // Отправляем пакет ВСЕМ игрокам (клиент сам решит, показывать ли эффект в креативе)
-        if (player instanceof ServerPlayer serverPlayer) {
+        if (player instanceof ServerPlayer serverPlayer && ModPacketHandler.canSendToPlayer(serverPlayer)) {
             float currentAccumulatedRads = getPlayerRads(player);
             float incomingEnvironmentRad = getIncomingEnvironmentRad(player);
             ModPacketHandler.sendToPlayer(serverPlayer, ModPacketHandler.RADIATION_DATA,
@@ -321,8 +332,7 @@ public class PlayerHandler {
             MainRegistry.LOGGER.debug(
                     "SERVER: Player {} radiation ({}) reached maxPlayerRad ({}). Killing player and resetting radiation.",
                     player.getName().getString(), rads, ModClothConfig.get().maxPlayerRad);
-            player.hurt(ModDamageSources.radiation(player.level()), Float.MAX_VALUE);
-            setPlayerRads(player, 0F);
+            inflictLethalRadiation(player);
             return;
         }
 
@@ -346,6 +356,26 @@ public class PlayerHandler {
             player.addEffect(new MobEffectInstance(MobEffects.POISON, 220, 0));
         }
     }
+
+    /**
+     * Applies the lethal radiation threshold through vanilla's normal damage
+     * path. The dose is cleared before damage so a totem resurrection cannot
+     * be killed again by the same lethal state, and a bounded finite amount
+     * avoids the zero-health/alive state produced by {@link Float#MAX_VALUE}.
+     *
+     * @return whether the server accepted the radiation damage
+     */
+    public static boolean inflictLethalRadiation(Player player) {
+        if (player == null || player.level().isClientSide() || player.isDeadOrDying()) {
+            return false;
+        }
+
+        setPlayerRads(player, 0F);
+        float effectiveHealth = Math.max(1F, player.getHealth() + player.getAbsorptionAmount());
+        float lethalDamage = Math.max(MIN_LETHAL_RADIATION_DAMAGE, effectiveHealth * 20F);
+        lethalDamage = Math.min(MAX_LETHAL_RADIATION_DAMAGE, lethalDamage);
+        return player.hurt(ModDamageSources.radiation(player.level()), lethalDamage);
+    }
     
     /**
      * Регистрация команд радиации
@@ -354,6 +384,8 @@ public class PlayerHandler {
             com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher,
             net.minecraft.commands.CommandBuildContext buildContext,
             Commands.CommandSelection selection) {
+        HbmRadiationCommands.register(dispatcher);
+        com.hbm_m.satellite.HbmSatelliteCommands.register(dispatcher);
         // ═══════════════════════════════════════════════════════
         // СЕРВЕРНЫЕ КОМАНДЫ: Команды радиации (работают везде)
         // ═══════════════════════════════════════════════════════

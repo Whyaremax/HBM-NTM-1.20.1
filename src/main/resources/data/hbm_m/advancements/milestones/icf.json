@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:icf"
+    },
+    "title": {
+      "text": "A Star in a Pellet"
+    },
+    "description": {
+      "text": "Ignite a fuel pellet with the laser array and generate electricity while coolant flows through the core."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

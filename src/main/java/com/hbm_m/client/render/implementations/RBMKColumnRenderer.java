@@ -1,6 +1,8 @@
 package com.hbm_m.client.render.implementations;
 
 import com.hbm_m.blockentity.machines.rbmk.RBMKColumnBlockEntity;
+import com.hbm_m.blockentity.machines.rbmk.RBMKControlBlockEntity;
+import com.hbm_m.blockentity.machines.rbmk.RBMKControlAutoBlockEntity;
 import com.hbm_m.blockentity.machines.rbmk.RBMKRodBlockEntity;
 import com.hbm_m.blockentity.machines.rbmk.RBMKColumnBlockEntity.ColumnType;
 import com.hbm_m.handler.rbmk.RBMKDials;
@@ -8,17 +10,20 @@ import com.hbm_m.lib.RefStrings;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import org.joml.Matrix4f;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
@@ -37,14 +42,26 @@ public class RBMKColumnRenderer<T extends RBMKColumnBlockEntity> implements Bloc
     private static final Map<String, Map<String, List<float[]>>> OBJ_CACHE   = new HashMap<>();
     /** Texture sprite cache. */
     private static final Map<String, TextureAtlasSprite>         SPRITE_CACHE = new HashMap<>();
+    private static final String[] CAP_GROUPS = {"red", "yellow", "green", "blue", "purple"};
+    private static final String CAP_SPRITE = "block/rbmk/rbmk_control";
+    private final Map<RBMKControlBlockEntity, RBMKControlCapMotion> capMotion = new WeakHashMap<>();
 
     // ─── Constructor ─────────────────────────────────────────────────────────
 
     public RBMKColumnRenderer(BlockEntityRendererProvider.Context ctx) {}
+    public static final java.util.Set<ColumnType> smokeRenderedTypes = java.util.EnumSet.noneOf(ColumnType.class);
+    public record CapDraw(double lift, ResourceLocation artwork, int triangles) {}
+    public static final Map<BlockPos, CapDraw> smokeCapDraws = new HashMap<>();
+
+    /** Atlas sprites must be reacquired after a resource-pack/shader reload repacks them. */
+    public static void clearCaches() {
+        SPRITE_CACHE.clear();
+        OBJ_CACHE.clear();
+    }
 
     // ─── Sprite helpers ───────────────────────────────────────────────────────
 
-    private static TextureAtlasSprite sprite(String ns, String path) {
+    static TextureAtlasSprite sprite(String ns, String path) {
         return SPRITE_CACHE.computeIfAbsent(ns + ":" + path, k ->
                 Minecraft.getInstance()
                         .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
@@ -53,14 +70,16 @@ public class RBMKColumnRenderer<T extends RBMKColumnBlockEntity> implements Bloc
 
     // ─── OBJ loading ─────────────────────────────────────────────────────────
 
-    private static Map<String, List<float[]>> getObj(String resourcePath) {
+    static Map<String, List<float[]>> getObj(String resourcePath) {
         return OBJ_CACHE.computeIfAbsent(resourcePath, path -> {
             try {
                 var res = Minecraft.getInstance().getResourceManager()
                         .getResource(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, path))
                         .orElse(null);
                 if (res == null) return Map.of();
-                return parseObj(new BufferedReader(new InputStreamReader(res.open())));
+                try (var reader = new BufferedReader(new InputStreamReader(res.open(), StandardCharsets.UTF_8))) {
+                    return parseObj(reader);
+                }
             } catch (Exception e) {
                 return Map.of();
             }
@@ -118,6 +137,7 @@ public class RBMKColumnRenderer<T extends RBMKColumnBlockEntity> implements Bloc
     @Override
     public void render(T be, float pt, PoseStack ps, MultiBufferSource buf,
                        int packedLight, int packedOverlay) {
+        if (Boolean.getBoolean("hbm_m.clientSmoke")) smokeRenderedTypes.add(be.getConsoleType());
 
         boolean isFuel = be.getConsoleType() == ColumnType.FUEL;
         String prefix  = be.getRenderTexturePrefix();
@@ -137,6 +157,9 @@ public class RBMKColumnRenderer<T extends RBMKColumnBlockEntity> implements Bloc
         // Top face: flat for non-fuel/non-boiler; OBJ provides it for fuel channel
         if (!isFuel)
             flatTop(vc, m, height, topSprite, packedLight, packedOverlay);
+
+        if (be instanceof RBMKControlBlockEntity control)
+            renderControlCap(control, pt, ps, vc, height, prefix, packedOverlay);
 
         // ── Boiler: ONE central pipe stub on top ─────────────────────────────
         // (place 4 boiler blocks in a 2×2 → 4 separate stubs, matching the original)
@@ -184,6 +207,43 @@ public class RBMKColumnRenderer<T extends RBMKColumnBlockEntity> implements Bloc
         }
     }
 
+    private void renderControlCap(RBMKControlBlockEntity control, float partial, PoseStack pose,
+            VertexConsumer out, int height, String prefix, int overlay) {
+        var world = control.getLevel();
+        if (world == null) return;
+        int topLight = LevelRenderer.getLightColor(world, control.getBlockPos().above(height));
+        var pipeSide = sprite(RefStrings.MODID, "block/rbmk/" + prefix + "_pipe_side");
+        var pipeTop = sprite(RefStrings.MODID, "block/rbmk/" + prefix + "_pipe_top");
+        for (int x = 1; x <= 9; x += 8) for (int z = 1; z <= 9; z += 8)
+            renderFoot(out, pose.last().pose(), x / 16f, z / 16f, height, pipeSide, pipeTop, topLight, overlay);
+
+        String suffix = control instanceof RBMKControlAutoBlockEntity ? "_auto"
+                : control.color >= 0 && control.color < CAP_GROUPS.length ? "_" + CAP_GROUPS[control.color] : "";
+        var skin = sprite(RefStrings.MODID, CAP_SPRITE + suffix);
+        var mesh = getObj("models/rbmk/models/rbmk_rods.obj").get("Lid");
+        if (mesh == null || mesh.isEmpty()) return;
+        double lift = capMotion.computeIfAbsent(control, ignored ->
+                new RBMKControlCapMotion(RBMKColumnBlockEntity.VISUAL_SYNC_INTERVAL_TICKS))
+                .sample(control.level, world.getGameTime() + (double) partial);
+        pose.pushPose();
+        // The original center shaft is authored from the top section's bottom, not its top face.
+        pose.translate(.5, height - 1 + lift, .5);
+        renderObjGroup(out, pose.last().pose(), mesh, skin, 1, 1, 1, topLight, overlay);
+        pose.popPose();
+        if (Boolean.getBoolean("hbm_m.clientSmoke"))
+            smokeCapDraws.put(control.getBlockPos(), new CapDraw(lift, skin.contents().name(), mesh.size()));
+    }
+
+    private static void renderFoot(VertexConsumer out, Matrix4f pose, float x, float z, float y,
+            TextureAtlasSprite side, TextureAtlasSprite top, int light, int overlay) {
+        float x1 = x + .375f, z1 = z + .375f, y1 = y + .125f;
+        quad(out, pose, x1,y,z, x,y,z, x,y1,z, x1,y1,z, 0,0,-1, side, light, overlay, 1,1,1);
+        quad(out, pose, x,y,z1, x1,y,z1, x1,y1,z1, x,y1,z1, 0,0,1, side, light, overlay, 1,1,1);
+        quad(out, pose, x,y,z, x,y,z1, x,y1,z1, x,y1,z, -1,0,0, side, light, overlay, 1,1,1);
+        quad(out, pose, x1,y,z1, x1,y,z, x1,y1,z, x1,y1,z1, 1,0,0, side, light, overlay, 1,1,1);
+        quad(out, pose, x,y1,z, x,y1,z1, x1,y1,z1, x1,y1,z, 0,1,0, top, light, overlay, 1,1,1);
+    }
+
     // ─── Flat geometry ────────────────────────────────────────────────────────
 
     private static void flatSides(VertexConsumer vc, Matrix4f m, int y,
@@ -219,8 +279,25 @@ public class RBMKColumnRenderer<T extends RBMKColumnBlockEntity> implements Bloc
                                         List<float[]> triangles, TextureAtlasSprite sprite,
                                         float r, float g, float b, int light, int overlay) {
         if (triangles == null || sprite == null) return;
-        float u0 = sprite.getU0(), u1 = sprite.getU1();
-        float v0 = sprite.getV0(), v1 = sprite.getV1();
+        emitGroup(vc, m, null, triangles, sprite.getU0(), sprite.getU1(), sprite.getV0(), sprite.getV1(), r, g, b, light, overlay);
+    }
+
+    static void renderPanelGroup(VertexConsumer vc, PoseStack.Pose pose, List<float[]> triangles, TextureAtlasSprite sprite,
+                                 float r, float g, float b, int light, int overlay) {
+        if (triangles == null) return;
+        emitGroup(vc, pose.pose(), pose.normal(), triangles, sprite == null ? .5f : sprite.getU0(),
+                sprite == null ? .5f : sprite.getU1(), sprite == null ? .5f : sprite.getV0(),
+                sprite == null ? .5f : sprite.getV1(), r, g, b, light, overlay);
+    }
+
+    static void renderPanelTexture(VertexConsumer out, PoseStack.Pose pose, List<float[]> triangles,
+                                   float r, float g, float b, int light, int overlay) {
+        emitGroup(out, pose.pose(), pose.normal(), triangles, 0, 1, 0, 1, r, g, b, light, overlay);
+    }
+
+    private static void emitGroup(VertexConsumer vc, Matrix4f m, org.joml.Matrix3f normals,
+                                  List<float[]> triangles, float u0, float u1, float v0, float v1,
+                                  float r, float g, float b, int light, int overlay) {
         for (float[] tri : triangles) {
             for (int pass = 0; pass < 4; pass++) {  // 4th is duplicate of 3rd (degenerate quad)
                 int base = Math.min(pass, 2) * 8;
@@ -229,7 +306,9 @@ public class RBMKColumnRenderer<T extends RBMKColumnBlockEntity> implements Bloc
                 float nx = tri[base+5], ny = tri[base+6], nz = tri[base+7];
                 float au = u0 + u * (u1 - u0);
                 float av = v0 + (1f - v) * (v1 - v0); // V flipped
-                vc.vertex(m, x, y, z).color(r,g,b,1f).uv(au,av).overlayCoords(overlay).uv2(light).normal(nx,ny,nz).endVertex();
+                var vertex = vc.vertex(m, x, y, z).color(r,g,b,1f).uv(au,av).overlayCoords(overlay).uv2(light);
+                if (normals == null) vertex.normal(nx, ny, nz).endVertex();
+                else vertex.normal(normals, nx, ny, nz).endVertex();
             }
         }
     }

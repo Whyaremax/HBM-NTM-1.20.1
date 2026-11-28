@@ -96,7 +96,7 @@ public class MachineFluidTankMenu extends AbstractContainerMenu {
             this.addSlot(new SlotItemHandler(handler, MachineFluidTankBlockEntity.SLOT_UNLOAD_IN, 125, 17) {
                 @Override
                 public boolean mayPlace(@NotNull ItemStack stack) {
-                    return stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).isPresent();
+                    return isMercuryBottleInput(stack) || stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).isPresent();
                 }
             });
             
@@ -199,6 +199,11 @@ public class MachineFluidTankMenu extends AbstractContainerMenu {
         return this.data.get(1);
     }
 
+    private boolean isMercuryBottleInput(ItemStack stack) {
+        return stack.is(net.minecraft.world.item.Items.GLASS_BOTTLE)
+                && getTankTypeFluid() == com.hbm_m.inventory.fluid.ModFluids.MERCURY.getSource() && getPressure() == 0;
+    }
+
     public Fluid getTankTypeFluid() {
         int id = getTankTypeFluidId();
         if (id < 0) {
@@ -287,6 +292,9 @@ public class MachineFluidTankMenu extends AbstractContainerMenu {
                     if (!moveItemStackTo(stackInSlot, MACHINE_SLOTS + 0, MACHINE_SLOTS + 1, false)) {
                         return ItemStack.EMPTY;
                     }
+                } else if (isMercuryBottleInput(stackInSlot)) {
+                    if (!moveItemStackTo(stackInSlot, MachineFluidTankBlockEntity.SLOT_UNLOAD_IN,
+                            MachineFluidTankBlockEntity.SLOT_UNLOAD_IN + 1, false)) return ItemStack.EMPTY;
                 } else if (stackInSlot.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).isPresent()) {
                     // Try to put into LOAD_IN slot first
                     if (!moveItemStackTo(stackInSlot, MachineFluidTankBlockEntity.SLOT_LOAD_IN, MachineFluidTankBlockEntity.SLOT_LOAD_IN + 1, false)) {

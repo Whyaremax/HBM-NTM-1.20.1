@@ -1,0 +1,14 @@
+{
+  "format_version": 1,
+  "type": "fuselage",
+  "top": "10",
+  "bottom": "10",
+  "health": 45.0,
+  "rarity": "epic",
+  "legacy_field": "mp_fuselage_10_long_solid_soviet_glory",
+  "fuel": "solid",
+  "capacity": 5000.0,
+  "title": "Soviet Glory",
+  "author": "Hoboy",
+  "witty": "Fully Automated Luxury Gay Space Communism!"
+}

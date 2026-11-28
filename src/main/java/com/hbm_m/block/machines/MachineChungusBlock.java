@@ -10,13 +10,16 @@ import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineChungusBlockEntity;
 import com.hbm_m.interfaces.IMultiblockController;
+import com.hbm_m.interfaces.ILookOverlay;
 import com.hbm_m.multiblock.MultiblockStructureHelper;
 import com.hbm_m.multiblock.PartRole;
+import com.hbm_m.sound.ModSounds;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -48,7 +51,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * dem Controller) mit dem Energie-Port an der Spitze, plus 2 seitliche und 1 vorderer
  * Fluid-Port (UNIVERSAL_CONNECTOR).
  */
-public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockController {
+public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockController, ILookOverlay {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
@@ -126,7 +129,7 @@ public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockC
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override
@@ -192,14 +195,32 @@ public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockC
 
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        boolean lever = isPressureLever(pos, hit.getBlockPos(), state.getValue(FACING));
         if (!level.isClientSide()) {
             if (level.getBlockEntity(pos) instanceof MachineChungusBlockEntity chungus) {
+                if (lever) {
+                    boolean moved = player.isShiftKeyDown() ? chungus.setAutomaticGrade() : chungus.cycleSteamGrade();
+                    if (moved) level.playSound(null, hit.getBlockPos(), ModSounds.CHUNGUS_LEVER.get(), SoundSource.BLOCKS, 1.5F, 1F);
+                    // The aimed-at diagnostic already shows the selection and
+                    // pending state. A duplicate action bar clips its tank lines.
+                    return InteractionResult.CONSUME;
+                }
                 boolean nowOperational = chungus.toggleOperational();
                 player.displayClientMessage(Component.translatable(
                         nowOperational ? "chat.hbm_m.chungus.on" : "chat.hbm_m.chungus.off"), true);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
+    }
+
+    public static boolean isPressureLever(BlockPos controller, BlockPos clicked, Direction facing) {
+        BlockPos local = MultiblockStructureHelper.rotateBack(clicked.subtract(controller), facing);
+        return local.getX() == 2 && (local.getZ() == 1 || local.getZ() == 2) && (local.getY() == 0 || local.getY() == 1);
+    }
+
+    @Override public void printHook(net.minecraft.client.gui.GuiGraphics graphics, Level level, BlockPos pos) {
+        com.hbm_m.client.overlay.SteamFacilityLookOverlay.render(graphics, level, pos);
     }
 
     @Nullable

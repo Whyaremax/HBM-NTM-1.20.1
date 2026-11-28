@@ -1,5 +1,6 @@
 package com.hbm_m.block.machines;
 
+import com.hbm_m.advancement.Milestones;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -53,8 +54,8 @@ public class LaunchPadBlock extends BaseEntityBlock implements IMultiblockContro
         if (level.isClientSide) {
             return false;
         }
-        BombReturnCode result = explode(level, pos);
-        return result != null && result.wasSuccessful();
+        return level.getBlockEntity(pos) instanceof LaunchPadBaseBlockEntity launchPad
+                && launchPad.triggerLaunch(player).wasSuccessful();
     }
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
@@ -170,6 +171,7 @@ public class LaunchPadBlock extends BaseEntityBlock implements IMultiblockContro
     public InteractionResult use(BlockState pState, Level pLevel, BlockPos pPos, Player pPlayer, InteractionHand pHand, BlockHitResult pHit) {
         if (!pLevel.isClientSide()) {
             if (pLevel.getBlockEntity(pPos) instanceof MenuProvider provider) {
+                if (provider instanceof LaunchPadBaseBlockEntity pad) Milestones.rememberOperatorIfAbsent(pad, pPlayer);
                 MenuRegistry.openExtendedMenu((ServerPlayer) pPlayer, provider, buf -> buf.writeBlockPos(pPos));
             }
         }

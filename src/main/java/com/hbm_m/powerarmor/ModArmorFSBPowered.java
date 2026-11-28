@@ -30,7 +30,7 @@ public class ModArmorFSBPowered extends ModArmorFSB {
 
     public long maxPower = 1;
     public long chargeRate;
-    public long consumption; // Energy cost when armor takes damage (via setDamage)
+    public long consumption; // Per-impact energy cost, debited by PowerArmorHandlers
     public long drain;       // Passive energy drain per tick
 
     public static final int ARMOR_SLOT_HEAD = 0;
@@ -56,6 +56,9 @@ public class ModArmorFSBPowered extends ModArmorFSB {
             EnergyFormatter.format(getMaxCharge(stack)))
             .withStyle(ChatFormatting.AQUA));
 
+        tooltip.add(Component.translatable("tooltip.hbm_m.power_armor.charging").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.hbm_m.power_armor.set").withStyle(ChatFormatting.GRAY));
+
         ArmorTooltipHandler.getFSBTooltip(stack).ifPresent(tooltip::addAll);
         super.appendHoverText(stack, level, tooltip, flag);
     }
@@ -71,13 +74,14 @@ public class ModArmorFSBPowered extends ModArmorFSB {
         
         long prev = getCharge(stack);
         CompoundTag tag = stack.getOrCreateTag();
-        long newCharge = Math.min(prev + amount, getMaxCharge(stack));
+        long newCharge = prev + Math.min(Math.max(0, amount), getMaxCharge(stack) - prev);
         tag.putLong("charge", newCharge);
         
         // Синхронизация (вызов в onArmorTick или при получении урона)
     }
 
     public void setCharge(ItemStack stack, long amount) {
+        amount = Math.max(0, Math.min(amount, getMaxCharge(stack)));
         if (stack.getItem() instanceof ModArmorFSBPowered) {
             if (PlatformHooks.hasItemTag(stack)) {
                 PlatformHooks.putLong(stack, "charge", amount);
@@ -92,8 +96,8 @@ public class ModArmorFSBPowered extends ModArmorFSB {
     public void dischargeBattery(ItemStack stack, long amount) {
         if (stack.getItem() instanceof ModArmorFSBPowered) {
             CompoundTag tag = stack.getOrCreateTag();
-            long prev = tag.getLong("charge");
-            long newCharge = Math.max(0, prev - amount);
+            long prev = getCharge(stack);
+            long newCharge = prev - Math.min(prev, Math.max(0, amount));
             tag.putLong("charge", newCharge);
             
             // Синхронизация будет вызвана в onArmorTick() или при получении урона
@@ -103,11 +107,10 @@ public class ModArmorFSBPowered extends ModArmorFSB {
     public long getCharge(ItemStack stack) {
         if (stack.getItem() instanceof ModArmorFSBPowered) {
             if (PlatformHooks.hasItemTag(stack)) {
-                return Math.min(PlatformHooks.getLong(stack, "charge"), getMaxCharge(stack));
+                return Math.max(0, Math.min(PlatformHooks.getLong(stack, "charge"), getMaxCharge(stack)));
             } else {
-                PlatformHooks.setItemTag(stack, new CompoundTag());
-                PlatformHooks.putLong(stack, "charge", getMaxCharge(stack));
-                return PlatformHooks.getLong(stack, "charge");
+                // Querying a new stack (including FE simulation) must not mint energy.
+                return 0;
             }
         }
         return 0;
@@ -134,17 +137,12 @@ public class ModArmorFSBPowered extends ModArmorFSB {
     }
 
     /**
-     * MATCHES 1.7.10 BEHAVIOR
-     * This is called by Minecraft when armor would take damage.
-     * Instead of damaging the item, we drain energy based on consumption.
-     * (Forge/NeoForge: IItemExtension#setDamage; на Fabric такого хука нет.)
+     * Powered armor has no durability. Loading or assigning an absolute Damage
+     * value must not spend energy; the server damage event debits each hit once.
      */
     //? if !fabric {
     @Override
     public void setDamage(ItemStack stack, int damage) {
-        if (this.consumption > 0) {
-            this.dischargeBattery(stack, (long) damage * this.consumption);
-        }
     }
     //?}
 
@@ -180,7 +178,7 @@ public class ModArmorFSBPowered extends ModArmorFSB {
     *///?}
 
     private void tickPoweredDrain(ItemStack stack, Level world, Player player) {
-        if (this.drain > 0 && ModArmorFSB.hasFSBArmor(player)
+        if (!world.isClientSide && this.drain > 0 && ModArmorFSB.hasFSBArmor(player)
                 && !player.getAbilities().instabuild && !player.isSpectator()) {
 
             long prevCharge = getCharge(stack);
@@ -216,7 +214,7 @@ public class ModArmorFSBPowered extends ModArmorFSB {
     @Override
     public ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
         long modifiedCapacity = getMaxCharge(stack);
-        return new EnergyCapabilityProvider(stack, modifiedCapacity, chargeRate, modifiedCapacity);
+        return new EnergyCapabilityProvider(stack, modifiedCapacity, chargeRate, 0);
     }
     //?}
 }

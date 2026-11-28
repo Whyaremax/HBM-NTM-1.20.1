@@ -14,17 +14,19 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 public class TemplateCraftingCosts {
 
-    private static final TagKey<Item> VANILLA_DYES = TagKey.create(Registries.ITEM, ResourceLocation.withDefaultNamespace("dyes"));
+    private static final TagKey<Item> DYES = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("forge", "dyes"));
 
     // Карта: Предмет-результат -> Список ингредиентов для создания его шаблона
     private static final Map<Item, NonNullList<Ingredient>> TEMPLATE_COSTS = new HashMap<>();
 
     // Карта: Штамп -> Список ингредиентов для его создания (плоский штамп)
-    private static final Map<Item, NonNullList<Ingredient>> STAMP_COSTS = new HashMap<>();
+    private static final Map<Item, NonNullList<Ingredient>> STAMP_COSTS = new LinkedHashMap<>();
 
     static {
         // СТОИМОСТЬ ДЛЯ ШАБЛОНОВ СБОРОЧНОЙ МАШИНЫ
@@ -32,7 +34,7 @@ public class TemplateCraftingCosts {
         registerTemplateCost(ModItems.ASSEMBLY_TEMPLATE.get(),
                 NonNullList.of(Ingredient.EMPTY,
                         Ingredient.of(Items.PAPER),
-                        Ingredient.of(VANILLA_DYES)
+                        Ingredient.of(DYES)
                 ));
 
         // СТОИМОСТЬ ДЛЯ ШТАМПОВ ПРЕССА
@@ -130,6 +132,11 @@ public class TemplateCraftingCosts {
      */
     public static NonNullList<Ingredient> getCostForStamp(ItemStack stamp) {
         return STAMP_COSTS.get(stamp.getItem());
+    }
+
+    /** Ordered output catalog shared by the folder, JEI and the recipe audit. */
+    public static List<Item> stampOutputs() {
+        return List.copyOf(STAMP_COSTS.keySet());
     }
 
     /**

@@ -1,0 +1,8 @@
+{
+  "type": "hbm_m:centrifuge",
+  "ingredient": { "tag": "forge:ingots/thorium_fuel" },
+  "results": [
+    { "item": "hbm_m:nugget_thorium_fuel", "count": 8 },
+    { "item": "hbm_m:nugget_u233" }
+  ]
+}

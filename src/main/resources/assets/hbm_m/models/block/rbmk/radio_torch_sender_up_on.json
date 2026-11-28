@@ -1,0 +1,10 @@
+{
+  "loader": "forge:obj",
+  "model": "hbm_m:models/block/rbmk/radio_torch.obj",
+  "flip_v": true,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "face": "hbm_m:block/rtty_sender_on",
+    "particle": "#face"
+  }
+}

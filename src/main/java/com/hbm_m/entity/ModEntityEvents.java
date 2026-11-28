@@ -21,7 +21,10 @@ public final class ModEntityEvents {
 
     @SubscribeEvent
     public static void onEntityAttributeCreation(EntityAttributeCreationEvent event) {
+        event.put(ModEntities.MASK_MAN.get(), com.hbm_m.entity.mob.MaskManEntity.attributes().build());
+        event.put(ModEntities.BALLS_O_TRON_PRIME.get(), com.hbm_m.entity.mob.BallsOTronPrime.attributes().build());
         event.put(ModEntities.NOLO.get(), NoloEntity.createAttributes().build());
+        event.put(ModEntities.CYBER_CRAB.get(), com.hbm_m.entity.mob.CyberCrabEntity.attributes().build());
         event.put(ModEntities.ENTITY_MOB_TAINTED_CREEPER.get(), EntityCreeperTainted.createAttributes().build());
         event.put(ModEntities.ENTITY_MOB_VOLATILE_CREEPER.get(), EntityCreeperVolatile.createAttributes().build());
         event.put(ModEntities.ENTITY_MOB_GOLD_CREEPER.get(), EntityCreeperGold.createAttributes().build());

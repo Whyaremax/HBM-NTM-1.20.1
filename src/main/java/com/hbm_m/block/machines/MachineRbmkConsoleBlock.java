@@ -123,6 +123,25 @@ public class MachineRbmkConsoleBlock extends BaseEntityBlock implements IMultibl
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide) {
             BlockEntity entity = level.getBlockEntity(pos);
+            var held = player.getItemInHand(hand);
+            if (entity instanceof MachineRbmkConsoleBlockEntity console && held.getItem() instanceof com.hbm_m.item.rbmk.RBMKToolItem) {
+                BlockPos origin = com.hbm_m.item.rbmk.RBMKToolItem.readCenter(held, level);
+                boolean linked = origin != null && origin.distSqr(pos) <= 128 * 128 && !level.isOutsideBuildHeight(origin);
+                if (linked) console.setReactorOrigin(origin);
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                        linked ? "gui.hbm_m.rbmk_crane.linked" : "gui.hbm_m.rbmk_crane.link_failed"), true);
+                return InteractionResult.CONSUME;
+            }
+            if (entity instanceof MachineRbmkConsoleBlockEntity console
+                    && held.getItem() instanceof com.hbm_m.item.tools_and_armor.ScrewdriverItem
+                    && held.hasTag() && held.getTag().contains("hbm_m:rbmk_origin")) {
+                BlockPos origin = BlockPos.of(held.getTag().getLong("hbm_m:rbmk_origin"));
+                if (origin.distSqr(pos) > 128 * 128 || level.isOutsideBuildHeight(origin)) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("RBMK origin must be within 128 blocks."), true);
+                    return InteractionResult.FAIL;
+                }
+                console.setReactorOrigin(origin);
+            }
             if (entity instanceof MenuProvider menuProvider) {
                 MenuRegistry.openExtendedMenu((ServerPlayer) player, menuProvider, buf -> buf.writeBlockPos(pos));
             }

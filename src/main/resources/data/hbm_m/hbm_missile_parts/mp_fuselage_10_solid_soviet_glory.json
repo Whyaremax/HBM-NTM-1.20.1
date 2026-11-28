@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "type": "fuselage",
+  "top": "10",
+  "bottom": "10",
+  "health": 35.0,
+  "rarity": "epic",
+  "legacy_field": "mp_fuselage_10_solid_soviet_glory",
+  "fuel": "solid",
+  "capacity": 2500.0,
+  "title": "Soviet Glory",
+  "author": "Hoboy"
+}

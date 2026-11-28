@@ -74,8 +74,27 @@ public class ForgeFluidHandlerAdapter implements IFluidStandardTransceiverMK2 {
 
     @Override
     public boolean isLoaded() {
+        if (!level.hasChunkAt(machinePos)) return false;
         BlockEntity be = level.getBlockEntity(machinePos);
         return be != null && !be.isRemoved();
+    }
+
+    @Override
+    public Object fluidStorageIdentity() {
+        if (!level.hasChunkAt(machinePos)) return this;
+        BlockEntity be = level.getBlockEntity(machinePos);
+        if (be instanceof IMultiblockPart part && part.getControllerPos() != null
+                && level.hasChunkAt(part.getControllerPos())) {
+            BlockEntity owner = level.getBlockEntity(part.getControllerPos());
+            if (owner != null && !owner.isRemoved())
+                return backingIdentity(owner);
+        }
+        return be != null ? backingIdentity(be) : this;
+    }
+
+    private static Object backingIdentity(BlockEntity owner) {
+        Object identity = owner instanceof FluidStorageIdentity storage ? storage.fluidStorageIdentity() : owner;
+        return identity != null ? identity : owner;
     }
 
     // --- IFluidConnectorMK2 ---
@@ -119,14 +138,9 @@ public class ForgeFluidHandlerAdapter implements IFluidStandardTransceiverMK2 {
         //? if forge {
         IFluidHandler handler = getForgeHandler();
         if (handler == null) return 0;
-        // Важно для ванильных жидкостей: Forge IFluidHandler часто требует точного совпадения
-        // fluid instance (source vs flowing). drain(int) не требует указания типа и корректно
-        // работает для любых хранилищ, после чего мы фильтруем по substance.
-        FluidStack simulated = handler.drain(Integer.MAX_VALUE, FluidAction.SIMULATE);
-        if (simulated.isEmpty() || !VanillaFluidEquivalence.sameSubstance(simulated.getFluid(), fluid)) {
-            return 0;
-        }
-        return simulated.isEmpty() ? 0 : simulated.getAmount();
+        // An untyped drain only exposes the handler's first output, which may
+        // belong to another network. Probe this network's substance explicitly.
+        return probeTypedDrain(handler, fluid, Integer.MAX_VALUE).getAmount();
         //?}
 
         //? if fabric {
@@ -145,11 +159,8 @@ public class ForgeFluidHandlerAdapter implements IFluidStandardTransceiverMK2 {
         //? if forge {
         IFluidHandler handler = getForgeHandler();
         if (handler == null) return;
-        FluidStack simulated = handler.drain(clampInt(amount), FluidAction.SIMULATE);
-        if (simulated.isEmpty() || !VanillaFluidEquivalence.sameSubstance(simulated.getFluid(), fluid)) {
-            return;
-        }
-        handler.drain(Math.min(simulated.getAmount(), clampInt(amount)), FluidAction.EXECUTE);
+        FluidStack request = probeTypedDrain(handler, fluid, clampInt(amount));
+        if (!request.isEmpty()) handler.drain(request, FluidAction.EXECUTE);
         //?}
 
         //? if fabric {
@@ -249,15 +260,37 @@ public class ForgeFluidHandlerAdapter implements IFluidStandardTransceiverMK2 {
     private static Fluid resolveForgeFillFluid(IFluidHandler handler, Fluid target) {
         for (int i = 0; i < handler.getTanks(); i++) {
             FluidStack inTank = handler.getFluidInTank(i);
-            if (!inTank.isEmpty()) {
+            if (!inTank.isEmpty() && VanillaFluidEquivalence.sameSubstance(inTank.getFluid(), target)) {
                 return inTank.getFluid();
             }
         }
         return VanillaFluidEquivalence.forVanillaContainerFill(target);
     }
 
+    /**
+     * Returns a validated, typed request, retaining its input fluid instance.
+     * Some handlers normalize their returned water/lava stack; executing that
+     * returned instance rather than the successful probe could fail on a strict
+     * handler. Only the existing vanilla-equivalence policy is used here.
+     */
+    private static FluidStack probeTypedDrain(IFluidHandler handler, Fluid target, int amount) {
+        if (amount <= 0) return FluidStack.EMPTY;
+        for (int i = 0; i < handler.getTanks(); i++) {
+            FluidStack stored = handler.getFluidInTank(i);
+            if (stored.isEmpty() || !VanillaFluidEquivalence.sameSubstance(stored.getFluid(), target)) continue;
+            FluidStack simulated = handler.drain(new FluidStack(stored.getFluid(), amount), FluidAction.SIMULATE);
+            if (!simulated.isEmpty() && VanillaFluidEquivalence.sameSubstance(simulated.getFluid(), target))
+                return new FluidStack(stored.getFluid(), Math.min(amount, simulated.getAmount()));
+        }
+        Fluid candidate = VanillaFluidEquivalence.forVanillaContainerFill(target);
+        FluidStack simulated = handler.drain(new FluidStack(candidate, amount), FluidAction.SIMULATE);
+        return !simulated.isEmpty() && VanillaFluidEquivalence.sameSubstance(simulated.getFluid(), target)
+                ? new FluidStack(candidate, Math.min(amount, simulated.getAmount())) : FluidStack.EMPTY;
+    }
+
     @Nullable
     private IFluidHandler getForgeHandler() {
+        if (!level.hasChunkAt(machinePos)) return null;
         BlockEntity be = level.getBlockEntity(machinePos);
         if (be == null || be.isRemoved()) return null;
         return be.getCapability(ForgeCapabilities.FLUID_HANDLER, sideOfMachineFacingDuct)
@@ -266,6 +299,7 @@ public class ForgeFluidHandlerAdapter implements IFluidStandardTransceiverMK2 {
 
     @SuppressWarnings("removal")
     private boolean hasInfiniteBarrel(boolean wantSource) {
+        if (!level.hasChunkAt(machinePos)) return false;
         BlockEntity be = level.getBlockEntity(machinePos);
         if (be == null || be.isRemoved()) return false;
         IItemHandler items = be.getCapability(ForgeCapabilities.ITEM_HANDLER, null).orElse(null);

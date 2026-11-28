@@ -6,6 +6,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
@@ -15,6 +16,7 @@ import com.hbm_m.interfaces.IEnergyReceiver;
 import com.hbm_m.item.industrial.ItemBlueprintFolder;
 import com.hbm_m.platform.ModItemStackHandler;
 import com.hbm_m.recipe.index.ModRecipeIndex;
+import com.hbm_m.recipe.index.RecipeFingerprint;
 
 /**
  * Базовый модуль машины, инкапсулирующий логику крафта.
@@ -52,6 +54,16 @@ public abstract class MachineModuleBase<T extends Recipe<?>> {
     private ResourceLocation cachedRecipeId = null;
     @Nullable
     private T cachedRecipeById = null;
+    @Nullable
+    private RecipeManager cachedRecipeManager = null;
+    private long seenRecipeGeneration = ModRecipeIndex.generation();
+
+    @Nullable
+    private ResourceLocation pendingRestartRecipeId;
+    @Nullable
+    private String pendingRestartFingerprint;
+    @Nullable
+    private String activeRecipeFingerprint;
 
     // === SIGNALS ===
     public boolean didProcess = false;
@@ -77,6 +89,9 @@ public abstract class MachineModuleBase<T extends Recipe<?>> {
 
     protected abstract boolean canProcess(@Nullable T recipe);
 
+    /** Opt-in pause semantics; reload/blueprint/input validation still runs before this hook. */
+    protected boolean keepProgressWhenBlocked(@Nullable T recipe) { return false; }
+
     protected abstract void processCraft(T recipe);
 
     protected abstract boolean matchesCurrentRecipe(T recipe);
@@ -85,6 +100,11 @@ public abstract class MachineModuleBase<T extends Recipe<?>> {
 
     // ИЗМЕНЕНИЕ: Возвращаем long вместо int
     protected abstract long getRecipeEnergyCost(T recipe);
+
+    /** Recipe-specific electrical work floors; ordinary machine upgrades remain unchanged. */
+    protected double effectivePowerMultiplier(T recipe, double speedMultiplier, double powerMultiplier) {
+        return powerMultiplier;
+    }
 
     @Nullable
     protected abstract T findRecipeForItem(ItemStack stack);
@@ -139,16 +159,43 @@ public abstract class MachineModuleBase<T extends Recipe<?>> {
         if (level == null || id == null) {
             cachedRecipeId = null;
             cachedRecipeById = null;
+            cachedRecipeManager = null;
             return null;
         }
-        if (id.equals(cachedRecipeId) && cachedRecipeById != null) {
+        RecipeManager manager = level.getRecipeManager();
+        if (manager == cachedRecipeManager && id.equals(cachedRecipeId) && cachedRecipeById != null) {
             return cachedRecipeById;
         }
+        cachedRecipeManager = manager;
         cachedRecipeId = id;
-        cachedRecipeById = ModRecipeIndex.of(level.getRecipeManager())
+        cachedRecipeById = ModRecipeIndex.of(manager)
                 .getById(type, id)
                 .orElse(null);
         return cachedRecipeById;
+    }
+
+    /** Direct manager lookup used to detect non-standard reloads that skipped our cache listener. */
+    @Nullable
+    @SuppressWarnings("unchecked")
+    private T getRecipeByIdFresh(RecipeType<T> type, ResourceLocation id) {
+        if (level == null) return null;
+        Recipe<?> candidate = level.getRecipeManager().byKey(id).orElse(null);
+        if (candidate == null || candidate.getType() != type) return null;
+        return (T) candidate;
+    }
+
+    private void clearRecipeLookupCache() {
+        cachedRecipeId = null;
+        cachedRecipeById = null;
+        cachedRecipeManager = null;
+    }
+
+    private void cancelActiveRecipe(@Nullable T previous) {
+        currentRecipe = null;
+        activeRecipeFingerprint = null;
+        progress = 0.0;
+        needsSync = true;
+        if (previous != null) onRecipeChanged(previous, null);
     }
 
     /**
@@ -229,6 +276,9 @@ public abstract class MachineModuleBase<T extends Recipe<?>> {
     public void resetProgress() {
         this.progress = 0.0;
         this.currentRecipe = null;
+        this.pendingRestartRecipeId = null;
+        this.pendingRestartFingerprint = null;
+        this.activeRecipeFingerprint = null;
         this.didProcess = false;
         this.needsSync = true;
     }
@@ -249,12 +299,26 @@ public abstract class MachineModuleBase<T extends Recipe<?>> {
     public void writeToNBT(CompoundTag nbt) {
         nbt.putDouble("Progress_" + moduleIndex, progress);
         nbt.putInt("MaxProgress_" + moduleIndex, maxProgress);
+        ResourceLocation activeId = currentRecipe != null ? currentRecipe.getId() : pendingRestartRecipeId;
+        String fingerprint = currentRecipe != null ? RecipeFingerprint.of(currentRecipe) : pendingRestartFingerprint;
+        if (activeId != null && fingerprint != null && progress > 0.0) {
+            nbt.putString("ActiveRecipe_" + moduleIndex, activeId.toString());
+            nbt.putString("ActiveRecipeFingerprint_" + moduleIndex, fingerprint);
+        }
         writeExtraToNbt(nbt);
     }
 
     public void readFromNBT(CompoundTag nbt) {
         this.progress = nbt.getDouble("Progress_" + moduleIndex);
         this.maxProgress = nbt.getInt("MaxProgress_" + moduleIndex);
+        String activeKey = "ActiveRecipe_" + moduleIndex;
+        String fingerprintKey = "ActiveRecipeFingerprint_" + moduleIndex;
+        this.pendingRestartRecipeId = nbt.contains(activeKey)
+                ? ResourceLocation.tryParse(nbt.getString(activeKey)) : null;
+        this.pendingRestartFingerprint = nbt.contains(fingerprintKey)
+                ? nbt.getString(fingerprintKey) : null;
+        this.currentRecipe = null;
+        this.activeRecipeFingerprint = null;
         readExtraFromNbt(nbt);
     }
 
@@ -294,15 +358,13 @@ public abstract class MachineModuleBase<T extends Recipe<?>> {
 
     public void setSelectedRecipeId(@Nullable ResourceLocation id) {
         this.selectedRecipeId = id;
-        this.cachedRecipeId = null;
-        this.cachedRecipeById = null;
+        clearRecipeLookupCache();
         resetProgress();
     }
 
     public void setPreferredRecipeId(@Nullable ResourceLocation id) {
         this.preferredRecipeId = id;
-        this.cachedRecipeId = null;
-        this.cachedRecipeById = null;
+        clearRecipeLookupCache();
         resetProgress();
     }
 
@@ -318,15 +380,87 @@ public abstract class MachineModuleBase<T extends Recipe<?>> {
         this.didProcess = false;
         this.needsSync = false;
 
+        long recipeGeneration = ModRecipeIndex.generation();
+        if (recipeGeneration != seenRecipeGeneration) {
+            seenRecipeGeneration = recipeGeneration;
+            clearRecipeLookupCache();
+
+            // Preserve progress only when the post-reload definition is byte-for-byte
+            // equivalent for machine behavior and the live inputs still match.
+            if (currentRecipe != null) {
+                T previous = currentRecipe;
+                T replacement = getRecipeByIdFresh(getRecipeType(), previous.getId());
+                String expected = activeRecipeFingerprint != null
+                        ? activeRecipeFingerprint : RecipeFingerprint.of(previous);
+                String actual = replacement == null ? null : RecipeFingerprint.of(replacement);
+                if (replacement != null && expected.equals(actual)
+                        && matchesCurrentRecipe(replacement)
+                        && isRecipeAllowedByBlueprint(replacement, blueprint)) {
+                    currentRecipe = replacement;
+                    activeRecipeFingerprint = actual;
+                    maxProgress = getRecipeDuration(replacement);
+                } else {
+                    cancelActiveRecipe(previous);
+                }
+            }
+        }
+
+        // A normal server restart may resume an unchanged recipe. Inputs were
+        // never removed, so a mismatch can be cancelled without a rollback.
+        if (currentRecipe == null && pendingRestartRecipeId != null) {
+            T restored = getRecipeByIdCached(getRecipeType(), pendingRestartRecipeId);
+            String restoredFingerprint = restored == null ? null : RecipeFingerprint.of(restored);
+            if (restored != null && restoredFingerprint.equals(pendingRestartFingerprint)
+                    && matchesCurrentRecipe(restored) && isRecipeAllowedByBlueprint(restored, blueprint)) {
+                currentRecipe = restored;
+                activeRecipeFingerprint = restoredFingerprint;
+                maxProgress = getRecipeDuration(restored);
+            } else {
+                progress = 0.0;
+                needsSync = true;
+            }
+            pendingRestartRecipeId = null;
+            pendingRestartFingerprint = null;
+        }
+
+        // Detect a manager/definition replacement even if a third-party reload
+        // bypassed the normal Forge reload listener. Equivalent definitions may
+        // continue; a changed or removed definition is cancelled before craft.
+        if (currentRecipe != null) {
+            T latest = getRecipeByIdFresh(getRecipeType(), currentRecipe.getId());
+            if (latest != currentRecipe) {
+                T previous = currentRecipe;
+                String expected = activeRecipeFingerprint != null
+                        ? activeRecipeFingerprint : RecipeFingerprint.of(previous);
+                String actual = latest == null ? null : RecipeFingerprint.of(latest);
+                if (latest != null && expected.equals(actual)
+                        && matchesCurrentRecipe(latest)
+                        && isRecipeAllowedByBlueprint(latest, blueprint)) {
+                    currentRecipe = latest;
+                    activeRecipeFingerprint = actual;
+                    maxProgress = getRecipeDuration(latest);
+                } else {
+                    cancelActiveRecipe(previous);
+                }
+            }
+        }
+
         // Поиск или валидация рецепта
         if (currentRecipe == null || !matchesCurrentRecipe(currentRecipe)) {
             T prev = currentRecipe;
-            currentRecipe = pickRecipeForTick();
-            if (currentRecipe != null) {
-                maxProgress = getRecipeDuration(currentRecipe);
+            T next = pickRecipeForTick();
+            if (next != prev) {
+                currentRecipe = next;
+                maxProgress = next == null ? 0 : getRecipeDuration(next);
+                progress = 0.0;
+                activeRecipeFingerprint = next == null ? null : RecipeFingerprint.of(next);
+                needsSync = true;
+                onRecipeChanged(prev, next);
+            } else if (progress > 0) {
+                // Explicit selections can remain installed without ingredients.
+                // Cancel paid work without rehashing/resyncing an idle definition.
                 progress = 0.0;
                 needsSync = true;
-                onRecipeChanged(prev, currentRecipe);
             }
         }
 
@@ -335,6 +469,7 @@ public abstract class MachineModuleBase<T extends Recipe<?>> {
             this.didProcess = false;
             this.progress = 0.0;
             this.currentRecipe = null;
+            this.activeRecipeFingerprint = null;
             this.needsSync = true;
             return;
         }
@@ -342,7 +477,8 @@ public abstract class MachineModuleBase<T extends Recipe<?>> {
         // Обработка крафта
         if (extraCondition && currentRecipe != null && canProcess(currentRecipe)) {
             // ИЗМЕНЕНИЕ: Используем long для энергии
-            long energyPerTick = (long) (getRecipeEnergyCost(currentRecipe) * powerMultiplier);
+            long energyPerTick = (long) (getRecipeEnergyCost(currentRecipe)
+                    * effectivePowerMultiplier(currentRecipe, speedMultiplier, powerMultiplier));
 
             long storedEnergy = energyStorage.getEnergyStored();
 
@@ -378,6 +514,7 @@ public abstract class MachineModuleBase<T extends Recipe<?>> {
                     } else {
                         progress = 0.0;
                         currentRecipe = null;
+                        activeRecipeFingerprint = null;
                         break;
                     }
                 }
@@ -387,7 +524,7 @@ public abstract class MachineModuleBase<T extends Recipe<?>> {
                 }
             }
         } else {
-            if (progress > 0.0) {
+            if (progress > 0.0 && !keepProgressWhenBlocked(currentRecipe)) {
                 progress = 0.0;
                 needsSync = true;
             }

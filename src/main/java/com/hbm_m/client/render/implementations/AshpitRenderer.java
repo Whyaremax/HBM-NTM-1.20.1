@@ -1,0 +1,10 @@
+package com.hbm_m.client.render.implementations;
+import com.hbm_m.blockentity.machines.MachineAshpitBlockEntity;import com.hbm_m.client.model.SteamFacilityBakedModel;import com.mojang.blaze3d.vertex.PoseStack;import com.mojang.math.Axis;import net.minecraft.client.Minecraft;import net.minecraft.client.renderer.MultiBufferSource;import net.minecraft.client.renderer.blockentity.*;import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+/** Source sliding drawer and full/empty interior, with no invented ashpit audio or FE. */
+public final class AshpitRenderer implements BlockEntityRenderer<MachineAshpitBlockEntity>{
+ public static final java.util.Set<String> smokeParts=new java.util.HashSet<>();public static boolean smokeDrawerOpen,smokeDrawerClosed;
+ public AshpitRenderer(BlockEntityRendererProvider.Context context){}
+ @Override public void render(MachineAshpitBlockEntity be,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay){if(!(Minecraft.getInstance().getBlockRenderer().getBlockModel(be.getBlockState()) instanceof SteamFacilityBakedModel model))return;float door=be.getDoorAngle(partial);pose.pushPose();pose.translate(.5,0,.5);pose.mulPose(Axis.YP.rotationDegrees(270-be.getBlockState().getValue(HorizontalDirectionalBlock.FACING).toYRot()));draw(model,"Main",pose,buffers,light,overlay);pose.pushPose();pose.translate(0,0,door*.75/135);draw(model,"Door",pose,buffers,light,overlay);pose.popPose();draw(model,be.isFull()?"InnerBurning":"Inner",pose,buffers,light,overlay);pose.popPose();if(Boolean.getBoolean("hbm_m.clientSmoke")){smokeDrawerOpen|=door>30;smokeDrawerClosed|=door<=.01;}}
+ private static void draw(SteamFacilityBakedModel model,String part,PoseStack pose,MultiBufferSource buffers,int light,int overlay){FusionAttachmentRenderer.draw(model,part,pose,buffers,light,overlay);if(Boolean.getBoolean("hbm_m.clientSmoke")&&!model.part(part).isEmpty())smokeParts.add(part);}
+ @Override public boolean shouldRenderOffScreen(MachineAshpitBlockEntity be){return true;}@Override public int getViewDistance(){return 256;}
+}

@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:nuke_n2"
+    },
+    "title": {
+      "text": "残酷な天使のテーゼ"
+    },
+    "description": {
+      "text": "Detonate the N² Mine. NERV reports the Angel is still advancing."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

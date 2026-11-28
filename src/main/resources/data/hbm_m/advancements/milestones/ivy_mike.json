@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:nuke_mike"
+    },
+    "title": {
+      "text": "Upgrade! Welcome to thermonuclear!"
+    },
+    "description": {
+      "text": "Bring Ivy Mike to detonation and enter HBM's thermonuclear age."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "hbm_m:item/bj_armor",
+  "loader": "hbm_m:bj_winged_armor_parts",
+  "model": "hbm_m:models/armor/bj.obj",
+  "textures": {"jetpack": "hbm_m:block/armor/bj_jetpack"}
+}

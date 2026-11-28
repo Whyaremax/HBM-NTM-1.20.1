@@ -1,50 +1,21 @@
 package com.hbm_m.blockentity.machines;
-
-import org.jetbrains.annotations.Nullable;
-
-import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
-
+import com.hbm_m.inventory.menu.MachineVacuumDistillMenu;
+import com.hbm_m.recipe.VacuumDistillRecipes;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-
-public class MachineVacuumDistillBlockEntity extends BaseMachineBlockEntity {
-    public MachineVacuumDistillBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.VACUUM_DISTILL_BE.get(), pos, state, 6, 1_000_000L, 20_000L);
-    }
-
-    public static void tick(Level level, BlockPos pos, BlockState state, MachineVacuumDistillBlockEntity be) {
-        if (level.isClientSide()) {
-            return;
-        }
-        be.ensureNetworkInitialized();
-        be.setChanged();
-    }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("container.hbm_m.vacuum_distill");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
-        return null;
-    }
-
-    @Override
-    protected Component getDefaultName() {
-        return Component.translatable("container.hbm_m.vacuum_distill");
-    }
-
-    @Override
-    protected boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return false;
-    }
+import net.minecraft.world.level.material.Fluid;
+import org.jetbrains.annotations.Nullable;
+public final class MachineVacuumDistillBlockEntity extends PressureOilFacilityBlockEntity {
+    private VacuumDistillRecipes.Entry cachedRecipe;private Operation cachedOperation;
+    public MachineVacuumDistillBlockEntity(BlockPos pos,BlockState state){super(ModBlockEntities.VACUUM_DISTILL_BE.get(),pos,state,true);}
+    public static void tick(Level level,BlockPos pos,BlockState state,MachineVacuumDistillBlockEntity be){be.tickFacility(level);}
+    public @Nullable VacuumDistillRecipes.Entry getCurrentRecipe(){return VacuumDistillRecipes.resolve(getSelectedFluid());}
+    @Override protected @Nullable Operation operation(Fluid fluid){var row=VacuumDistillRecipes.resolve(fluid);if(row==null)return null;if(cachedRecipe!=row){cachedRecipe=row;cachedOperation=new Operation(2,0,0,10000,row.outputs().stream().map(output->new Product(output.fluid(),output.amount())).toList());}return cachedOperation;}
+    @Override protected boolean due(long now){return now>=0;}@Override public int getCadenceTicks(){return 1;}
+    @Override protected AbstractContainerMenu machineMenu(int id,Inventory inv,Player player){return new MachineVacuumDistillMenu(id,inv,this);}
 }

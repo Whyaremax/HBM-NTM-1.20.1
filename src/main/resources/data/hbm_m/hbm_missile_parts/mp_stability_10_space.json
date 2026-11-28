@@ -1,0 +1,11 @@
+{
+  "format_version": 1,
+  "type": "fins",
+  "top": "10",
+  "bottom": "10",
+  "health": 5.0,
+  "rarity": "common",
+  "legacy_field": "mp_stability_10_space",
+  "inaccuracy": 0.35,
+  "witty": "Standing there alone, the ship is waiting / All systems are go, are you sure?"
+}

@@ -77,6 +77,8 @@ public abstract class AbstractArmorBakedModel extends AbstractMultipartBakedMode
         return ItemOverrides.EMPTY;
     }
 
+    protected String[] itemParts() { return config.getPartsForType(itemArmorType); }
+
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side,
                                    RandomSource rand, ModelData modelData, @Nullable RenderType renderType) {
@@ -85,7 +87,7 @@ public abstract class AbstractArmorBakedModel extends AbstractMultipartBakedMode
         }
 
         // ITEM RENDER: state == null — itemArmorType задаётся при bake из имени item-модели
-        String[] partsToRender = config.getPartsForType(itemArmorType);
+        String[] partsToRender = itemParts();
         if (partsToRender == null || partsToRender.length == 0) {
             partsToRender = config.getPartOrder();
         }

@@ -97,6 +97,20 @@ public class MultiblockStructureHelper {
                                    Supplier<BlockState> phantomBlockState) {
         this(structureMap, phantomBlockState, null, null, null, null, BlockPos.ZERO);
     }
+
+    /** Configure shared energy/fluid faces on a controller-relative, programmatic footprint. */
+    public static MultiblockStructureHelper withPartIo(Map<BlockPos, Supplier<BlockState>> structure,
+            Supplier<BlockState> phantom, Map<BlockPos, Direction> ports) {
+        var helper = new MultiblockStructureHelper(structure, phantom);
+        ports.forEach((pos, side) -> {
+            if (pos.equals(BlockPos.ZERO) || !structure.containsKey(pos)) {
+                throw new IllegalArgumentException("IO face is not a machine part: " + pos);
+            }
+            helper.energyLocalDirections.put(pos, Set.of(side));
+            helper.fluidLocalDirections.put(pos, Set.of(side));
+        });
+        return helper;
+    }
     
     // 2. Конструктор с ролями (средний)
     public MultiblockStructureHelper(Map<BlockPos, Supplier<BlockState>> structureMap, 

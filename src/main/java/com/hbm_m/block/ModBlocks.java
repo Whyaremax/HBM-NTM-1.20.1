@@ -11,6 +11,7 @@ import com.hbm_m.api.energy.ConverterBlock;
 import com.hbm_m.api.energy.SwitchBlock;
 import com.hbm_m.api.energy.WireBlock;
 import com.hbm_m.block.bomb.BlockTaint;
+import com.hbm_m.block.bomb.DataDrivenBombBlock;
 import com.hbm_m.block.generic.BlockAbsorber;
 import com.hbm_m.block.generic.BlockOre;
 import com.hbm_m.block.generic.BlockSellafieldOre;
@@ -124,8 +125,10 @@ import com.hbm_m.block.machines.rbmk.RBMKLoaderBlock;
 import com.hbm_m.block.machines.rbmk.RBMKAutoloaderBlock;
 import com.hbm_m.block.machines.rbmk.RBMKCraneConsoleBlock;
 import com.hbm_m.block.machines.rbmk.RBMKPanelBlock;
+import com.hbm_m.block.machines.rbmk.RadioTorchBlock;
 import com.hbm_m.block.machines.anvils.AnvilBlock;
 import com.hbm_m.block.machines.anvils.AnvilTier;
+import com.hbm_m.block.machines.dfc.DarkFusionBlock;
 import com.hbm_m.block.machines.crates.DeshCrateBlock;
 import com.hbm_m.block.machines.crates.IronCrateBlock;
 import com.hbm_m.block.machines.crates.SteelCrateBlock;
@@ -155,6 +158,7 @@ import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.material.MapColor;
 import dev.architectury.registry.registries.DeferredRegister;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import dev.architectury.registry.registries.RegistrySupplier;
 
 public class ModBlocks {
@@ -270,7 +274,8 @@ public class ModBlocks {
                 // запускается автоматически через scheduled-tick. Различаются только визуальные частицы.
                 registeredBlock = registerBlock(blockName,
                         () -> {
-                            BlockHazard block = new BlockHazard(INGOT_BLOCK_PROPERTIES).makeBeaconable();
+                            BlockHazard block = new BlockHazard(ingot == ModIngots.LEAD
+                                    ? DefenseMaterial.LEAD.metal() : INGOT_BLOCK_PROPERTIES).makeBeaconable();
                             if (hasRadFogParticles(ingot)) {
                                 block.setDisplayEffect(BlockHazard.ExtDisplayEffect.RADFOG);
                             } else if (hasSchrabFogParticles(ingot)) {
@@ -567,6 +572,9 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> CHEMICAL_FACTORY = registerBlockWithoutItem("chemical_factory",
             () -> new MachineChemicalFactoryBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5.0f, 5.0f).sound(SoundType.METAL).noOcclusion().isSuffocating((state, world, pos) -> false)));
 
+    public static final RegistrySupplier<Block> MACHINE_PUREX = registerBlock("machine_purex",
+            () -> new com.hbm_m.block.machines.MachinePurexBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5.0f).sound(SoundType.METAL).noOcclusion().isSuffocating((state, world, pos) -> false)));
+
     public static final RegistrySupplier<Block> STEAM_TURBINE = registerBlockWithoutItem("steam_turbine",
             () -> new MachineSteamTurbineBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL)));
 
@@ -625,7 +633,7 @@ public class ModBlocks {
             () -> new com.hbm_m.block.machines.FluidExhaustBlock(
                     BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(2.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> HEATING_OVEN = registerBlock("heating_oven",
+    public static final RegistrySupplier<Block> HEATING_OVEN = registerMultiblockMachine("heating_oven",
             () -> new HeatingOvenBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> CARGO_ELEVATOR = registerBlock("cargo_elevator",
@@ -788,13 +796,14 @@ public class ModBlocks {
 
     //---------------------------<БЛОКИ>-------------------------------------
     public static final RegistrySupplier<Block> REINFORCED_STONE = registerBlock("reinforced_stone",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new Block(DefenseMaterial.STONE.stone()));
 
     public static final RegistrySupplier<Block> REINFORCED_GLASS = registerBlock("reinforced_glass",
-            () -> new GlassBlock(BlockBehaviour.Properties.copy(Blocks.GLASS).strength(4.0F, 12.0F)));
+            () -> new GlassBlock(DefenseMaterial.GLASS.glass()));
 
     public static final RegistrySupplier<Block> MACHINE_SIREN = registerBlock("machine_siren",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).requiresCorrectToolForDrops()));
+            () -> new com.hbm_m.block.machines.SirenBlock(
+                    BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).requiresCorrectToolForDrops()));
 
     public static final RegistrySupplier<Block> BROADCASTER = registerBlock("broadcaster",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).requiresCorrectToolForDrops()));
@@ -999,7 +1008,8 @@ public class ModBlocks {
                     .sound(SoundType.GRAVEL)));
 
     public static final RegistrySupplier<Block> DOOR_BUNKER = registerBlock("door_bunker",
-            () -> new net.minecraft.world.level.block.DoorBlock(BlockBehaviour.Properties.copy(Blocks.NETHERITE_BLOCK).sound(SoundType.NETHERITE_BLOCK).noOcclusion(), BlockSetType.STONE));
+            () -> new net.minecraft.world.level.block.DoorBlock(
+                    DefenseMaterial.BUNKER_DOOR.metal().sound(SoundType.NETHERITE_BLOCK).noOcclusion(), BlockSetType.STONE));
 
     public static final RegistrySupplier<Block> DOOR_OFFICE = registerBlock("door_office",
             () -> new net.minecraft.world.level.block.DoorBlock(BlockBehaviour.Properties.copy(Blocks.CHERRY_WOOD).sound(SoundType.CHERRY_WOOD).noOcclusion(), BlockSetType.CHERRY));
@@ -1031,6 +1041,16 @@ public class ModBlocks {
 
     public static final RegistrySupplier<Block> DEPTH_STONE = registerBlock("depth_stone",
             () -> new DepthOreBlock(Block.Properties.copy(Blocks.DEEPSLATE).strength(4.5F, 6.0F).noOcclusion()));
+    public static final RegistrySupplier<Block> ORE_ALEXANDRITE = registerBlock("ore_alexandrite",
+            () -> new Block(Block.Properties.copy(Blocks.DEEPSLATE).strength(12F, 10F).requiresCorrectToolForDrops()));
+    public static final RegistrySupplier<Block> ORE_AUSTRALIUM = registerBlock("ore_australium",
+            () -> new Block(Block.Properties.copy(Blocks.GOLD_ORE).strength(5F, 10F).requiresCorrectToolForDrops()) {
+                @Override public void appendHoverText(net.minecraft.world.item.ItemStack stack,
+                        net.minecraft.world.level.BlockGetter level, java.util.List<net.minecraft.network.chat.Component> lines,
+                        net.minecraft.world.item.TooltipFlag flag) {
+                    lines.add(net.minecraft.network.chat.Component.translatable("jei.hbm_m.australium_deposit"));
+                }
+            });
     public static final RegistrySupplier<Block> DEPTH_BORAX = registerBlock("depth_borax",
             () -> new DepthOreBlock(Block.Properties.copy(Blocks.DEEPSLATE).strength(4.5F, 6.0F).noOcclusion()));
     public static final RegistrySupplier<Block> DEPTH_CINNABAR = registerBlock("depth_cinnabar",
@@ -1233,7 +1253,7 @@ public class ModBlocks {
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
 
     public static final RegistrySupplier<Block> BRICK_DUCRETE = registerBlock("brick_ducrete",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new Block(DefenseMaterial.DUCRETE_BRICK.stone()));
 
     public static final RegistrySupplier<Block> BRICK_FIRE = registerBlock("brick_fire",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
@@ -1242,7 +1262,7 @@ public class ModBlocks {
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
 
     public static final RegistrySupplier<Block> BRICK_OBSIDIAN = registerBlock("brick_obsidian",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new Block(DefenseMaterial.OBSIDIAN_BRICK.stone()));
 
     public static final RegistrySupplier<Block> CONCRETE_ASBESTOS = registerBlock("concrete_asbestos",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
@@ -1308,10 +1328,10 @@ public class ModBlocks {
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
 
     public static final RegistrySupplier<Block> CONCRETE_REBAR = registerBlock("concrete_rebar",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new Block(DefenseMaterial.REBAR.stone()));
 
     public static final RegistrySupplier<Block> CONCRETE_REBAR_ALT = registerBlock("concrete_rebar_alt",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new Block(DefenseMaterial.REBAR.stone()));
 
     public static final RegistrySupplier<Block> CONCRETE_RED = registerBlock("concrete_red",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
@@ -1320,22 +1340,22 @@ public class ModBlocks {
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
 
     public static final RegistrySupplier<Block> CONCRETE_SUPER = registerBlock("concrete_super",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new Block(DefenseMaterial.SUPER.stone()));
 
     public static final RegistrySupplier<Block> CONCRETE_SUPER_BROKEN = registerBlock("concrete_super_broken",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new Block(DefenseMaterial.RUBBLE.stone()));
 
     public static final RegistrySupplier<Block> CONCRETE_SUPER_M0 = registerBlock("concrete_super_m0",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new Block(DefenseMaterial.SUPER_M0.stone()));
 
     public static final RegistrySupplier<Block> CONCRETE_SUPER_M1 = registerBlock("concrete_super_m1",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new Block(DefenseMaterial.SUPER_M1.stone()));
 
     public static final RegistrySupplier<Block> CONCRETE_SUPER_M2 = registerBlock("concrete_super_m2",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new Block(DefenseMaterial.SUPER_M2.stone()));
 
     public static final RegistrySupplier<Block> CONCRETE_SUPER_M3 = registerBlock("concrete_super_m3",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new Block(DefenseMaterial.SUPER_M3.stone()));
 
     public static final RegistrySupplier<Block> CONCRETE_TILE = registerBlock("concrete_tile",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
@@ -1488,25 +1508,25 @@ public class ModBlocks {
             () -> new StairBlock(CONCRETE_YELLOW.get().defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
 
     public static final RegistrySupplier<Block> CONCRETE_SUPER_STAIRS = registerBlock("concrete_super_stairs",
-            () -> new StairBlock(CONCRETE_SUPER.get().defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new StairBlock(CONCRETE_SUPER.get().defaultBlockState(), DefenseMaterial.SUPER.stone()));
 
     public static final RegistrySupplier<Block> CONCRETE_SUPER_M0_STAIRS = registerBlock("concrete_super_m0_stairs",
-            () -> new StairBlock(CONCRETE_SUPER_M0.get().defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new StairBlock(CONCRETE_SUPER_M0.get().defaultBlockState(), DefenseMaterial.SUPER_M0.stone()));
 
     public static final RegistrySupplier<Block> CONCRETE_SUPER_M1_STAIRS = registerBlock("concrete_super_m1_stairs",
-            () -> new StairBlock(CONCRETE_SUPER_M1.get().defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new StairBlock(CONCRETE_SUPER_M1.get().defaultBlockState(), DefenseMaterial.SUPER_M1.stone()));
 
     public static final RegistrySupplier<Block> CONCRETE_SUPER_M2_STAIRS = registerBlock("concrete_super_m2_stairs",
-            () -> new StairBlock(CONCRETE_SUPER_M2.get().defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new StairBlock(CONCRETE_SUPER_M2.get().defaultBlockState(), DefenseMaterial.SUPER_M2.stone()));
 
     public static final RegistrySupplier<Block> CONCRETE_SUPER_M3_STAIRS = registerBlock("concrete_super_m3_stairs",
-            () -> new StairBlock(CONCRETE_SUPER_M3.get().defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new StairBlock(CONCRETE_SUPER_M3.get().defaultBlockState(), DefenseMaterial.SUPER_M3.stone()));
 
     public static final RegistrySupplier<Block> CONCRETE_SUPER_BROKEN_STAIRS = registerBlock("concrete_super_broken_stairs",
-            () -> new StairBlock(CONCRETE_SUPER_BROKEN.get().defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new StairBlock(CONCRETE_SUPER_BROKEN.get().defaultBlockState(), DefenseMaterial.RUBBLE.stone()));
 
     public static final RegistrySupplier<Block> CONCRETE_REBAR_STAIRS = registerBlock("concrete_rebar_stairs",
-            () -> new StairBlock(CONCRETE_REBAR.get().defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new StairBlock(CONCRETE_REBAR.get().defaultBlockState(), DefenseMaterial.REBAR.stone()));
 
     public static final RegistrySupplier<Block> CONCRETE_FLAT_STAIRS = registerBlock("concrete_flat_stairs",
             () -> new StairBlock(CONCRETE_FLAT.get().defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
@@ -1545,7 +1565,7 @@ public class ModBlocks {
             () -> new StairBlock(BRICK_FIRE.get().defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
 
     public static final RegistrySupplier<Block> BRICK_OBSIDIAN_STAIRS = registerBlock("brick_obsidian_stairs",
-            () -> new StairBlock(BRICK_OBSIDIAN.get().defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new StairBlock(BRICK_OBSIDIAN.get().defaultBlockState(), DefenseMaterial.OBSIDIAN_BRICK.stone()));
 
     public static final RegistrySupplier<Block> VINYL_TILE_STAIRS = registerBlock("vinyl_tile_stairs",
             () -> new StairBlock(VINYL_TILE.get().defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
@@ -1554,7 +1574,7 @@ public class ModBlocks {
             () -> new StairBlock(VINYL_TILE_SMALL.get().defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
 
     public static final RegistrySupplier<Block> BRICK_DUCRETE_STAIRS = registerBlock("brick_ducrete_stairs",
-            () -> new StairBlock(BRICK_DUCRETE.get().defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new StairBlock(BRICK_DUCRETE.get().defaultBlockState(), DefenseMaterial.DUCRETE_BRICK.stone()));
 
     public static final RegistrySupplier<Block> ASPHALT_STAIRS = registerBlock("asphalt_stairs",
             () -> new StairBlock(ASPHALT.get().defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
@@ -1592,13 +1612,13 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> BRICK_BASE_SLAB = registerBlock("brick_base_slab",
             () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> BRICK_DUCRETE_SLAB = registerBlock("brick_ducrete_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(DefenseMaterial.DUCRETE_BRICK.stone()));
     public static final RegistrySupplier<Block> BRICK_FIRE_SLAB = registerBlock("brick_fire_slab",
             () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> BRICK_LIGHT_SLAB = registerBlock("brick_light_slab",
             () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> BRICK_OBSIDIAN_SLAB = registerBlock("brick_obsidian_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(DefenseMaterial.OBSIDIAN_BRICK.stone()));
     public static final RegistrySupplier<Block> CONCRETE_ASBESTOS_SLAB = registerBlock("concrete_asbestos_slab",
             () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> CONCRETE_BLACK_SLAB = registerBlock("concrete_black_slab",
@@ -1638,23 +1658,23 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> CONCRETE_PURPLE_SLAB = registerBlock("concrete_purple_slab",
             () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> CONCRETE_REBAR_SLAB = registerBlock("concrete_rebar_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(DefenseMaterial.REBAR.stone()));
     public static final RegistrySupplier<Block> CONCRETE_RED_SLAB = registerBlock("concrete_red_slab",
             () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> CONCRETE_SILVER_SLAB = registerBlock("concrete_silver_slab",
             () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> CONCRETE_SUPER_SLAB = registerBlock("concrete_super_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(DefenseMaterial.SUPER.stone()));
     public static final RegistrySupplier<Block> CONCRETE_SUPER_BROKEN_SLAB = registerBlock("concrete_super_broken_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(DefenseMaterial.RUBBLE.stone()));
     public static final RegistrySupplier<Block> CONCRETE_SUPER_M0_SLAB = registerBlock("concrete_super_m0_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(DefenseMaterial.SUPER_M0.stone()));
     public static final RegistrySupplier<Block> CONCRETE_SUPER_M1_SLAB = registerBlock("concrete_super_m1_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(DefenseMaterial.SUPER_M1.stone()));
     public static final RegistrySupplier<Block> CONCRETE_SUPER_M2_SLAB = registerBlock("concrete_super_m2_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(DefenseMaterial.SUPER_M2.stone()));
     public static final RegistrySupplier<Block> CONCRETE_SUPER_M3_SLAB = registerBlock("concrete_super_m3_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
+            () -> new SlabBlock(DefenseMaterial.SUPER_M3.stone()));
     public static final RegistrySupplier<Block> CONCRETE_TILE_SLAB = registerBlock("concrete_tile_slab",
             () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> CONCRETE_WHITE_SLAB = registerBlock("concrete_white_slab",
@@ -1725,10 +1745,9 @@ public class ModBlocks {
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(5.0f, 4.0f).requiresCorrectToolForDrops()));
 
     public static final RegistrySupplier<Block> REINFORCED_STONE_STAIRS = registerBlock("reinforced_stone_stairs",
-            () -> new StairBlock(ModBlocks.REINFORCED_STONE.get().defaultBlockState(),
-                    BlockBehaviour.Properties.copy(Blocks.STONE).sound(SoundType.STONE)));
+            () -> new StairBlock(REINFORCED_STONE.get().defaultBlockState(), DefenseMaterial.STONE.stone()));
     public static final RegistrySupplier<Block> REINFORCED_STONE_SLAB = registerBlock("reinforced_stone_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.STONE).sound(SoundType.STONE)));
+            () -> new SlabBlock(DefenseMaterial.STONE.stone()));
 
 
     private static final BlockBehaviour.Properties CRATE_PROPERTIES =
@@ -1871,6 +1890,10 @@ public class ModBlocks {
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.NETHERRACK)
                     .strength(15.0F, 600.0F).requiresCorrectToolForDrops()));
 
+    public static final RegistrySupplier<Block> ORE_NETHER_FIRE = registerBlock("ore_nether_fire",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.NETHERRACK)
+                    .strength(0.4F, 10.0F).requiresCorrectToolForDrops()));
+
     /** Порт {@code ore_gneiss_schrabidium}. */
     public static final RegistrySupplier<Block> SCHRABIDIUM_ORE_GNEISS = registerBlock("schrabidium_ore_gneiss",
             () -> new DropExperienceBlock(BlockBehaviour.Properties.copy(Blocks.STONE)
@@ -1907,6 +1930,9 @@ public class ModBlocks {
 
     // ─── RBMK Columns ────────────────────────────────────────────────────────
 
+    public static final RegistrySupplier<Block> RBMK_COLUMN_PART = registerBlock("rbmk_column_part",
+            () -> new com.hbm_m.block.machines.rbmk.RBMKColumnPartBlock(rbmkProps()));
+
     private static BlockBehaviour.Properties rbmkProps() {
         return BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f).noOcclusion()
                 .isSuffocating((s, w, p) -> false);
@@ -1933,11 +1959,15 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> RBMK_ABSORBER     = registerBlock("rbmk_absorber",     () -> new RBMKAbsorberBlock(rbmkProps()));
     public static final RegistrySupplier<Block> RBMK_REFLECTOR    = registerBlock("rbmk_reflector",    () -> new RBMKReflectorBlock(rbmkProps()));
     public static final RegistrySupplier<Block> RBMK_COOLER       = registerBlock("rbmk_cooler",       () -> new RBMKCoolerBlock(rbmkProps()));
+    public static final RegistrySupplier<Block> STEEL_GRATE       = registerBlock("steel_grate", () ->
+            new com.hbm_m.block.decorations.SteelGrateBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                    .strength(2.0F, 5.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
     public static final RegistrySupplier<Block> RBMK_BOILER       = registerBlock("rbmk_boiler",       () -> new RBMKBoilerBlock(rbmkProps()));
     public static final RegistrySupplier<Block> RBMK_HEATER       = registerBlock("rbmk_heater",       () -> new RBMKHeaterBlock(rbmkProps()));
     public static final RegistrySupplier<Block> RBMK_OUTGASSER    = registerBlock("rbmk_outgasser",    () -> new RBMKOutgasserBlock(rbmkProps()));
     public static final RegistrySupplier<Block> RBMK_STORAGE      = registerBlock("rbmk_storage",      () -> new RBMKStorageBlock(rbmkProps()));
     public static final RegistrySupplier<Block> RBMK_BLANK        = registerBlock("rbmk_blank",        () -> new RBMKBlankBlock(rbmkProps()));
+    public static final RegistrySupplier<Block> DECO_RBMK         = registerBlock("deco_rbmk",          () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS)));
 
     // ── Fluid Connection ────────────────────────────────────────────────────
     public static final RegistrySupplier<Block> RBMK_STEAM_INLET  = registerBlock("rbmk_steam_inlet",  () -> new RBMKSteamInletBlock(rbmkProps()));
@@ -1955,6 +1985,16 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> RBMK_DEBRIS_RADIATING  = registerBlock("rbmk_debris_radiating",  () -> new Block(BlockBehaviour.Properties.copy(Blocks.GRAVEL).strength(0.5f).lightLevel(s -> 4)));
 
     // ── Panel / Display Blocks ──────────────────────────────────────────────
+    public static final RegistrySupplier<Block> RADIO_TORCH_READER = registerBlock("radio_torch_reader",
+            () -> new RadioTorchBlock(BlockBehaviour.Properties.copy(Blocks.REDSTONE_TORCH)
+                    .strength(.1f).noOcclusion().lightLevel(state -> 3), RadioTorchBlock.Mode.READER));
+    public static final RegistrySupplier<Block> RADIO_TORCH_RECEIVER = registerBlock("radio_torch_receiver",
+            () -> new RadioTorchBlock(BlockBehaviour.Properties.copy(Blocks.REDSTONE_TORCH)
+                    .strength(.1f).noOcclusion().lightLevel(state -> state.getValue(RadioTorchBlock.POWER) > 0 ? 7 : 0), RadioTorchBlock.Mode.RECEIVER));
+    public static final RegistrySupplier<Block> RADIO_TORCH_SENDER = registerBlock("radio_torch_sender",
+            () -> new RadioTorchBlock(BlockBehaviour.Properties.copy(Blocks.REDSTONE_TORCH)
+                    .strength(.1f).noOcclusion().lightLevel(state -> state.getValue(RadioTorchBlock.POWER) > 0 ? 7 : 0), RadioTorchBlock.Mode.SENDER));
+    public static final RegistrySupplier<Block> RBMK_DISPLAY_BLANK = registerBlock("rbmk_display_blank", () -> new RBMKPanelBlock(rbmkProps()));
     public static final RegistrySupplier<Block> RBMK_DISPLAY   = registerBlock("rbmk_display",   () -> new RBMKPanelBlock(rbmkProps()));
     public static final RegistrySupplier<Block> RBMK_GAUGE     = registerBlock("rbmk_gauge",     () -> new RBMKPanelBlock(rbmkProps()));
     public static final RegistrySupplier<Block> RBMK_INDICATOR = registerBlock("rbmk_indicator", () -> new RBMKPanelBlock(rbmkProps()));
@@ -1968,8 +2008,11 @@ public class ModBlocks {
     // DEV: Blöcke aus dem Original-HBM-Mod, die hier noch fehlen (zur Sichtung)
     // Texturen importiert, generische Block-Properties als Platzhalter.
     // ══════════════════════════════════════════════════════════════════════
-    public static final RegistrySupplier<Block> ANCIENT_SCRAP = registerBlock("ancient_scrap", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> ASH_DIGAMMA = registerBlock("ash_digamma", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> ANCIENT_SCRAP = registerBlock("ancient_scrap",
+            () -> new com.hbm_m.block.generic.AncientScrapBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                    .strength(100.0F, 6000.0F).requiresCorrectToolForDrops()));
+    public static final RegistrySupplier<Block> ASH_DIGAMMA = registerBlock("ash_digamma",
+            () -> new SandBlock(0x3F3338, BlockBehaviour.Properties.copy(Blocks.SAND).strength(.5F, 150F)));
     public static final RegistrySupplier<Block> ASPHALT_LIGHT = registerBlock("asphalt_light", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> BARBED_WIRE_ACID = registerBlock("barbed_wire_acid", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> BARBED_WIRE_ULTRADEATH = registerBlock("barbed_wire_ultradeath", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
@@ -1983,9 +2026,10 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> BLOCK_ALUMINIUM = registerBlock("block_aluminium", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> BOXCAR = registerBlock("boxcar", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> BRICK_ASBESTOS = registerBlock("brick_asbestos", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> BRICK_COMPOUND = registerBlock("brick_compound", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> BRICK_COMPOUND = registerBlock("brick_compound",
+            () -> new Block(DefenseMaterial.COMPOUND.stone()));
     public static final RegistrySupplier<Block> BRICK_JUNGLE = registerBlock("brick_jungle", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> BRICK_JUNGLE_CIRCLE = registerBlock("brick_jungle_circle", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> BRICK_JUNGLE_CIRCLE = registerBlock("brick_jungle_circle", () -> new com.hbm_m.block.generic.MechanistCircleBlock(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> BRICK_JUNGLE_CRACKED = registerBlock("brick_jungle_cracked", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> BRICK_JUNGLE_FRAGILE = registerBlock("brick_jungle_fragile", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> BRICK_JUNGLE_GLYPH = registerBlock("brick_jungle_glyph", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
@@ -1994,7 +2038,9 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> BRICK_JUNGLE_OOZE = registerBlock("brick_jungle_ooze", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> BRICK_JUNGLE_TRAP = registerBlock("brick_jungle_trap", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> BRICK_RED = registerBlock("brick_red", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> BROADCASTER_PC = registerBlock("broadcaster_pc", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> BROADCASTER_PC = registerBlock("broadcaster_pc", () ->
+            new com.hbm_m.block.generic.CorruptedBroadcasterBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                    .strength(5F, 15F).requiresCorrectToolForDrops().randomTicks()));
     public static final RegistrySupplier<Block> CABLE_DETECTOR = registerBlock("cable_detector", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> CABLE_DIODE = registerBlock("cable_diode", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> CABLE_SWITCH = registerBlock("cable_switch", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
@@ -2048,11 +2094,16 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> DET_CHARGE = registerBlock("det_charge", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> DET_CORD = registerBlock("det_cord", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> DET_NUKE = registerBlock("det_nuke", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> DFC_CORE = registerBlock("dfc_core", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> DFC_EMITTER = registerBlock("dfc_emitter", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> DFC_INJECTOR = registerBlock("dfc_injector", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> DFC_RECEIVER = registerBlock("dfc_receiver", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> DFC_STABILIZER = registerBlock("dfc_stabilizer", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> DFC_CORE = registerBlock("dfc_core",
+            () -> new DarkFusionBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5, 10).noOcclusion(), DarkFusionBlock.Role.CORE));
+    public static final RegistrySupplier<Block> DFC_EMITTER = registerBlock("dfc_emitter",
+            () -> new DarkFusionBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5, 10).noOcclusion(), DarkFusionBlock.Role.EMITTER));
+    public static final RegistrySupplier<Block> DFC_INJECTOR = registerBlock("dfc_injector",
+            () -> new DarkFusionBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5, 10).noOcclusion(), DarkFusionBlock.Role.INJECTOR));
+    public static final RegistrySupplier<Block> DFC_RECEIVER = registerBlock("dfc_receiver",
+            () -> new DarkFusionBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5, 10).noOcclusion(), DarkFusionBlock.Role.RECEIVER));
+    public static final RegistrySupplier<Block> DFC_STABILIZER = registerBlock("dfc_stabilizer",
+            () -> new DarkFusionBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5, 10).noOcclusion(), DarkFusionBlock.Role.STABILIZER));
     public static final RegistrySupplier<Block> DIRT_DEAD = registerBlock("dirt_dead", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> DIRT_OILY = registerBlock("dirt_oily", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> DRONE_CRATE = registerBlock("drone_crate", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
@@ -2061,7 +2112,8 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> DRONE_DOCK = registerBlock("drone_dock", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> DRONE_WAYPOINT = registerBlock("drone_waypoint", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> DRONE_WAYPOINT_REQUEST = registerBlock("drone_waypoint_request", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> DUCRETE = registerBlock("ducrete", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> DUCRETE = registerBlock("ducrete",
+            () -> new Block(DefenseMaterial.DUCRETE.stone()));
     public static final RegistrySupplier<Block> DYNAMITE = registerBlock("dynamite", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> FACTORY_ADVANCED_HULL = registerBlock("factory_advanced_hull", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> FACTORY_TITANIUM_HULL = registerBlock("factory_titanium_hull", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
@@ -2083,13 +2135,20 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> FROZEN_GRASS = registerBlock("frozen_grass", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> FROZEN_LOG = registerBlock("frozen_log", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> FROZEN_PLANKS = registerBlock("frozen_planks", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> FUSION_COMPONENT = registerBlock("fusion_component", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> FUSION_COMPONENT_BLANKET = registerBlock("fusion_component_blanket", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> FUSION_COMPONENT_BSCCO_WELDED = registerBlock("fusion_component_bscco_welded", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> FUSION_COMPONENT_MOTOR = registerBlock("fusion_component_motor", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> FUSION_COMPONENT = registerBlock("fusion_component", () -> new com.hbm_m.block.machines.fusion.FusionComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK),com.hbm_m.blockentity.machines.fusion.FusionTorusAssembly.Kind.BSCCO));
+    public static final RegistrySupplier<Block> FUSION_COMPONENT_BLANKET = registerBlock("fusion_component_blanket", () -> new com.hbm_m.block.machines.fusion.FusionComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK),com.hbm_m.blockentity.machines.fusion.FusionTorusAssembly.Kind.BLANKET));
+    public static final RegistrySupplier<Block> FUSION_COMPONENT_BSCCO_WELDED = registerBlock("fusion_component_bscco_welded", () -> new com.hbm_m.block.machines.fusion.FusionComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK),com.hbm_m.blockentity.machines.fusion.FusionTorusAssembly.Kind.BSCCO));
+    public static final RegistrySupplier<Block> FUSION_COMPONENT_MOTOR = registerBlock("fusion_component_motor", () -> new com.hbm_m.block.machines.fusion.FusionComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK),com.hbm_m.blockentity.machines.fusion.FusionTorusAssembly.Kind.MOTOR));
     public static final RegistrySupplier<Block> FUSION_HATCH = registerBlock("fusion_hatch", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> FUSION_HEATER = registerBlock("fusion_heater", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> GAS_ASBESTOS = registerBlock("gas_asbestos", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> GAS_ASBESTOS = registerBlock("gas_asbestos",
+            () -> new com.hbm_m.block.gas.AirborneAsbestosBlock(BlockBehaviour.Properties.of()
+                    .replaceable()
+                    .randomTicks()
+                    .noCollission()
+                    .noOcclusion()
+                    .instabreak()
+                    .sound(SoundType.WOOL)));
     public static final RegistrySupplier<Block> GAS_COAL = registerBlock("gas_coal", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> GAS_EXPLOSIVE = registerBlock("gas_explosive", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> GAS_FLAMMABLE = registerBlock("gas_flammable", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
@@ -2097,10 +2156,14 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> GAS_MONOXIDE = registerBlock("gas_monoxide", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> GAS_RADON = registerBlock("gas_radon", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> GAS_RADON_DENSE = registerBlock("gas_radon_dense", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> GAS_RADON_TOMB = registerBlock("gas_radon_tomb", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> GLASS_ASH = registerBlock("glass_ash", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> GAS_RADON_TOMB = registerBlock("gas_radon_tomb",
+            () -> new com.hbm_m.block.gas.TombGasBlock(BlockBehaviour.Properties.of().replaceable().noCollission()
+                    .noOcclusion().instabreak().noLootTable()));
+    public static final RegistrySupplier<Block> GLASS_ASH = registerBlock("glass_ash",
+            () -> new GlassBlock(BlockBehaviour.Properties.copy(Blocks.GLASS).strength(3F)));
     public static final RegistrySupplier<Block> GLASS_BORON = registerBlock("glass_boron", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> GLASS_LEAD = registerBlock("glass_lead", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> GLASS_LEAD = registerBlock("glass_lead",
+            () -> new GlassBlock(DefenseMaterial.LEAD_GLASS.glass()));
     public static final RegistrySupplier<Block> GLASS_POLARIZED = registerBlock("glass_polarized", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> GLASS_POLONIUM = registerBlock("glass_polonium", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> GLASS_QUARTZ = registerBlock("glass_quartz", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
@@ -2109,6 +2172,11 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> GLYPHID_BASE = registerBlock("glyphid_base", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> GRAVEL_DIAMOND = registerBlock("gravel_diamond", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> GRAVEL_OBSIDIAN = registerBlock("gravel_obsidian", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    private static RegistrySupplier<Block> acceleratorPart(String name, com.hbm_m.block.machines.ParticleAcceleratorBlock.Kind kind) {
+        return registerMultiblockMachine(name, () -> new com.hbm_m.block.machines.ParticleAcceleratorBlock(
+                BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4F, 4F).sound(SoundType.METAL).noOcclusion(), kind));
+    }
+
     public static final RegistrySupplier<Block> HADRON_COIL_ALLOY = registerBlock("hadron_coil_alloy", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> HADRON_COIL_CHLOROPHYTE = registerBlock("hadron_coil_chlorophyte", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> HADRON_COIL_GOLD = registerBlock("hadron_coil_gold", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
@@ -2118,14 +2186,24 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> HADRON_COIL_SCHRABIDATE = registerBlock("hadron_coil_schrabidate", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> HADRON_COIL_SCHRABIDIUM = registerBlock("hadron_coil_schrabidium", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> HADRON_COIL_STARMETAL = registerBlock("hadron_coil_starmetal", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> HEV_BATTERY = registerBlock("hev_battery", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> ICF_COMPONENT = registerBlock("icf_component", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> ICF_COMPONENT_STRUCTURE = registerBlock("icf_component_structure", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> ICF_COMPONENT_STRUCTURE_BOLTED = registerBlock("icf_component_structure_bolted", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> ICF_COMPONENT_VESSEL = registerBlock("icf_component_vessel", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> ICF_COMPONENT_VESSEL_WELDED = registerBlock("icf_component_vessel_welded", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> ICF_CONTROLLER = registerBlock("icf_controller", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> ITER = registerBlock("iter", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> HEV_BATTERY = registerBlock("hev_battery",
+            () -> new com.hbm_m.block.generic.SuitBatteryBlock(BlockBehaviour.Properties.of()
+                    .strength(0.5F, 0.25F).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 10)));
+    public static final RegistrySupplier<Block> ICF_COMPONENT = registerBlock("icf_component", () -> new com.hbm_m.block.machines.icf.IcfVesselComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK),com.hbm_m.blockentity.machines.icf.IcfVesselAssembly.Kind.SCAFFOLD));
+    public static final RegistrySupplier<Block> ICF_COMPONENT_STRUCTURE = registerBlock("icf_component_structure", () -> new com.hbm_m.block.machines.icf.IcfVesselComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK),com.hbm_m.blockentity.machines.icf.IcfVesselAssembly.Kind.STRUCTURE_RAW));
+    public static final RegistrySupplier<Block> ICF_COMPONENT_STRUCTURE_BOLTED = registerBlock("icf_component_structure_bolted", () -> new com.hbm_m.block.machines.icf.IcfVesselComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK),com.hbm_m.blockentity.machines.icf.IcfVesselAssembly.Kind.STRUCTURE_BOLTED));
+    public static final RegistrySupplier<Block> ICF_COMPONENT_VESSEL = registerBlock("icf_component_vessel", () -> new com.hbm_m.block.machines.icf.IcfVesselComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK),com.hbm_m.blockentity.machines.icf.IcfVesselAssembly.Kind.VESSEL_RAW));
+    public static final RegistrySupplier<Block> ICF_COMPONENT_VESSEL_WELDED = registerBlock("icf_component_vessel_welded", () -> new com.hbm_m.block.machines.icf.IcfVesselComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK),com.hbm_m.blockentity.machines.icf.IcfVesselAssembly.Kind.VESSEL_WELDED));
+    public static final RegistrySupplier<Block> ICF_CONTROLLER = registerBlock("icf_controller", () -> new com.hbm_m.block.machines.icf.MachineIcfControllerBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)));
+    public static final RegistrySupplier<Block> ICF_LASER_CASING = registerBlock("icf_laser_casing", () -> new com.hbm_m.block.machines.icf.IcfLaserComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK),com.hbm_m.block.machines.icf.IcfLaserComponentBlock.Kind.CASING));
+    public static final RegistrySupplier<Block> ICF_LASER_PORT = registerBlock("icf_laser_port", () -> new com.hbm_m.block.machines.icf.IcfLaserComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK),com.hbm_m.block.machines.icf.IcfLaserComponentBlock.Kind.PORT));
+    public static final RegistrySupplier<Block> ICF_LASER_CELL = registerBlock("icf_laser_cell", () -> new com.hbm_m.block.machines.icf.IcfLaserComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK),com.hbm_m.block.machines.icf.IcfLaserComponentBlock.Kind.CELL));
+    public static final RegistrySupplier<Block> ICF_LASER_EMITTER = registerBlock("icf_laser_emitter", () -> new com.hbm_m.block.machines.icf.IcfLaserComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK),com.hbm_m.block.machines.icf.IcfLaserComponentBlock.Kind.EMITTER));
+    public static final RegistrySupplier<Block> ICF_LASER_CAPACITOR = registerBlock("icf_laser_capacitor", () -> new com.hbm_m.block.machines.icf.IcfLaserComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK),com.hbm_m.block.machines.icf.IcfLaserComponentBlock.Kind.CAPACITOR));
+    public static final RegistrySupplier<Block> ICF_LASER_TURBOCHARGER = registerBlock("icf_laser_turbocharger", () -> new com.hbm_m.block.machines.icf.IcfLaserComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK),com.hbm_m.block.machines.icf.IcfLaserComponentBlock.Kind.TURBO));
+    public static final RegistrySupplier<Block> ICF_BLOCK = registerBlockWithoutItem("icf_block", () -> new com.hbm_m.block.machines.icf.IcfLaserPartBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)));
+    public static final RegistrySupplier<Block> ITER = registerBlock("iter", () ->
+            new com.hbm_m.block.machines.fusion.MachineIterBlock(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> LADDER_ALUMINIUM = registerBlock("ladder_aluminium", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> LADDER_COBALT = registerBlock("ladder_cobalt", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> LADDER_COPPER = registerBlock("ladder_copper", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
@@ -2162,9 +2240,9 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> MACHINE_FORCEFIELD = registerBlock("machine_forcefield", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> MACHINE_FUNNEL = registerBlock("machine_funnel", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> MACHINE_GASCENT = registerBlock("machine_gascent", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> MACHINE_ICF_PRESS = registerBlock("machine_icf_press", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> MACHINE_ICF_PRESS = registerBlock("machine_icf_press", () -> new com.hbm_m.block.machines.MachineIcfPressBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).noOcclusion()));
     public static final RegistrySupplier<Block> MACHINE_KEYFORGE = registerBlock("machine_keyforge", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> MACHINE_LARGE_TURBINE = registerBlock("machine_large_turbine", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> MACHINE_LARGE_TURBINE = registerLargeTurbine();
     public static final RegistrySupplier<Block> MACHINE_MICROWAVE = registerBlock("machine_microwave", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> MACHINE_MINING_LASER = registerBlock("machine_mining_laser", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> MACHINE_MISSILE_ASSEMBLY = registerBlock("machine_missile_assembly",
@@ -2179,20 +2257,31 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> MACHINE_SATLINKER = registerBlock("machine_satlinker",
             () -> new com.hbm_m.block.machines.MachineSatLinkerBlock(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> MACHINE_SOLAR_BOILER = registerBlock("machine_solar_boiler", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> MACHINE_STORAGE_DRUM = registerBlock("machine_storage_drum", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> MACHINE_STORAGE_DRUM = registerBlock("machine_storage_drum",
+            () -> new com.hbm_m.block.machines.MachineStorageDrumBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                    .strength(5.0f, 10.0f).sound(SoundType.METAL).noOcclusion().isSuffocating((state, world, pos) -> false)));
+    public static final RegistrySupplier<Block> MACHINE_WASTE_DRUM = registerBlock("machine_waste_drum",
+            () -> new com.hbm_m.block.machines.SpentFuelPoolBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                    .strength(5.0f, 10.0f).sound(SoundType.METAL)));
     public static final RegistrySupplier<Block> MACHINE_UF6_TANK = registerBlock("machine_uf6_tank", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> MASS_STORAGE = registerBlock("mass_storage", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> METEOR_SPAWNER = registerBlock("meteor_spawner", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> METEOR_SPAWNER = registerBlock("meteor_spawner", () ->
+            new com.hbm_m.block.generic.CyberCrabAssemblerBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(15F, 360F).noLootTable()));
     public static final RegistrySupplier<Block> MINE_HE = registerBlock("mine_he", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> MINE_NAVAL = registerBlock("mine_naval", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> MINE_SHRAP = registerBlock("mine_shrap", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> MOON_TURF = registerBlock("moon_turf", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> MUSH = registerBlock("mush", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> NUKE_FSTBMB = registerBlock("nuke_fstbmb", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> NUKE_N2 = registerBlock("nuke_n2", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> NUKE_SOLINIUM = registerBlock("nuke_solinium", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> NUKE_FSTBMB = registerBomb("nuke_fstbmb", "balefire_bomb");
+    public static final RegistrySupplier<Block> NUKE_N2 = registerBlock("nuke_n2",
+            () -> new com.hbm_m.block.bomb.NukeN2Block(
+                    BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                            .strength(5.0F, 200.0F).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> NUKE_SOLINIUM = registerBomb("nuke_solinium", "solinium");
     public static final RegistrySupplier<Block> OIL_SPILL = registerBlock("oil_spill", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> PEDESTAL = registerBlock("pedestal", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> PEDESTAL = registerBlock("pedestal", () ->
+            new com.hbm_m.block.generic.PedestalBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(2F, 10F).noOcclusion()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     public static final RegistrySupplier<Block> PINK_LOG = registerBlock("pink_log", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> PINK_PLANKS = registerBlock("pink_planks", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> PLANT_FLOWER_CD0 = registerBlock("plant_flower_cd0", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
@@ -2205,17 +2294,22 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> PNEUMATIC_TUBE = registerBlock("pneumatic_tube", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> PNEUMATIC_TUBE_PAINTABLE = registerBlock("pneumatic_tube_paintable", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> PRESS_PREHEATER = registerBlock("press_preheater", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> PWR_BLOCK = registerBlock("pwr_block", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> PWR_CASING = registerBlock("pwr_casing", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> PWR_CHANNEL = registerBlock("pwr_channel", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> PWR_CONTROL = registerBlock("pwr_control", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> PWR_CONTROLLER = registerBlock("pwr_controller", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> PWR_FUEL = registerBlock("pwr_fuel", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> PWR_HEATEX = registerBlock("pwr_heatex", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> PWR_HEATSINK = registerBlock("pwr_heatsink", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> PWR_NEUTRON_SOURCE = registerBlock("pwr_neutron_source", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> PWR_PORT = registerBlock("pwr_port", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> PWR_REFLECTOR = registerBlock("pwr_reflector", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> PWR_BLOCK = pwrPart("pwr_block", com.hbm_m.block.machines.pwr.PWRPartBlock.Kind.INTERNAL);
+    public static final RegistrySupplier<Block> PWR_CASING = pwrPart("pwr_casing", com.hbm_m.block.machines.pwr.PWRPartBlock.Kind.CASING);
+    public static final RegistrySupplier<Block> PWR_CHANNEL = pwrPart("pwr_channel", com.hbm_m.block.machines.pwr.PWRPartBlock.Kind.CHANNEL);
+    public static final RegistrySupplier<Block> PWR_CONTROL = pwrPart("pwr_control", com.hbm_m.block.machines.pwr.PWRPartBlock.Kind.CONTROL);
+    public static final RegistrySupplier<Block> PWR_CONTROLLER = registerBlock("pwr_controller", () -> new com.hbm_m.block.machines.pwr.PWRControllerBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5F)));
+    public static final RegistrySupplier<Block> PWR_FUEL = pwrPart("pwr_fuel", com.hbm_m.block.machines.pwr.PWRPartBlock.Kind.FUEL);
+    public static final RegistrySupplier<Block> PWR_HEATEX = pwrPart("pwr_heatex", com.hbm_m.block.machines.pwr.PWRPartBlock.Kind.HEATEX);
+    public static final RegistrySupplier<Block> PWR_HEATSINK = pwrPart("pwr_heatsink", com.hbm_m.block.machines.pwr.PWRPartBlock.Kind.HEATSINK);
+    public static final RegistrySupplier<Block> PWR_NEUTRON_SOURCE = pwrPart("pwr_neutron_source", com.hbm_m.block.machines.pwr.PWRPartBlock.Kind.SOURCE);
+    public static final RegistrySupplier<Block> PWR_PORT = pwrPart("pwr_port", com.hbm_m.block.machines.pwr.PWRPartBlock.Kind.PORT);
+    public static final RegistrySupplier<Block> PWR_REFLECTOR = pwrPart("pwr_reflector", com.hbm_m.block.machines.pwr.PWRPartBlock.Kind.REFLECTOR);
+    public static final RegistrySupplier<Block> CORIUM_BLOCK = registerBlock("corium_block", () -> new com.hbm_m.block.generic.CoriumBlock(BlockBehaviour.Properties.copy(Blocks.MAGMA_BLOCK).strength(8F).lightLevel(s -> 12).randomTicks()));
+
+    private static RegistrySupplier<Block> pwrPart(String id, com.hbm_m.block.machines.pwr.PWRPartBlock.Kind kind) {
+        return registerBlock(id, () -> new com.hbm_m.block.machines.pwr.PWRPartBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5F), kind));
+    }
     public static final RegistrySupplier<Block> RADIO_TELEX = registerBlock("radio_telex", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> RADIOBOX = registerBlock("radiobox", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> RADIOREC = registerBlock("radiorec", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
@@ -2229,11 +2323,16 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> RED_PYLON = registerBlock("red_pylon", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> RED_PYLON_LARGE = registerBlock("red_pylon_large", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> RED_WIRE_COATED = registerBlock("red_wire_coated", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> REINFORCED_BRICK = registerBlock("reinforced_brick", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> REINFORCED_DUCRETE = registerBlock("reinforced_ducrete", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> REINFORCED_GLASS_PANE = registerBlock("reinforced_glass_pane", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> REINFORCED_LAMINATE = registerBlock("reinforced_laminate", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> REINFORCED_LAMINATE_PANE = registerBlock("reinforced_laminate_pane", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> REINFORCED_BRICK = registerBlock("reinforced_brick",
+            () -> new Block(DefenseMaterial.BRICK.stone()));
+    public static final RegistrySupplier<Block> REINFORCED_DUCRETE = registerBlock("reinforced_ducrete",
+            () -> new Block(DefenseMaterial.DUCRETE_REINFORCED.stone()));
+    public static final RegistrySupplier<Block> REINFORCED_GLASS_PANE = registerBlock("reinforced_glass_pane",
+            () -> new IronBarsBlock(DefenseMaterial.GLASS.glass()));
+    public static final RegistrySupplier<Block> REINFORCED_LAMINATE = registerBlock("reinforced_laminate",
+            () -> new GlassBlock(DefenseMaterial.LAMINATE.glass()));
+    public static final RegistrySupplier<Block> REINFORCED_LAMINATE_PANE = registerBlock("reinforced_laminate_pane",
+            () -> new IronBarsBlock(DefenseMaterial.LAMINATE.glass()));
     public static final RegistrySupplier<Block> REINFORCED_LAMP_OFF = registerBlock("reinforced_lamp_off", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> REINFORCED_LAMP_ON = registerBlock("reinforced_lamp_on", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> REINFORCED_LIGHT = registerBlock("reinforced_light", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
@@ -2247,20 +2346,24 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> SAND_QUARTZ = registerBlock("sand_quartz", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> SAND_URANIUM = registerBlock("sand_uranium", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> SANDBAGS = registerBlock("sandbags", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> SAT_DOCK = registerBlock("sat_dock", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> SAT_DOCK = registerBlock("sat_dock",
+            () -> new com.hbm_m.block.machines.SatDockBlock(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> SAT_FOEQ = registerBlock("sat_foeq", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> SAT_SCANNER = registerBlock("sat_scanner", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> SEAL_CONTROLLER = registerBlock("seal_controller", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> SEAL_FRAME = registerBlock("seal_frame", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> SEAL_HATCH = registerBlock("seal_hatch", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> SEMTEX = registerBlock("semtex", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> SOYUZ_CAPSULE = registerBlock("soyuz_capsule", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    /** Dekorative Soyuz-Startrampe (6 OBJ-Teile, siehe models/block/soyuz_launcher.json) - platzierbar, ohne Spiellogik.
+    public static final RegistrySupplier<Block> SOYUZ_CAPSULE = registerBlock("soyuz_capsule",
+            () -> new com.hbm_m.block.machines.SoyuzCapsuleBlock(
+                    BlockBehaviour.Properties.copy(Blocks.STONE).noOcclusion()));
+    /** Functional Soyuz launch table (6 OBJ parts, see models/block/soyuz_launcher.json).
      *  Rendert ueber BlockEntityRenderer (SoyuzLauncherRenderer), da die Tuerme ueber 60 Bloecke hoch sind
      *  und damit die 16-Bit-Chunk-Mesh-Grenze eines normalen Block-Modells sprengen wuerden. */
     public static final RegistrySupplier<Block> SOYUZ_LAUNCHER = registerBlock("soyuz_launcher",
             () -> new com.hbm_m.block.decorations.SoyuzLauncherBlock(BlockBehaviour.Properties.copy(Blocks.STONE).noOcclusion()));
-    /** Dekorative Soyuz-Rakete (soyuz.obj, Multi-Material) - platzierbar, ohne Spiellogik.
+    public static final RegistrySupplier<Block> LAUNCHPAD_SOYUZ = registerSoyuzRailPad();
+    /** Placeable Soyuz launch vehicle (soyuz.obj, multi-material); also recovered by cargo flights.
      *  Rendert ueber BlockEntityRenderer (SoyuzRocketRenderer), da das Modell ueber 50 Bloecke hoch ist
      *  und damit die 16-Bit-Chunk-Mesh-Grenze eines normalen Block-Modells sprengen wuerde. */
     public static final RegistrySupplier<Block> DECO_SOYUZ_ROCKET = registerBlock("deco_soyuz_rocket",
@@ -2276,7 +2379,8 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> STONE_DEPTH = registerBlock("stone_depth", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> STONE_DEPTH_NETHER = registerBlock("stone_depth_nether", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> STONE_GNEISS = registerBlock("stone_gneiss", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> STONE_KEYHOLE = registerBlock("stone_keyhole", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> STONE_KEYHOLE = registerBlock("stone_keyhole",
+            () -> new com.hbm_m.block.generic.RedRoomLockBlock(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> STONE_KEYHOLE_META = registerBlock("stone_keyhole_meta", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> STONE_POROUS = registerBlock("stone_porous", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> STONE_RESOURCE_ASBESTOS = registerBlock("stone_resource_asbestos", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
@@ -2285,16 +2389,21 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> STONE_RESOURCE_LIMESTONE = registerBlock("stone_resource_limestone", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> STONE_RESOURCE_MALACHITE = registerBlock("stone_resource_malachite", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> STONE_RESOURCE_SULFUR = registerBlock("stone_resource_sulfur", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> STRUCT_ICF_CORE = registerBlock("struct_icf_core", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> STRUCT_ICF_CORE = registerBlock("struct_icf_core", () -> new com.hbm_m.block.machines.icf.IcfStructuralCoreBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).noOcclusion()));
     public static final RegistrySupplier<Block> STRUCT_LAUNCHER = registerBlock("struct_launcher", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> STRUCT_LAUNCHER_CORE = registerBlock("struct_launcher_core", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> STRUCT_LAUNCHER_CORE_LARGE = registerBlock("struct_launcher_core_large", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> STRUCT_SCAFFOLD = registerBlock("struct_scaffold", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> STRUCT_SOYUZ_CORE = registerBlock("struct_soyuz_core", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> STRUCT_TORUS_CORE = registerBlock("struct_torus_core", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> STRUCT_WATZ_CORE = registerBlock("struct_watz_core", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> STRUCT_TORUS_CORE = registerBlock("struct_torus_core", () -> new com.hbm_m.block.machines.fusion.FusionTorusCoreBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)));
+    public static final RegistrySupplier<Block> STRUCT_WATZ_CORE = registerBlock("struct_watz_core", () -> new com.hbm_m.block.machines.WatzCoreBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5,10).noOcclusion()));
     public static final RegistrySupplier<Block> TEKTITE = registerBlock("tektite", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> TESLA = registerBlock("tesla", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> MACHINE_TRANSFORMER = registerBlock("machine_transformer",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5f, 10f)));
+    public static final RegistrySupplier<Block> METEOR_BATTERY = registerBlock("meteor_battery",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(15f, 360f).requiresCorrectToolForDrops()));
+    public static final RegistrySupplier<Block> TESLA = registerBlock("tesla",
+            () -> new com.hbm_m.block.machines.TeslaCoilBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5f, 10f).noOcclusion()));
     public static final RegistrySupplier<Block> THERM_ENDO = registerBlock("therm_endo", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> THERM_EXO = registerBlock("therm_exo", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> TILE_LAB = registerBlock("tile_lab", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
@@ -2308,15 +2417,19 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> VENT_PINK_CLOUD = registerBlock("vent_pink_cloud", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> VINE_PHOSPHOR = registerBlock("vine_phosphor", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> VINYL_TILE_LARGE = registerBlock("vinyl_tile_large", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> VOLCANO_CORE = registerBlock("volcano_core", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> VOLCANO_RAD_CORE = registerBlock("volcano_rad_core", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> VOLCANO_CORE = registerBlock("volcano_core",
+            () -> new com.hbm_m.block.bomb.VolcanoCoreBlock(
+                    BlockBehaviour.Properties.copy(Blocks.MAGMA_BLOCK).strength(6F, 30F), false));
+    public static final RegistrySupplier<Block> VOLCANO_RAD_CORE = registerBlock("volcano_rad_core",
+            () -> new com.hbm_m.block.bomb.VolcanoCoreBlock(
+                    BlockBehaviour.Properties.copy(Blocks.MAGMA_BLOCK).strength(6F, 30F), true));
     public static final RegistrySupplier<Block> WAND_AIR = registerBlock("wand_air", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> WAND_JIGSAW = registerBlock("wand_jigsaw", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> WAND_LOGIC = registerBlock("wand_logic", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> WAND_LOOT = registerBlock("wand_loot", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
     public static final RegistrySupplier<Block> WASTE_EARTH = registerBlock("waste_earth", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> WATZ_COOLER = registerBlock("watz_cooler", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
-    public static final RegistrySupplier<Block> WATZ_ELEMENT = registerBlock("watz_element", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
+    public static final RegistrySupplier<Block> WATZ_COOLER = registerBlock("watz_cooler", () -> new com.hbm_m.block.machines.WatzComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5,10), com.hbm_m.blockentity.machines.watz.WatzAssembly.Kind.COOLER));
+    public static final RegistrySupplier<Block> WATZ_ELEMENT = registerBlock("watz_element", () -> new com.hbm_m.block.machines.WatzComponentBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5,10), com.hbm_m.blockentity.machines.watz.WatzAssembly.Kind.ELEMENT));
     public static final RegistrySupplier<Block> WOOD_BARRIER = registerBlock("wood_barrier", () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE)));
 
     // --- WIP Machines (3D OBJ models) ---
@@ -2338,62 +2451,60 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> BAT9000 = registerBlockWithoutItem("bat9000",
             () -> new MachineBat9000Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f).requiresCorrectToolForDrops().noOcclusion().isSuffocating((state, world, pos) -> false)));
 
-    public static final RegistrySupplier<Block> BEAMLINE = registerBlock("beamline",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> BEAMLINE = acceleratorPart("beamline", com.hbm_m.block.machines.ParticleAcceleratorBlock.Kind.BEAMLINE);
 
     public static final RegistrySupplier<Block> BOILER = registerBlock("boiler",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> BOILER_FUSION = registerBlock("boiler_fusion",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> BOILER_FUSION = registerFusionAttachment("boiler_fusion",
+            () -> new com.hbm_m.block.machines.fusion.MachineFusionBoilerBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f,4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> BREEDER_FUSION = registerBlock("breeder_fusion",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> BREEDER_FUSION = registerFusionAttachment("breeder_fusion",
+            () -> new com.hbm_m.block.machines.fusion.MachineFusionBreederBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> CHIMNEY_BRICK = registerBlock("chimney_brick",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> CHIMNEY_INDUSTRIAL = registerBlock("chimney_industrial",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> CHIMNEY_INDUSTRIAL = registerMultiblockMachine("chimney_industrial",
+            () -> new com.hbm_m.block.machines.MachineChimneyIndustrialBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> COKER = registerBlock("coker",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> ASHPIT = registerMultiblockMachine("ashpit",
+            () -> new com.hbm_m.block.machines.MachineAshpitBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> COLLECTOR = registerBlock("collector",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> COKER = registerMultiblockMachine("coker",
+            () -> new com.hbm_m.block.machines.MachineCokerBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> COMBINATION_OVEN = registerBlock("combination_oven",
+    public static final RegistrySupplier<Block> COLLECTOR = registerFusionAttachment("collector",
+            () -> new com.hbm_m.block.machines.fusion.MachineFusionCollectorBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f,4.0f).sound(SoundType.METAL).noOcclusion()));
+
+    public static final RegistrySupplier<Block> COMBINATION_OVEN = registerMultiblockMachine("combination_oven",
             () -> new MachineCombinationOvenBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> COMBUSTION_ENGINE = registerBlock("combustion_engine",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> COMPRESSOR = registerBlock("compressor",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> COMPRESSOR = registerCompressor();
 
     public static final RegistrySupplier<Block> CONDENSER_POWERED = registerBlock("condenser_powered",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+            () -> new com.hbm_m.block.machines.MachinePoweredCondenserBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> CONVEYOR_PRESS = registerBlock("conveyor_press",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> COUPLER = registerBlock("coupler",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> COUPLER = registerFusionAttachment("coupler",
+            () -> new com.hbm_m.block.machines.fusion.MachineFusionCouplerBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f,4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> DETECTOR = registerBlock("detector",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> DETECTOR = acceleratorPart("detector", com.hbm_m.block.machines.ParticleAcceleratorBlock.Kind.DETECTOR);
 
     public static final RegistrySupplier<Block> DIESELGEN = registerBlock("dieselgen",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> DIPOLE = registerBlock("dipole",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> DIPOLE = acceleratorPart("dipole", com.hbm_m.block.machines.ParticleAcceleratorBlock.Kind.DIPOLE);
 
     public static final RegistrySupplier<Block> DRONE = registerBlock("drone",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> ELECTRIC_HEATER = registerBlock("electric_heater",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> ELECTRIC_HEATER = registerElectricHeater();
 
     public static final RegistrySupplier<Block> ELECTROLYSER = registerBlock("electrolyser",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
@@ -2402,7 +2513,8 @@ public class ModBlocks {
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> EXPOSURE_CHAMBER = registerBlock("exposure_chamber",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+            () -> new com.hbm_m.block.machines.ExposureChamberBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                    .strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> FENSU = registerBlock("fensu",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
@@ -2410,8 +2522,8 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> FENSU2 = registerBlock("fensu2",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> FIREBOX = registerBlock("firebox",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> FIREBOX = registerMultiblockMachine("firebox",
+            () -> new com.hbm_m.block.machines.HeaterFireboxBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> FRACTION_SPACER = registerBlock("fraction_spacer",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
@@ -2423,22 +2535,22 @@ public class ModBlocks {
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> HEATEX = registerBlock("heatex",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+            () -> new com.hbm_m.block.machines.HeatExBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> HEPHAESTUS = registerBlock("hephaestus",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> ICF = registerBlock("icf",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+            () -> new com.hbm_m.block.machines.icf.MachineIcfBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> INTAKE = registerBlock("intake",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+            () -> new com.hbm_m.block.machines.MachineIntakeBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion().isSuffocating((state, world, pos) -> false)));
 
-    public static final RegistrySupplier<Block> KLYSTRON = registerBlock("klystron",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> KLYSTRON = registerFusionAttachment("klystron",
+            () -> new com.hbm_m.block.machines.fusion.MachineFusionKlystronBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f,4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> MHDT = registerBlock("mhdt",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> MHDT = registerFusionAttachment("mhdt",
+            () -> new com.hbm_m.block.machines.fusion.MachineFusionMhdtBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> MICROWAVE = registerBlock("microwave",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
@@ -2455,17 +2567,15 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> ORBUS = registerBlock("orbus",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> ORE_SLOPPER = registerBlock("ore_slopper",
-            () -> new MachineOreSlopperBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> ORE_SLOPPER = registerOreSlopper();
 
-    public static final RegistrySupplier<Block> PLASMA_FORGE = registerBlock("plasma_forge",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> PLASMA_FORGE = registerFusionAttachment("plasma_forge",
+            () -> new com.hbm_m.block.machines.fusion.MachineFusionPlasmaForgeBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> PYROOVEN = registerBlock("pyrooven",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> PYROOVEN = registerMultiblockMachine("pyrooven",
+            () -> new com.hbm_m.block.machines.MachinePyroOvenBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> QUADRUPOLE = registerBlock("quadrupole",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> QUADRUPOLE = acceleratorPart("quadrupole", com.hbm_m.block.machines.ParticleAcceleratorBlock.Kind.QUADRUPOLE);
 
     public static final RegistrySupplier<Block> RADGEN = registerBlock("radgen",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
@@ -2474,22 +2584,23 @@ public class ModBlocks {
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> REACTOR_SMALL = registerBlock("reactor_small",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+            () -> new com.hbm_m.block.machines.ResearchReactorBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> RFC = registerBlock("rfc",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> RFC = acceleratorPart("rfc", com.hbm_m.block.machines.ParticleAcceleratorBlock.Kind.RF);
 
     public static final RegistrySupplier<Block> ROTARY_FURNACE = registerBlock("rotary_furnace",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+            () -> new com.hbm_m.block.machines.MachineRotaryFurnaceBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> SAWMILL = registerBlock("sawmill",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> SOLIDIFIER = registerBlock("solidifier",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> SOLIDIFIER = registerMultiblockMachine("solidifier",
+            () -> new com.hbm_m.block.machines.MachineSolidifierBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
-    public static final RegistrySupplier<Block> SOURCE = registerBlock("source",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistrySupplier<Block> OIL_SAND = registerBlock("ore_oil_sand",
+            () -> new com.hbm_m.block.generic.OilSandBlock(BlockBehaviour.Properties.copy(Blocks.SAND).strength(0.5f,1.0f).sound(SoundType.SAND)));
+
+    public static final RegistrySupplier<Block> SOURCE = acceleratorPart("source", com.hbm_m.block.machines.ParticleAcceleratorBlock.Kind.SOURCE);
 
     public static final RegistrySupplier<Block> STIRLING = registerBlock("stirling",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
@@ -2504,21 +2615,100 @@ public class ModBlocks {
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> TORUS = registerBlock("torus",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+            () -> new com.hbm_m.block.machines.fusion.MachineFusionTorusBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f,4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> TURBINEGAS = registerBlock("turbinegas",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> WATZ_PUMP = registerBlock("watz_pump",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+            () -> new com.hbm_m.block.machines.WatzPumpBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
 
     public static final RegistrySupplier<Block> CHUNGUS = registerBlock("chungus",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0f, 4.0f).sound(SoundType.METAL).noOcclusion()));
+
+    // New canonical weapon ids are appended so adding them does not renumber
+    // the already-published modernized registry ordering in old saves.
+    public static final RegistrySupplier<Block> NUKE_GADGET = registerBomb("nuke_gadget", "gadget");
+    public static final RegistrySupplier<Block> NUKE_BOY = registerBomb("nuke_boy", "little_boy");
+    public static final RegistrySupplier<Block> NUKE_MIKE = registerBomb("nuke_mike", "ivy_mike");
+    public static final RegistrySupplier<Block> NUKE_TSAR = registerBomb("nuke_tsar", "tsar_bomba");
+    public static final RegistrySupplier<Block> NUKE_CUSTOM = registerBomb("nuke_custom", "custom_nuke");
+    public static final RegistrySupplier<Block> NUKE_FLEIJA = registerBomb("nuke_fleija", "fleija");
+
+    // Appended after every published declaration: never insert missing legacy
+    // materials into the middle of existing block/item registration ordering.
+    public static final RegistrySupplier<Block> WATZ_END = registerBlock("watz_end", () -> new com.hbm_m.block.machines.WatzComponentBlock(
+            BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(5,10), com.hbm_m.blockentity.machines.watz.WatzAssembly.Kind.END));
+    public static final RegistrySupplier<Block> WATZ_MUD = registerBlockWithoutItem("watz_mud", () -> new com.hbm_m.block.generic.WatzMudBlock(
+            BlockBehaviour.Properties.copy(Blocks.WATER).randomTicks()));
+
+    private static RegistrySupplier<Block> registerBomb(String blockId, String definitionId) {
+        return registerBlock(blockId, () -> new DataDrivenBombBlock(
+                BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                        .strength(5.0F, 200.0F)
+                        .sound(SoundType.METAL)
+                        .noOcclusion(),
+                ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, definitionId)));
+    }
+
+    public static final RegistrySupplier<Block> GEM_RICH_BASALT = registerBlock("ore_basalt_gem",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.BASALT).strength(5.0F, 10.0F).requiresCorrectToolForDrops()));
+    public static final RegistrySupplier<Block> OSMIRIDIUM_TEKTITE = registerBlock("ore_tektite_osmiridium",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.STONE).strength(.5F).requiresCorrectToolForDrops()));
 
     private static <T extends Block> RegistrySupplier<T> registerBlock(String name, Supplier<T> block) {
         RegistrySupplier<T> toReturn = BLOCKS.register(name, block);
         registerBlockItem(name, toReturn);
         return toReturn;
+    }
+
+    private static RegistrySupplier<Block> registerSoyuzRailPad() {
+        RegistrySupplier<Block> block = BLOCKS.register("launchpad_soyuz", () ->
+                new com.hbm_m.block.machines.SoyuzRailPadBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).noOcclusion()));
+        ModItems.ITEMS.register("launchpad_soyuz", () ->
+                new com.hbm_m.multiblock.MultiblockBlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+
+    private static RegistrySupplier<Block> registerElectricHeater() {
+        RegistrySupplier<Block> block = BLOCKS.register("electric_heater", () ->
+                new com.hbm_m.block.machines.HeaterElectricBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                        .strength(4.0F, 4.0F).sound(SoundType.METAL).noOcclusion()));
+        ModItems.ITEMS.register("electric_heater", () ->
+                new com.hbm_m.multiblock.MultiblockBlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+
+    /** Same published IDs; the original facade offset requires a multiblock-aware item. */
+    private static RegistrySupplier<Block> registerLargeTurbine() {
+        RegistrySupplier<Block> block = BLOCKS.register("machine_large_turbine", () ->
+                new com.hbm_m.block.machines.MachineLargeTurbineBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                        .strength(5.0F, 10.0F).noOcclusion().isSuffocating((state, level, pos) -> false)));
+        ModItems.ITEMS.register("machine_large_turbine", () ->
+                new com.hbm_m.multiblock.MultiblockBlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+
+    private static RegistrySupplier<Block> registerOreSlopper() {
+        RegistrySupplier<Block> block=BLOCKS.register("ore_slopper",()->new MachineOreSlopperBlock(
+                BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0F,4.0F).sound(SoundType.METAL).noOcclusion()));
+        ModItems.ITEMS.register("ore_slopper",()->new com.hbm_m.multiblock.MultiblockBlockItem(block.get(),new Item.Properties()));
+        return block;
+    }
+
+    private static RegistrySupplier<Block> registerCompressor() {
+        RegistrySupplier<Block> block=BLOCKS.register("compressor",()->new com.hbm_m.block.machines.MachineCompressorBlock(
+                BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(4.0F,4.0F).sound(SoundType.METAL).noOcclusion()));
+        ModItems.ITEMS.register("compressor",()->new com.hbm_m.multiblock.MultiblockBlockItem(block.get(),new Item.Properties()));
+        return block;
+    }
+
+    private static RegistrySupplier<Block> registerFusionAttachment(String id,Supplier<Block> factory){
+        return registerMultiblockMachine(id,factory);
+    }
+
+    private static RegistrySupplier<Block> registerMultiblockMachine(String id,Supplier<Block> factory){
+        var block=BLOCKS.register(id,factory);ModItems.ITEMS.register(id,()->new com.hbm_m.multiblock.MultiblockBlockItem(block.get(),new Item.Properties()));return block;
     }
 
     private static <T extends Block> RegistrySupplier<T> registerBlockWithoutItem(String name, Supplier<T> block) {

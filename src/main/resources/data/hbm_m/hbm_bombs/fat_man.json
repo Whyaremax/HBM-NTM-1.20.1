@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "translation_key": "block.hbm_m.nuke_fat_man",
+  "gui_layout": "hbm_m:fat_man",
+  "breaks_bedrock": true,
+  "radius_config": "manRadius",
+  "fuse_ticks": 100,
+  "fallout": true,
+  "radiation": true,
+  "emp": false,
+  "mushroom_type": 0,
+  "components": [
+    "hbm_m:fat_man_explosive",
+    "hbm_m:fat_man_explosive",
+    "hbm_m:fat_man_explosive",
+    "hbm_m:fat_man_explosive",
+    "hbm_m:fat_man_igniter",
+    "hbm_m:fat_man_core"
+  ]
+}

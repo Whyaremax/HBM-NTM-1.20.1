@@ -751,7 +751,7 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
         }
 
         BlockPos receiverPos = getLinkerPos(linkSlot);
-        if (receiverPos == null) {
+        if (receiverPos == null || !level.hasChunkAt(receiverPos)) {
             return false;
         }
 

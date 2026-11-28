@@ -1,0 +1,43 @@
+{
+  "loader": "hbm_m:hev_armor_parts",
+  "model": "hbm_m:models/armor/hev.obj",
+  "textures": {
+    "default": "hbm_m:block/armor/hev_chest",
+    "particle": "hbm_m:block/armor/hev_chest",
+    "helmet": "hbm_m:block/armor/hev_helmet",
+    "chest": "hbm_m:block/armor/hev_chest",
+    "leftarm": "hbm_m:block/armor/hev_arm",
+    "rightarm": "hbm_m:block/armor/hev_arm",
+    "leftleg": "hbm_m:block/armor/hev_leg",
+    "rightleg": "hbm_m:block/armor/hev_leg",
+    "leftboot": "hbm_m:block/armor/hev_leg",
+    "rightboot": "hbm_m:block/armor/hev_leg"
+  },
+  "display": {
+    "gui": {
+      "rotation": [ 0, 180, 180 ],
+      "translation": [ 0, 4.5, 0 ],
+      "scale": [ 0.06, 0.06, 0.06 ]
+    },
+    "fixed": {
+      "rotation": [ 0, 180, 180 ],
+      "translation": [ 0, 4.5, 0 ],
+      "scale": [ 0.06, 0.06, 0.06 ]
+    },
+    "ground": {
+      "rotation": [ 30, 225, -180 ],
+      "translation": [ 0, 4.8, 0 ],
+      "scale": [ 0.03, 0.03, 0.03 ]
+    },
+    "firstperson_righthand": {
+      "rotation": [ 30, 225, -180 ],
+      "translation": [ 2, 2.8, 0 ],
+      "scale": [ 0.03, 0.03, 0.03 ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [ 30, 225, -180 ],
+      "translation": [ 0, 4.3, 0 ],
+      "scale": [ 0.025, 0.025, 0.025 ]
+    }
+  }
+}

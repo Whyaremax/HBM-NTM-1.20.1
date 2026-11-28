@@ -17,7 +17,9 @@ public class CrystallizerJeiRecipe {
     private final int duration;
 
     public CrystallizerJeiRecipe(CrystallizerRecipe recipe) {
-        this.inputs   = List.of(recipe.getInput().getItems());
+        this.inputs   = java.util.Arrays.stream(recipe.getInput().getItems())
+                .filter(recipe::matchesInput)
+                .map(stack -> stack.copyWithCount(recipe.getInputCount())).toList();
         this.output   = recipe.getOutput().copy();
         this.acid     = recipe.getAcid() != null ? recipe.getAcid() : FluidStack.empty();
         this.duration = recipe.getDuration();
@@ -31,6 +33,7 @@ public class CrystallizerJeiRecipe {
     public static List<CrystallizerJeiRecipe> fromAll() {
         return CrystallizerRecipes.getAll().stream()
                 .filter(r -> !r.getOutput().isEmpty())
+                .filter(r -> java.util.Arrays.stream(r.getInput().getItems()).anyMatch(r::matchesInput))
                 .map(CrystallizerJeiRecipe::new)
                 .toList();
     }

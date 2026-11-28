@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "STS",
+    "S S",
+    "STS"
+  ],
+  "key": {
+    "S": {
+      "tag": "forge:plates/steel",
+      "count": 1
+    },
+    "T": {
+      "tag": "forge:plates/titanium",
+      "count": 1
+    }
+  },
+  "result": {
+    "item": "hbm_m:tank_steel",
+    "count": 2
+  }
+}
+

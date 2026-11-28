@@ -1,6 +1,7 @@
 package com.hbm_m.datagen.recipes;
 //? if forge {
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -8,6 +9,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.block.generic.BlockAbsorber;
@@ -16,6 +18,7 @@ import com.hbm_m.item.ModItems;
 import com.hbm_m.item.tags_and_tiers.ModIngots;
 import com.hbm_m.item.tags_and_tiers.ModPowders;
 import com.hbm_m.item.tags_and_tiers.ModTags;
+import com.hbm_m.datagen.recipes.custom.ForgeMaterialCompat;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.platform.PlatformHooks;
 import net.minecraftforge.common.Tags;
@@ -24,14 +27,18 @@ import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.CriterionTriggerInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.SingleItemRecipeBuilder;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -55,8 +62,90 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
         registerAll(writer);
     }
 
+    private void registerDefenseConstruction(Consumer<FinishedRecipe> out) {
+        var concrete = ModBlocks.CONCRETE.get();
+        var rough = ModBlocks.CONCRETE_REBAR.get();
+        var hardened = ModBlocks.CONCRETE_SUPER.get();
+        var leadGlass = ModBlocks.GLASS_LEAD.get();
+        var ducrete = ModBlocks.DUCRETE.get();
+        var ducreteBricks = ModBlocks.BRICK_DUCRETE.get();
+        var reinforcedBrick = ModBlocks.REINFORCED_BRICK.get();
+        var concreteBrick = ModBlocks.BRICK_CONCRETE.get();
+        var obsidianBrick = ModBlocks.BRICK_OBSIDIAN.get();
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, rough, 5)
+                .pattern("CIC").pattern("IRI").pattern("CIC").define('C', concrete).define('I', Blocks.IRON_BARS)
+                .define('R', ModBlocks.REBAR.get())
+                .unlockedBy("has_concrete", has(concrete)).save(out, recipeId("crafting/concrete_rebar"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, hardened, 4)
+                .pattern("RSR").pattern("SOS").pattern("RSR").define('R', rough)
+                .define('S', forgePlate("steel")).define('O', Blocks.OBSIDIAN)
+                .unlockedBy("has_rough_concrete", has(rough)).save(out, recipeId("crafting/concrete_super"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, leadGlass, 4)
+                .pattern("GLG").pattern("LSL").pattern("GLG").define('G', ModBlocks.REINFORCED_GLASS.get())
+                .define('L', forgePlate("lead")).define('S', forgePlate("steel"))
+                .unlockedBy("has_lead_plate", has(forgePlate("lead"))).save(out, recipeId("crafting/glass_lead"));
+        // HBM-only hand-mixing fallback using the separation byproduct; unlike the legacy
+        // plant bill this does not depend on a missing ferrouranium production route.
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ducrete, 4)
+                .pattern("CLC").pattern("LUL").pattern("CLC").define('C', concrete)
+                .define('L', forgePlate("lead")).define('U', ModItems.NUGGET_U238.get())
+                .unlockedBy("has_depleted_uranium", has(ModItems.NUGGET_U238.get())).save(out, recipeId("crafting/ducrete"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ducreteBricks, 4)
+                .pattern("CDC").pattern("DLD").pattern("CDC").define('C', Items.CLAY_BALL).define('D', ducrete)
+                .define('L', forgePlate("lead")).unlockedBy("has_ducrete", has(ducrete))
+                .save(out, recipeId("crafting/brick_ducrete"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.REINFORCED_DUCRETE.get(), 4)
+                .pattern("DSD").pattern("SUS").pattern("DSD").define('D', ducreteBricks)
+                .define('S', forgePlate("steel")).define('U', ModItems.BILLET_U238.get())
+                .unlockedBy("has_ducrete_brick", has(ducreteBricks)).save(out, recipeId("crafting/reinforced_ducrete"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, reinforcedBrick, 4)
+                .pattern("IBI").pattern("BIB").pattern("IBI").define('I', Blocks.IRON_BARS).define('B', concreteBrick)
+                .unlockedBy("has_concrete_brick", has(concreteBrick)).save(out, recipeId("crafting/reinforced_brick"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.BRICK_COMPOUND.get(), 4)
+                .pattern("SBS").pattern("BTB").pattern("SBS").define('S', ModItems.BOLT_STEEL.get())
+                .define('B', reinforcedBrick).define('T', Ingredient.of(ModItems.COAL_TAR.get(), ModItems.WOOD_TAR.get(),
+                        ModItems.PARAFFIN_TAR.get(), ModItems.CRUDE_TAR.get(), ModItems.CRACK_TAR.get()))
+                .unlockedBy("has_reinforced_brick", has(reinforcedBrick)).save(out, recipeId("crafting/brick_compound"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, obsidianBrick, 4)
+                .pattern("IOI").pattern("OIO").pattern("IOI").define('I', Blocks.IRON_BARS).define('O', Blocks.OBSIDIAN)
+                .unlockedBy("has_obsidian", has(Blocks.OBSIDIAN)).save(out, recipeId("crafting/brick_obsidian"));
+
+        for (var parts : List.of(
+                List.of(ModBlocks.CONCRETE_SUPER, ModBlocks.CONCRETE_SUPER_SLAB, ModBlocks.CONCRETE_SUPER_STAIRS),
+                List.of(ModBlocks.CONCRETE_SUPER_M0, ModBlocks.CONCRETE_SUPER_M0_SLAB, ModBlocks.CONCRETE_SUPER_M0_STAIRS),
+                List.of(ModBlocks.CONCRETE_SUPER_M1, ModBlocks.CONCRETE_SUPER_M1_SLAB, ModBlocks.CONCRETE_SUPER_M1_STAIRS),
+                List.of(ModBlocks.CONCRETE_SUPER_M2, ModBlocks.CONCRETE_SUPER_M2_SLAB, ModBlocks.CONCRETE_SUPER_M2_STAIRS),
+                List.of(ModBlocks.CONCRETE_SUPER_M3, ModBlocks.CONCRETE_SUPER_M3_SLAB, ModBlocks.CONCRETE_SUPER_M3_STAIRS),
+                List.of(ModBlocks.CONCRETE_SUPER_BROKEN, ModBlocks.CONCRETE_SUPER_BROKEN_SLAB, ModBlocks.CONCRETE_SUPER_BROKEN_STAIRS),
+                List.of(ModBlocks.CONCRETE_REBAR, ModBlocks.CONCRETE_REBAR_SLAB, ModBlocks.CONCRETE_REBAR_STAIRS),
+                List.of(ModBlocks.BRICK_DUCRETE, ModBlocks.BRICK_DUCRETE_SLAB, ModBlocks.BRICK_DUCRETE_STAIRS),
+                List.of(ModBlocks.BRICK_OBSIDIAN, ModBlocks.BRICK_OBSIDIAN_SLAB, ModBlocks.BRICK_OBSIDIAN_STAIRS))) {
+            var base = parts.get(0).get();
+            SingleItemRecipeBuilder.stonecutting(Ingredient.of(base), RecipeCategory.BUILDING_BLOCKS, parts.get(1).get(), 2)
+                    .unlockedBy("has_base", has(base)).save(out, recipeId("stonecutting/" + parts.get(1).getId().getPath()));
+            SingleItemRecipeBuilder.stonecutting(Ingredient.of(base), RecipeCategory.BUILDING_BLOCKS, parts.get(2).get())
+                    .unlockedBy("has_base", has(base)).save(out, recipeId("stonecutting/" + parts.get(2).getId().getPath()));
+        }
+        for (var aged : List.of(ModBlocks.CONCRETE_SUPER_M0, ModBlocks.CONCRETE_SUPER_M1,
+                ModBlocks.CONCRETE_SUPER_M2, ModBlocks.CONCRETE_SUPER_M3, ModBlocks.CONCRETE_SUPER_BROKEN)) {
+            SingleItemRecipeBuilder.stonecutting(Ingredient.of(hardened), RecipeCategory.BUILDING_BLOCKS, aged.get())
+                    .unlockedBy("has_super_concrete", has(hardened)).save(out, recipeId("stonecutting/" + aged.getId().getPath()));
+        }
+        for (var glazing : List.of(List.of(ModBlocks.REINFORCED_GLASS, ModBlocks.REINFORCED_GLASS_PANE),
+                List.of(ModBlocks.REINFORCED_LAMINATE, ModBlocks.REINFORCED_LAMINATE_PANE))) {
+            var base = glazing.get(0).get();
+            ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, glazing.get(1).get(), 16)
+                    .pattern("GGG").pattern("GGG").define('G', base).unlockedBy("has_glass", has(base))
+                    .save(out, recipeId("crafting/" + glazing.get(1).getId().getPath()));
+        }
+    }
+
     //ЗАРЕГЕСТРИРУЙ ТУТ СВОИ РЕЦЕПТЫ, ИНАЧЕ НЕ ПРОСТИТ
     private void registerAll(@NotNull Consumer<FinishedRecipe> writer) {
+        // Apply the same narrowly-scoped material-form compatibility used by
+        // machine builders to every vanilla recipe input. Outputs and special
+        // HBM components are untouched.
+        writer = materialCompatibleWriter(writer);
         registerToolAndArmorSets(writer);
         registerCrates(writer);
         registerCoil(writer);
@@ -64,11 +153,446 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
         registerStamps(writer);
         registerGrenades(writer);
         registerUtilityRecipes(writer);
+        registerDefenseConstruction(writer);
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.ANVIL_MURKY.get())
+                .pattern("UUU").pattern("UAU").pattern("UUU")
+                .define('U', ModItems.UNDEFINED.get()).define('A', ModBlocks.ANVIL_STEEL.get())
+                .unlockedBy("has_undefined", has(ModItems.UNDEFINED.get()))
+                .save(writer, recipeId("armor/anvil_murky"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.RADAR_LINKER.get())
+                .pattern("D").pattern("C").pattern("S")
+                .define('D', ModItems.CRT_DISPLAY.get())
+                .define('C', forgeCircuit("basic"))
+                .define('S', forgePlate("steel"))
+                .unlockedBy("has_crt_display", has(ModItems.CRT_DISPLAY.get()))
+                .save(writer, recipeId("crafting/radar_linker"));
+        registerNativeFluidNetworkRecipes(writer);
         registerPowderCooking(writer);
         registerOreAndRawCooking(writer);
         registerMeteoriteSword(writer);
         registerBilletNuggetPairs(writer);
         registerTurretRecipes(writer);
+        registerBombComponentRecipes(writer);
+        RBMKRecipeGenerator.generate(writer);
+        CommonResourceRecipeGenerator.generate(writer);
+        MeteoriteMetallurgyRecipes.generate(writer);
+        ChainsteelRecipes.generate(writer);
+        AcceleratorFeedstockRecipes.generate(writer);
+        NuclearProgressionRecipeGenerator.generate(writer);
+        TinkersResourceRecipes.generate(writer);
+        ArmorProgressionRecipes.generate(writer);
+        var boxcars = ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.BOOK_OF_.get())
+                .requires(ModItems.EGG_BALEFIRE.get()).unlockedBy("has_boxcars_page", has(ModItems.BOXCAR_PAGES.get(0).get()));
+        ModItems.BOXCAR_PAGES.forEach(page -> boxcars.requires(page.get()));
+        boxcars.save(writer, recipeId("crafting/book_of_boxcars"));
+        // Preserve the old registry ID while giving existing placeholder items
+        // a lossless path to the functioning multiblock item.
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.CRYSTALLIZER.get())
+                .requires(ModBlocks.MACHINE_CRYSTALLIZER.get())
+                .unlockedBy("has_legacy_acidizer", has(ModBlocks.MACHINE_CRYSTALLIZER.get()))
+                .save(writer, recipeId("crafting/upgrade_legacy_acidizer"));
+    }
+
+    private void registerNativeFluidNetworkRecipes(Consumer<FinishedRecipe> writer) {
+        // Translate the original NEO duct/identifier and steel barrel bills to
+        // the published 1.20.1 item IDs. Ducts are configured after crafting.
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.FLUID_DUCT.get(), 8)
+                .pattern("SAS").pattern("   ").pattern("SAS")
+                .define('S', forgePlate("steel")).define('A', forgePlate("aluminum"))
+                .unlockedBy("has_steel_plate", has(forgePlate("steel")))
+                .save(writer, recipeId("crafting/fluid_duct"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.FLUID_IDENTIFIER.get())
+                .pattern("D").pattern("C").pattern("P")
+                .define('D', Tags.Items.DYES).define('C', ModItems.VACUUM_TUBE.get()).define('P', forgePlate("iron"))
+                .unlockedBy("has_vacuum_tube", has(ModItems.VACUUM_TUBE.get()))
+                .save(writer, recipeId("crafting/fluid_identifier"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.BARREL_STEEL.get())
+                .pattern("IPI").pattern("I I").pattern("IPI")
+                .define('I', forgePlate("steel")).define('P', forgeIngot("steel"))
+                .unlockedBy("has_steel_plate", has(forgePlate("steel")))
+                .save(writer, recipeId("crafting/barrel_steel"));
+        // These are the original fixed WATER sources, not the admin-only
+        // untyped infinite fluid barrel. Vanilla returns the empty buckets.
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.INFINITE_WATER_500.get())
+                .pattern("AAA").pattern("WDW").pattern("AAA")
+                .define('A', forgePlate("aluminum")).define('W', Items.WATER_BUCKET).define('D', Items.DIAMOND)
+                .unlockedBy("has_water_bucket", has(Items.WATER_BUCKET))
+                .save(writer, recipeId("crafting/inf_water"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.INFINITE_WATER_5000.get())
+                .pattern("BPB").pattern("PSP").pattern("BPB")
+                .define('B', ModItems.INFINITE_WATER_500.get()).define('P', ModItems.PIPE_STEEL.get())
+                .define('S', ModItems.SHELL_STEEL.get())
+                .unlockedBy("has_water_source", has(ModItems.INFINITE_WATER_500.get()))
+                .save(writer, recipeId("crafting/inf_water_mk2"));
+    }
+
+    private void registerBombComponentRecipes(Consumer<FinishedRecipe> writer) {
+        registerBombMaterialConversions(writer);
+
+        // Legacy PowderRecipes: coal dust + sand -> two flux. The Forge tags
+        // keep the ordinary feedstocks interchangeable with pack materials.
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.POWDER_FLUX.get(), 2)
+                .requires(forgeDust("coal"))
+                .requires(Tags.Items.SAND)
+                .unlockedBy("has_coal_dust", has(forgeDust("coal")))
+                .save(writer, recipeId("crafting/flux_powder_from_coal"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.DUCTTAPE.get(), 4)
+                .pattern("F")
+                .pattern("P")
+                .pattern("S")
+                .define('F', Items.STRING)
+                .define('P', Items.PAPER)
+                .define('S', Items.SLIME_BALL)
+                .unlockedBy(getHasName(Items.SLIME_BALL), has(Items.SLIME_BALL))
+                .save(writer, recipeId("crafting/ducttape"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModBlocks.DET_CORD.get(), 4)
+                .pattern(" P ")
+                .pattern("PGP")
+                .pattern(" P ")
+                .define('P', Items.PAPER)
+                .define('G', Items.GUNPOWDER)
+                .unlockedBy(getHasName(Items.GUNPOWDER), has(Items.GUNPOWDER))
+                .save(writer, recipeId("crafting/det_cord"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.IGNITER.get())
+                .pattern(" R ")
+                .pattern("LCL")
+                .pattern(" S ")
+                .define('R', Items.REDSTONE_TORCH)
+                .define('L', Items.LEVER)
+                .define('C', forgeCircuit("advanced"))
+                .define('S', forgePlate("steel"))
+                .unlockedBy(getHasName(Items.REDSTONE_TORCH), has(Items.REDSTONE_TORCH))
+                .save(writer, recipeId("crafting/bomb_igniter"));
+
+        TagKey<Item> steelPlates = TagKey.create(Registries.ITEM,
+                ResourceLocation.fromNamespaceAndPath("forge", "plates/steel"));
+        TagKey<Item> plasticExplosives = TagKey.create(Registries.ITEM,
+                ResourceLocation.fromNamespaceAndPath("forge", "ingots/plastic_explosive"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModBlocks.DET_CHARGE.get())
+                .pattern("PDP")
+                .pattern("DTD")
+                .pattern("PDP")
+                .define('P', steelPlates)
+                .define('D', ModBlocks.DET_CORD.get())
+                .define('T', plasticExplosives)
+                .unlockedBy(getHasName(ModBlocks.DET_CORD.get()), has(ModBlocks.DET_CORD.get()))
+                .save(writer, recipeId("crafting/det_charge"));
+
+        // 1.7.10 WeaponRecipes: two demolition charges are strapped around a
+        // redstone trigger with duct tape. Twelve of these fill the N2 mine.
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.N2_CHARGE.get())
+                .pattern(" D ")
+                .pattern("ERE")
+                .pattern(" D ")
+                .define('D', ModItems.DUCTTAPE.get())
+                .define('E', ModBlocks.DET_CHARGE.get())
+                .define('R', Blocks.REDSTONE_BLOCK)
+                .unlockedBy(getHasName(ModBlocks.DET_CHARGE.get()), has(ModBlocks.DET_CHARGE.get()))
+                .save(writer, recipeId("crafting/n2_charge"));
+
+        // Shared bomb body parts. The original recipes treated these as material
+        // forms, so use Forge tags here instead of pinning them to HBM ingots and
+        // plates. This allows equivalent Mekanism/Thermal/other-mod materials.
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.FINS_FLAT.get())
+                .pattern("IP")
+                .pattern("PP")
+                .pattern("IP")
+                .define('I', forgeIngot("steel"))
+                .define('P', forgePlate("steel"))
+                .unlockedBy("has_steel_plate", has(forgePlate("steel")))
+                .save(writer, recipeId("crafting/fins_flat"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.FINS_SMALL_STEEL.get())
+                .pattern(" PP")
+                .pattern("PII")
+                .pattern(" PP")
+                .define('I', forgeIngot("steel"))
+                .define('P', forgePlate("steel"))
+                .unlockedBy("has_steel_plate", has(forgePlate("steel")))
+                .save(writer, recipeId("crafting/fins_small_steel"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.FINS_BIG_STEEL.get())
+                .pattern(" PI")
+                .pattern("III")
+                .pattern(" PI")
+                .define('I', forgeIngot("steel"))
+                .define('P', forgePlate("steel"))
+                .unlockedBy("has_steel_plate", has(forgePlate("steel")))
+                .save(writer, recipeId("crafting/fins_big_steel"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.FINS_TRI_STEEL.get())
+                .pattern(" PI")
+                .pattern("IIB")
+                .pattern(" PI")
+                .define('I', forgeIngot("steel"))
+                .define('P', forgePlate("steel"))
+                .define('B', forgeStorageBlock("steel"))
+                .unlockedBy("has_steel_plate", has(forgePlate("steel")))
+                .save(writer, recipeId("crafting/fins_tri_steel"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.FINS_QUAD_TITANIUM.get())
+                .pattern(" PP")
+                .pattern("III")
+                .pattern(" PP")
+                .define('I', forgeIngot("titanium"))
+                .define('P', forgePlate("titanium"))
+                .unlockedBy("has_titanium_plate", has(forgePlate("titanium")))
+                .save(writer, recipeId("crafting/fins_quad_titanium"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.SPHERE_STEEL.get())
+                .pattern("PIP")
+                .pattern("I I")
+                .pattern("PIP")
+                .define('I', forgeIngot("steel"))
+                .define('P', forgePlate("steel"))
+                .unlockedBy("has_steel_plate", has(forgePlate("steel")))
+                .save(writer, recipeId("crafting/sphere_steel"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.PEDESTAL.get())
+                .pattern("BBB").pattern(" C ").pattern("BBB")
+                .define('B', Blocks.STONE_BRICKS).define('C', Blocks.CHISELED_STONE_BRICKS)
+                .unlockedBy("has_chiseled_stone_bricks", has(Blocks.CHISELED_STONE_BRICKS))
+                .save(writer, recipeId("crafting/pedestal"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.PEDESTAL_STEEL.get())
+                .pattern("P P")
+                .pattern("P P")
+                .pattern("III")
+                .define('I', forgeIngot("steel"))
+                .define('P', forgePlate("steel"))
+                .unlockedBy("has_steel_plate", has(forgePlate("steel")))
+                .save(writer, recipeId("crafting/pedestal_steel"));
+
+        registerShellRecipe(writer, ModItems.SHELL_STEEL.get(), "steel", "shell_steel");
+        registerShellRecipe(writer, ModItems.SHELL_ALUMINUM.get(), "aluminum", "shell_aluminum");
+        registerShellRecipe(writer, ModItems.SHELL_TITANIUM.get(), "titanium", "shell_titanium");
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.PLATE_POLYMER.get(), 4)
+                .requires(Ingredient.of(forgeIngot("polymer")), 2)
+                .unlockedBy("has_polymer", has(forgeIngot("polymer")))
+                .save(writer, recipeId("crafting/plate_polymer"));
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.COMBAT, ModItems.CORDITE.get(), 4)
+                .requires(Items.GUNPOWDER, 2)
+                .requires(Items.PAPER)
+                .requires(Items.STRING)
+                .unlockedBy(getHasName(Items.GUNPOWDER), has(Items.GUNPOWDER))
+                .save(writer, recipeId("crafting/cordite"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.NEUTRON_REFLECTOR.get(), 4)
+                .pattern("TT")
+                .pattern("TT")
+                .define('T', forgeIngot("tungsten"))
+                .unlockedBy("has_tungsten", has(forgeIngot("tungsten")))
+                .save(writer, recipeId("crafting/neutron_reflector"));
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.BIOMASS.get(), 4)
+                .requires(Ingredient.of(ItemTags.LEAVES), 4)
+                .unlockedBy("has_leaves", has(ItemTags.LEAVES))
+                .save(writer, recipeId("crafting/biomass"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.BIOMASS_COMPRESSED.get())
+                .pattern("BB")
+                .pattern("BB")
+                .define('B', ModItems.BIOMASS.get())
+                .unlockedBy(getHasName(ModItems.BIOMASS.get()), has(ModItems.BIOMASS.get()))
+                .save(writer, recipeId("crafting/biomass_compressed"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.CELL_EMPTY.get(), 4)
+                .pattern("IGI")
+                .pattern("G G")
+                .pattern("IGI")
+                .define('I', forgeIngot("iron"))
+                .define('G', Tags.Items.GLASS_PANES)
+                .unlockedBy("has_iron", has(forgeIngot("iron")))
+                .save(writer, recipeId("crafting/cell_empty"));
+
+        // Late-game Balefire ingredients. These are intentionally HBM outputs,
+        // but their ordinary material inputs remain tag-interchangeable.
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.POWDER_MAGIC.get(), 4)
+                .requires(Items.ENCHANTED_BOOK)
+                .unlockedBy(getHasName(Items.ENCHANTED_BOOK), has(Items.ENCHANTED_BOOK))
+                .save(writer, recipeId("crafting/magic_powder"));
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.POWDER_SPARK_MIX.get(), 4)
+                .requires(forgeDust("desh"))
+                .requires(Items.REDSTONE)
+                .requires(Items.GLOWSTONE_DUST)
+                .unlockedBy("has_desh_dust", has(forgeDust("desh")))
+                .save(writer, recipeId("crafting/spark_mix_powder"));
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.NUGGET_EUPHEMIUM.get(), 9)
+                .requires(forgeIngot("euphemium"))
+                .unlockedBy("has_euphemium", has(forgeIngot("euphemium")))
+                .save(writer, recipeId("crafting/nugget_euphemium"));
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.POWDER_BALEFIRE.get(), 2)
+                .requires(ModItems.POWDER_SPARK_MIX.get())
+                .requires(ModItems.POWDER_MAGIC.get())
+                .requires(forgeNugget("euphemium"))
+                .unlockedBy(getHasName(ModItems.POWDER_SPARK_MIX.get()), has(ModItems.POWDER_SPARK_MIX.get()))
+                .save(writer, recipeId("crafting/balefire_powder"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.EGG_BALEFIRE_SHARD.get())
+                .pattern("BB")
+                .pattern("BB")
+                .define('B', ModItems.POWDER_BALEFIRE.get())
+                .unlockedBy(getHasName(ModItems.POWDER_BALEFIRE.get()), has(ModItems.POWDER_BALEFIRE.get()))
+                .save(writer, recipeId("crafting/egg_balefire_shard"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.EGG_BALEFIRE.get())
+                .pattern("BBB")
+                .pattern("BBB")
+                .pattern("BBB")
+                .define('B', ModItems.EGG_BALEFIRE_SHARD.get())
+                .unlockedBy(getHasName(ModItems.EGG_BALEFIRE_SHARD.get()), has(ModItems.EGG_BALEFIRE_SHARD.get()))
+                .save(writer, recipeId("crafting/egg_balefire"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.BATTERY_SPARK.get())
+                .pattern("DWD")
+                .pattern("WSW")
+                .pattern("DCD")
+                .define('D', forgePlate("dineutronium"))
+                .define('W', forgeWire("magnetized_tungsten"))
+                .define('S', ModItems.POWDER_SPARK_MIX.get())
+                .define('C', forgeCircuit("advanced"))
+                .unlockedBy("has_dineutronium_plate", has(forgePlate("dineutronium")))
+                .save(writer, recipeId("crafting/battery_spark"));
+
+        // Custom Nuke modules are reusable data-validated components. Their
+        // metal and circuit requirements accept any member of the Forge tag.
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CUSTOM_TNT.get())
+                .pattern("CHC")
+                .pattern("HIH")
+                .pattern("CHC")
+                .define('C', forgePlate("copper"))
+                .define('H', forgeIngot("high_explosive"))
+                .define('I', forgeIngot("iron"))
+                .unlockedBy("has_high_explosive", has(forgeIngot("high_explosive")))
+                .save(writer, recipeId("crafting/custom_tnt"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CUSTOM_NUKE.get())
+                .pattern("CLC")
+                .pattern("LUL")
+                .pattern("CLC")
+                .define('C', forgePlate("copper"))
+                .define('L', forgePlate("lead"))
+                .define('U', forgeIngot("u235"))
+                .unlockedBy("has_u235", has(forgeIngot("u235")))
+                .save(writer, recipeId("crafting/custom_nuke"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CUSTOM_NUKE.get())
+                .pattern("CLC")
+                .pattern("LPL")
+                .pattern("CLC")
+                .define('C', forgePlate("copper"))
+                .define('L', forgePlate("lead"))
+                .define('P', forgeIngot("pu239"))
+                .unlockedBy("has_pu239", has(forgeIngot("pu239")))
+                .save(writer, recipeId("crafting/custom_nuke_from_plutonium"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CUSTOM_HYDRO.get())
+                .pattern("CLC")
+                .pattern("ITI")
+                .pattern("CLC")
+                .define('C', forgePlate("copper"))
+                .define('L', forgePlate("lead"))
+                .define('I', forgeIngot("iron"))
+                .define('T', ModItems.CELL_TRITIUM.get())
+                .unlockedBy(getHasName(ModItems.CELL_TRITIUM.get()), has(ModItems.CELL_TRITIUM.get()))
+                .save(writer, recipeId("crafting/custom_hydro"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CUSTOM_AMAT.get())
+                .pattern("CAC")
+                .pattern("AMA")
+                .pattern("CAC")
+                .define('C', forgePlate("copper"))
+                .define('A', forgePlate("aluminum"))
+                .define('M', ModItems.CELL_ANTIMATTER.get())
+                .unlockedBy(getHasName(ModItems.CELL_ANTIMATTER.get()), has(ModItems.CELL_ANTIMATTER.get()))
+                .save(writer, recipeId("crafting/custom_amat"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CUSTOM_DIRTY.get())
+                .pattern("CLC")
+                .pattern("LWL")
+                .pattern("CLC")
+                .define('C', forgePlate("copper"))
+                .define('L', forgePlate("lead"))
+                .define('W', ModItems.NUCLEAR_WASTE.get())
+                .unlockedBy(getHasName(ModItems.NUCLEAR_WASTE.get()), has(ModItems.NUCLEAR_WASTE.get()))
+                .save(writer, recipeId("crafting/custom_dirty"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CUSTOM_SCHRAB.get())
+                .pattern("CLC")
+                .pattern("LSL")
+                .pattern("CLC")
+                .define('C', forgePlate("copper"))
+                .define('L', forgePlate("lead"))
+                .define('S', forgeIngot("schrabidium"))
+                .unlockedBy("has_schrabidium", has(forgeIngot("schrabidium")))
+                .save(writer, recipeId("crafting/custom_schrab"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CUSTOM_FALL.get())
+                .pattern("RAR")
+                .pattern("CSC")
+                .pattern("RAR")
+                .define('R', forgeIngot("rubber"))
+                .define('A', forgePlate("advanced_alloy"))
+                .define('C', forgeWire("copper"))
+                .define('S', ModItems.SHELL_STEEL.get())
+                .unlockedBy("has_advanced_alloy_plate", has(forgePlate("advanced_alloy")))
+                .save(writer, recipeId("crafting/custom_fall"));
+    }
+
+    /**
+     * Lossless nine-to-one material-form conversions used by the bomb chain.
+     * The previous billet-only recipes could not turn a freshly smelted isotope
+     * ingot into the nuggets required by bomb cores.
+     */
+    private void registerBombMaterialConversions(Consumer<FinishedRecipe> writer) {
+        registerIngotNuggetPair(writer, ModItems.getIngot(ModIngots.BERYLLIUM).get(),
+                ModItems.NUGGET_BERYLLIUM.get(), "beryllium");
+        registerIngotNuggetPair(writer, ModItems.getIngot(ModIngots.URANIUM).get(),
+                ModItems.NUGGET_URANIUM.get(), "uranium");
+        registerIngotNuggetPair(writer, ModItems.getIngot(ModIngots.URANIUM235).get(),
+                ModItems.NUGGET_U235.get(), "u235");
+        registerIngotNuggetPair(writer, ModItems.getIngot(ModIngots.URANIUM238).get(),
+                ModItems.NUGGET_U238.get(), "u238");
+        registerIngotNuggetPair(writer, ModItems.getIngot(ModIngots.PLUTONIUM).get(),
+                ModItems.NUGGET_PLUTONIUM.get(), "plutonium");
+        registerIngotNuggetPair(writer, ModItems.getIngot(ModIngots.PLUTONIUM239).get(),
+                ModItems.NUGGET_PU239.get(), "pu239");
+        registerIngotNuggetPair(writer, ModItems.getIngot(ModIngots.PLUTONIUM240).get(),
+                ModItems.NUGGET_PU240.get(), "pu240");
+        registerIngotNuggetPair(writer, ModItems.getIngot(ModIngots.NEPTUNIUM).get(),
+                ModItems.NUGGET_NEPTUNIUM.get(), "neptunium");
+        registerIngotNuggetPair(writer, ModItems.getIngot(ModIngots.SCHRABIDIUM).get(),
+                ModItems.NUGGET_SCHRABIDIUM.get(), "schrabidium");
+        registerIngotNuggetPair(writer, ModItems.getIngot(ModIngots.SOLINIUM).get(),
+                ModItems.NUGGET_SOLINIUM.get(), "solinium");
+        registerIngotNuggetPair(writer, ModItems.getIngot(ModIngots.EUPHEMIUM).get(),
+                ModItems.NUGGET_EUPHEMIUM.get(), "euphemium");
+        registerIngotNuggetPair(writer, ModItems.getIngot(ModIngots.DINEUTRONIUM).get(),
+                ModItems.NUGGET_DINEUTRONIUM.get(), "dineutronium");
+    }
+
+    private void registerIngotNuggetPair(Consumer<FinishedRecipe> writer, Item ingot, Item nugget,
+                                         String material) {
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ingot)
+                .pattern("###")
+                .pattern("###")
+                .pattern("###")
+                .define('#', forgeNugget(material))
+                .unlockedBy("has_" + material + "_nugget", has(forgeNugget(material)))
+                .save(writer, recipeId("crafting/ingot_" + material + "_from_nuggets"));
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, nugget, 9)
+                .requires(forgeIngot(material))
+                .unlockedBy("has_" + material + "_ingot", has(forgeIngot(material)))
+                .save(writer, recipeId("crafting/nugget_" + material + "_from_ingot"));
     }
 
     //Sentry-Turret + MVP-Munition (Original-Rezept aus WeaponRecipes.java, GUNMETAL.mechanism() -> generisches PART_MECHANISM)
@@ -300,9 +824,9 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .pattern("$$$")
                 .pattern("###")
                 .pattern("$$$")
-                .define('#', ModItems.PLATE_LEAD.get())
-                .define('$', ModItems.PLATE_STEEL.get())
-                .unlockedBy(getHasName(ModItems.PLATE_LEAD.get()), has(ModItems.PLATE_IRON.get()))
+                .define('#', forgePlate("lead"))
+                .define('$', forgePlate("steel"))
+                .unlockedBy("has_lead_plate", has(forgePlate("lead")))
                 .save(writer, recipeId("crafting/door_bunker"));
 
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModBlocks.METAL_DOOR.get())
@@ -435,7 +959,7 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .pattern("###")
                 .pattern("%$@")
                 .pattern("%&&")
-                .define('%', ModItems.WIRE_GOLD.get())
+                .define('%', forgeWire("gold"))
                 .define('#', Items.GOLD_INGOT)
                 .define('$', ModItems.INTEGRATED_CIRCUIT.get())
                 .define('&', ModItems.getIngot(ModIngots.BERYLLIUM).get())
@@ -486,20 +1010,6 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .unlockedBy(getHasName(ModItems.RANGEFINDER.get()), has(ModItems.RANGEFINDER.get()))
                 .save(writer, recipeId("crafting/designator_range"));
 
-        // TODO: временная заглушка — заменить на литьё из плутония, когда переработка будет портирована
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.BILLET_PLUTONIUM.get())
-                .requires(ModItems.getIngot(ModIngots.URANIUM).get(), 6)
-                .requires(ModItems.getIngot(ModIngots.LEAD).get(), 3)
-                .unlockedBy(getHasName(ModItems.getIngot(ModIngots.URANIUM).get()), has(ModItems.getIngot(ModIngots.URANIUM).get()))
-                .save(writer, recipeId("crafting/billet_plutonium_stub"));
-
-        // TODO: временная заглушка — заменить на ass.mancore в сборочной машине
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.FAT_MAN_CORE.get())
-                .requires(ModItems.BILLET_PLUTONIUM.get(), 1)
-                .requires(ModItems.getIngot(ModIngots.BERYLLIUM).get(), 2)
-                .unlockedBy(getHasName(ModItems.BILLET_PLUTONIUM.get()), has(ModItems.BILLET_PLUTONIUM.get()))
-                .save(writer, recipeId("crafting/fat_man_core_stub"));
-
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.CRT_DISPLAY.get(), 4)
                 .pattern(" # ")
                 .pattern("$@$")
@@ -516,7 +1026,7 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .pattern("@  ")
                 .pattern("%  ")
                 .define('#', ModItems.INSULATOR.get())
-                .define('%', Ingredient.of(ModItems.WIRE_COPPER.get(), ModItems.WIRE_GOLD.get()))
+                .define('%', forgeWire("any"))
                 .define('@', ModItems.SILICON_CIRCUIT.get())
                 .unlockedBy(getHasName(ModItems.SILICON_CIRCUIT.get()), has(ModItems.SILICON_CIRCUIT.get()))
                 .save(writer, recipeId("crafting/microchip"));
@@ -556,7 +1066,7 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .define('&', ModItems.PLATE_STEEL.get())
                 .define('@', Items.COPPER_INGOT)
                 .define('$', ModItems.ANALOG_CIRCUIT.get())
-                .define('#', ModItems.WIRE_GOLD.get())
+                .define('#', forgeWire("gold"))
                 .unlockedBy(getHasName(ModItems.ANALOG_CIRCUIT.get()), has(ModItems.ANALOG_CIRCUIT.get()))
                 .save(writer, recipeId("crafting/oil_detector"));
 
@@ -623,10 +1133,10 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .unlockedBy(getHasName(Items.IRON_INGOT), has(Items.IRON_INGOT))
                 .save(writer, recipeId("crafting/bolt_steel"));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.BOLT_HIGHSPEED_STEEL.get(), 16)
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.BOLT_DURA.get(), 16)
                 .pattern("$")
                 .pattern("$")
-                .define('$', ModItems.getIngot(ModIngots.DURA_STEEL).get())
+                .define('$', forgeIngot("dura_steel"))
                 .unlockedBy(getHasName(ModItems.getIngot(ModIngots.DURA_STEEL).get()), has(ModItems.getIngot(ModIngots.DURA_STEEL).get()))
                 .save(writer, recipeId("crafting/bolt_highspeed_steel"));
 
@@ -645,16 +1155,16 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .pattern("#")
                 .pattern("@")
                 .define('$', Ingredient.of(Tags.Items.GLASS_PANES))
-                .define('#', ModItems.WIRE_TUNGSTEN.get())
+                .define('#', forgeWire("tungsten"))
                 .define('@', ModItems.INSULATOR.get())
-                .unlockedBy(getHasName(ModItems.WIRE_TUNGSTEN.get()), has(ModItems.WIRE_TUNGSTEN.get()))
+                .unlockedBy("has_tungsten_wire", has(forgeWire("tungsten")))
                 .save(writer, recipeId("crafting/vacuum_tube"));
 
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.CAPACITOR.get(), 2)
                 .pattern("$#$")
                 .pattern("% %")
                 .define('$', ModItems.INSULATOR.get())
-                .define('%', Ingredient.of(ModItems.WIRE_COPPER.get(), ModItems.WIRE_ALUMINIUM.get()))
+                .define('%', forgeWire("any"))
                 .define('#', ModItems.getPowder(ModIngots.ALUMINUM).get())
                 .unlockedBy(getHasName(ModItems.getPowder(ModIngots.ALUMINUM).get()), has(ModItems.getPowder(ModIngots.ALUMINUM).get()))
                 .save(writer, recipeId("crafting/capacitor"));
@@ -662,7 +1172,7 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.CAPACITOR_TANTALUM.get())
                 .requires(ModItems.INSULATOR.get())
                 .requires(ModItems.NUGGET_TANTALIUM.get())
-                .requires(ModItems.WIRE_COPPER.get())
+                .requires(forgeWire("copper"))
                 .unlockedBy(getHasName(ModItems.NUGGET_TANTALIUM.get()), has(ModItems.NUGGET_TANTALIUM.get()))
                 .save(writer, recipeId("crafting/capacitor_tantalum"));
 
@@ -671,7 +1181,7 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .pattern("@")
                 .pattern("!")
                 .define('%', Ingredient.of(Tags.Items.GLASS_PANES))
-                .define('@', ModItems.WIRE_TUNGSTEN.get())
+                .define('@', forgeWire("tungsten"))
                 .define('!', Items.IRON_INGOT)
                 .unlockedBy(getHasName(Items.IRON_INGOT), has(Items.IRON_INGOT))
                 .save(writer, recipeId("crafting/cage_lamp"));
@@ -809,11 +1319,14 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
         // BUILDING BLOCKS START
 
         // DECO
-        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.DECO_STEEL_SCAFFOLD.get(), 8)
+        // Original CraftingManager462 has one canonical7steel→8scaffold producer.
+        // Preserve this published recipe ID; decorative stock has explicit1:1
+        // conversions instead of a second indistinguishable crafting pattern.
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.STEEL_SCAFFOLD.get(), 8)
                 .pattern("###")
                 .pattern(" # ")
                 .pattern("###")
-                .define('#', ModItems.getIngot(ModIngots.STEEL).get())
+                .define('#', forgeIngot("steel"))
                 .unlockedBy("has_steel_ingot", has(ModItems.getIngot(ModIngots.STEEL).get()))
                 .save(writer, recipeId("crafting/deco_steel_scaffold"));
 
@@ -931,7 +1444,7 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .define('#', ModBlocks.CONCRETE.get())
                 .define('$', Blocks.IRON_BARS)
                 .unlockedBy("has_concrete", has(ModBlocks.CONCRETE.get()))
-                .save(writer, recipeId("crafting/concrete_rebar"));
+                .save(writer, recipeId("crafting/concrete_pillar"));
 
         ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.CONCRETE_REBAR_ALT.get(), 5)
                 .pattern("#$#")
@@ -1306,9 +1819,7 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
         buildToolSet(writer, "starmetal", starmetalIngot,
                 ModItems.STARMETAL_SWORD.get(), ModItems.STARMETAL_SHOVEL.get(), ModItems.STARMETAL_PICKAXE.get(),
                 ModItems.STARMETAL_HOE.get(), ModItems.STARMETAL_AXE.get());
-        buildArmorSet(writer, "starmetal", starmetalIngot,
-                ModItems.STARMETAL_HELMET.get(), ModItems.STARMETAL_CHESTPLATE.get(),
-                ModItems.STARMETAL_LEGGINGS.get(), ModItems.STARMETAL_BOOTS.get());
+        registerLegacyMetalArmorUpgrades(writer);
 
         ItemLike alloyIngot = ModItems.getIngot(ModIngots.ADVANCED_ALLOY).get();
         buildToolSet(writer, "alloy", alloyIngot,
@@ -1323,19 +1834,61 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 ModItems.COBALT_HELMET.get(), ModItems.COBALT_CHESTPLATE.get(),
                 ModItems.COBALT_LEGGINGS.get(), ModItems.COBALT_BOOTS.get());
 
-        ItemLike asbestosSheet = ModItems.getIngot(ModIngots.ASBESTOS).get();
-        buildArmorSet(writer, "asbestos", asbestosSheet,
-                ModItems.ASBESTOS_HELMET.get(), ModItems.ASBESTOS_CHESTPLATE.get(),
-                ModItems.ASBESTOS_LEGGINGS.get(), ModItems.ASBESTOS_BOOTS.get());
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.MASK_OF_INFAMY.get())
+                .pattern("III").pattern("III").pattern(" I ")
+                .define('I', forgePlate("iron")).unlockedBy("has_iron_plate", has(forgePlate("iron")))
+                .save(writer, recipeId("armor/mask_of_infamy"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.LASER_CRYSTAL_DIGAMMA.get())
+                .pattern("QUQ").pattern("UEU").pattern("QUQ")
+                .define('Q', ModBlocks.GLASS_QUARTZ.get()).define('U', ModItems.UNDEFINED.get())
+                .define('E', forgeIngot("electronium"))
+                .unlockedBy("has_undefined", has(ModItems.UNDEFINED.get()))
+                .save(writer, recipeId("fel/crystal_drx"));
+        registerSmelting(writer, ModBlocks.ASH_DIGAMMA.get(), ModBlocks.GLASS_ASH.get(), 10F, 200, "smelting/glass_ash");
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.ASHGLASSES.get())
+                .pattern("R R").pattern("GPG")
+                .define('R', forgeIngot("rubber")).define('G', ModBlocks.GLASS_ASH.get()).define('P', forgeIngot("plastic"))
+                .unlockedBy("has_ash_glass", has(ModBlocks.GLASS_ASH.get()))
+                .save(writer, recipeId("armor/ashglasses"));
+
+        ItemLike fireCloth = ModItems.ASBESTOS_CLOTH.get();
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.ASBESTOS_HELMET.get())
+                .pattern("FFF").pattern("FGF")
+                .define('F', fireCloth).define('G', forgePlate("gold"))
+                .unlockedBy("has_asbestos_cloth", has(fireCloth)).save(writer, recipeId("crafting/asbestos_helmet"));
+        buildChestplate(writer, fireCloth, ModItems.ASBESTOS_CHESTPLATE.get(), "asbestos_chestplate");
+        buildLeggings(writer, fireCloth, ModItems.ASBESTOS_LEGGINGS.get(), "asbestos_leggings");
+        buildBoots(writer, fireCloth, ModItems.ASBESTOS_BOOTS.get(), "asbestos_boots");
+    }
+
+    private void registerLegacyMetalArmorUpgrades(Consumer<FinishedRecipe> writer) {
+        var cobalt = List.of(ModItems.COBALT_HELMET, ModItems.COBALT_CHESTPLATE, ModItems.COBALT_LEGGINGS, ModItems.COBALT_BOOTS);
+        var starmetal = List.of(ModItems.STARMETAL_HELMET, ModItems.STARMETAL_CHESTPLATE, ModItems.STARMETAL_LEGGINGS, ModItems.STARMETAL_BOOTS);
+        var schrabidium = List.of(ModItems.SCHRABIDIUM_HELMET, ModItems.SCHRABIDIUM_PLATE, ModItems.SCHRABIDIUM_LEGS, ModItems.SCHRABIDIUM_BOOTS);
+        String[][] starGrids = {{"EEE", "ECE"}, {"ECE", "EEE", "EEE"}, {"EEE", "ECE", "E E"}, {"E E", "ECE"}};
+        String[][] schrabGrids = {{"EEE", "ECE", " P "}, {"ECE", "EPE", "EEE"}, {"EEE", "ECE", "EPE"}, {"EPE", "ECE"}};
+        for (int slot = 0; slot < cobalt.size(); slot++) {
+            var starRecipe = ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, starmetal.get(slot).get())
+                    .define('E', forgeIngot("starmetal")).define('C', cobalt.get(slot).get());
+            for (var row : starGrids[slot]) starRecipe.pattern(row);
+            starRecipe.unlockedBy("has_base_armor", has(cobalt.get(slot).get()))
+                    .save(writer, recipeId("crafting/" + starmetal.get(slot).getId().getPath()));
+            var schrabRecipe = ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, schrabidium.get(slot).get())
+                    .define('E', forgeIngot("schrabidium")).define('C', starmetal.get(slot).get())
+                    .define('P', ModItems.PELLET_CHARGED.get());
+            for (var row : schrabGrids[slot]) schrabRecipe.pattern(row);
+            schrabRecipe.unlockedBy("has_base_armor", has(starmetal.get(slot).get()))
+                    .save(writer, recipeId("armor/" + schrabidium.get(slot).getId().getPath()));
+        }
     }
 
     //крафты катушек
     private void registerCoil(Consumer<FinishedRecipe> writer) {
         buildCoil(writer, ModItems.COIL_ADVANCED_ALLOY.get(), ModItems.WIRE_ADVANCED_ALLOY.get(), "coil_advanced_alloy");
         buildCoil(writer, ModItems.COIL_COPPER.get(), ModItems.WIRE_RED_COPPER.get(), "coil_copper");
-        buildCoil(writer, ModItems.COIL_GOLD.get(), ModItems.WIRE_GOLD.get(), "coil_gold");
+        buildCoil(writer, ModItems.COIL_GOLD.get(), forgeWire("gold"), "gold_wire", "coil_gold");
         buildCoil(writer, ModItems.COIL_MAGNETIZED_TUNGSTEN.get(), ModItems.WIRE_MAGNETIZED_TUNGSTEN.get(), "coil_magnetized_tungsten");
-        buildCoil(writer, ModItems.COIL_TUNGSTEN.get(), ModItems.WIRE_TUNGSTEN.get(), "coil_tungsten");
+        buildCoil(writer, ModItems.COIL_TUNGSTEN.get(), forgeWire("tungsten"), "tungsten_wire", "coil_tungsten");
     }
 
     //крафты кольцевых катушек
@@ -1355,6 +1908,66 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .define('$', Items.IRON_INGOT)
                 .define('#', material)
                 .unlockedBy(getHasName(material), has(material))
+                .save(writer, recipeId("crafting/" + name));
+    }
+
+    private void buildCoil(Consumer<FinishedRecipe> writer, Item result, TagKey<Item> material,
+                           String criterionName, String name) {
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, result)
+                .pattern("###")
+                .pattern("#$#")
+                .pattern("###")
+                .define('$', Items.IRON_INGOT)
+                .define('#', material)
+                .unlockedBy("has_" + criterionName, has(material))
+                .save(writer, recipeId("crafting/" + name));
+    }
+
+    private static TagKey<Item> forgeWire(String material) {
+        String path = "any".equals(material) ? "wires" : "wires/" + material;
+        return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("forge", path));
+    }
+
+    private static TagKey<Item> forgeIngot(String material) {
+        return forgeMaterial("ingots", material);
+    }
+
+    private static TagKey<Item> forgePlate(String material) {
+        return forgeMaterial("plates", material);
+    }
+
+    private static TagKey<Item> forgeNugget(String material) {
+        return forgeMaterial("nuggets", material);
+    }
+
+    private static TagKey<Item> forgeDust(String material) {
+        return forgeMaterial("dusts", material);
+    }
+
+    private static TagKey<Item> forgeCircuit(String tier) {
+        return forgeMaterial("circuits", tier);
+    }
+
+    private static TagKey<Item> forgeStorageBlock(String material) {
+        return forgeMaterial("storage_blocks", material);
+    }
+
+    private static TagKey<Item> forgeMaterial(String form, String material) {
+        return TagKey.create(Registries.ITEM,
+                ResourceLocation.fromNamespaceAndPath("forge", form + "/" + material));
+    }
+
+    private void registerShellRecipe(Consumer<FinishedRecipe> writer, Item result,
+                                     String material, String name) {
+        TagKey<Item> ingot = forgeIngot(material);
+        TagKey<Item> plate = forgePlate(material);
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, result, 2)
+                .pattern("PIP")
+                .pattern("PIP")
+                .pattern("PIP")
+                .define('I', ingot)
+                .define('P', plate)
+                .unlockedBy("has_" + material + "_plate", has(plate))
                 .save(writer, recipeId("crafting/" + name));
     }
 
@@ -1473,7 +2086,7 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
         ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, result)
                 .pattern("###")
                 .pattern("# #")
-                .define('#', material)
+                .define('#', ForgeMaterialCompat.ingredient(material))
                 .unlockedBy(getHasName(material), has(material))
                 .save(writer, recipeId("crafting/" + name));
     }
@@ -1483,7 +2096,7 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .pattern("# #")
                 .pattern("###")
                 .pattern("###")
-                .define('#', material)
+                .define('#', ForgeMaterialCompat.ingredient(material))
                 .unlockedBy(getHasName(material), has(material))
                 .save(writer, recipeId("crafting/" + name));
     }
@@ -1493,7 +2106,7 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .pattern("###")
                 .pattern("# #")
                 .pattern("# #")
-                .define('#', material)
+                .define('#', ForgeMaterialCompat.ingredient(material))
                 .unlockedBy(getHasName(material), has(material))
                 .save(writer, recipeId("crafting/" + name));
     }
@@ -1502,7 +2115,7 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
         ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, result)
                 .pattern("# #")
                 .pattern("# #")
-                .define('#', material)
+                .define('#', ForgeMaterialCompat.ingredient(material))
                 .unlockedBy(getHasName(material), has(material))
                 .save(writer, recipeId("crafting/" + name));
     }
@@ -1748,6 +2361,88 @@ public class ModVanillaRecipeProvider extends RecipeProvider {
                 .requires(billet)
                 .unlockedBy(getHasName(billet), has(billet))
                 .save(writer, recipeId("crafting/nugget_" + name + "_decompress"));
+    }
+
+    private static Consumer<FinishedRecipe> materialCompatibleWriter(Consumer<FinishedRecipe> delegate) {
+        return recipe -> delegate.accept(new MaterialCompatibleRecipe(recipe));
+    }
+
+    /** Rewrites only vanilla-recipe ingredient positions from exact items to Forge tags. */
+    private record MaterialCompatibleRecipe(FinishedRecipe delegate) implements FinishedRecipe {
+        @Override
+        public void serializeRecipeData(@NotNull JsonObject json) {
+            delegate.serializeRecipeData(json);
+
+            if (json.has("key") && json.get("key").isJsonObject()) {
+                JsonObject key = json.getAsJsonObject("key");
+                for (String symbol : new java.util.ArrayList<>(key.keySet())) {
+                    key.add(symbol, rewriteIngredient(key.get(symbol)));
+                }
+            }
+            rewriteArrayField(json, "ingredients");
+            rewriteSingleField(json, "ingredient");
+            rewriteSingleField(json, "template");
+            rewriteSingleField(json, "base");
+            rewriteSingleField(json, "addition");
+        }
+
+        private static void rewriteArrayField(JsonObject json, String name) {
+            if (!json.has(name) || !json.get(name).isJsonArray()) return;
+            JsonArray rewritten = new JsonArray();
+            for (JsonElement element : json.getAsJsonArray(name)) {
+                rewritten.add(rewriteIngredient(element));
+            }
+            json.add(name, rewritten);
+        }
+
+        private static void rewriteSingleField(JsonObject json, String name) {
+            if (json.has(name)) json.add(name, rewriteIngredient(json.get(name)));
+        }
+
+        private static JsonElement rewriteIngredient(JsonElement ingredient) {
+            if (ingredient == null || ingredient.isJsonNull()) return ingredient;
+            if (ingredient.isJsonArray()) {
+                JsonArray rewritten = new JsonArray();
+                for (JsonElement alternative : ingredient.getAsJsonArray()) {
+                    rewritten.add(rewriteIngredient(alternative));
+                }
+                return rewritten;
+            }
+            if (!ingredient.isJsonObject()) return ingredient.deepCopy();
+
+            JsonObject rewritten = ingredient.getAsJsonObject().deepCopy();
+            if (!rewritten.has("tag") && rewritten.has("item")
+                    && rewritten.get("item").isJsonPrimitive()) {
+                ResourceLocation itemId = ResourceLocation.tryParse(rewritten.get("item").getAsString());
+                ForgeMaterialCompat.tagLocation(itemId).ifPresent(tag -> {
+                    rewritten.remove("item");
+                    rewritten.addProperty("tag", tag.toString());
+                });
+            }
+            return rewritten;
+        }
+
+        @Override
+        public ResourceLocation getId() {
+            return delegate.getId();
+        }
+
+        @Override
+        public RecipeSerializer<?> getType() {
+            return delegate.getType();
+        }
+
+        @Nullable
+        @Override
+        public JsonObject serializeAdvancement() {
+            return delegate.serializeAdvancement();
+        }
+
+        @Nullable
+        @Override
+        public ResourceLocation getAdvancementId() {
+            return delegate.getAdvancementId();
+        }
     }
 }
 //?}

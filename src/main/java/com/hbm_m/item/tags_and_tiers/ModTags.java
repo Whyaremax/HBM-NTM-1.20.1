@@ -33,6 +33,9 @@ public class ModTags {
         /** Сталь и ржавая сталь — единственная пара разных блоков с общим CT; только эти два в теге. */
         public static final TagKey<Block> DECO_STEEL_CONNECTABLE = tag("deco_steel_connectable");
 
+        /** Explicit HBM-owned structures designed to attenuate nuclear pressure. */
+        public static final TagKey<Block> NUCLEAR_BLAST_SHIELDING = tag("nuclear_blast_shielding");
+
         private static TagKey<Block> tag(String name) {
             return TagKey.create(Registries.BLOCK, modIdPath(name));
         }
@@ -61,11 +64,17 @@ public class ModTags {
         // --- ПРОЧЕЕ ---
         public static final TagKey<Item> BLADES = tag("blades");
         public static final TagKey<Item> STAMPS_PLATE = tag("stamps/plate");
+        public static final TagKey<Item> STAMPS_FLAT = tag("stamps/flat");
         public static final TagKey<Item> STAMPS_WIRE = tag("stamps/wire");
         public static final TagKey<Item> STAMPS_CIRCUIT = tag("stamps/circuit");
         public static final TagKey<Item> SLABS_HARD = tag("slabs/hard");
         public static final TagKey<Item> RUBBER_BAR = tag("rubber_bar");
         public static final TagKey<Item> ZIRNOX_RODS = tag("zirnox_rods");
+        /**
+         * Items consumed by a launch pad as loaded solid propellant.
+         * This is an input/interchangeability contract only; it carries no HBM hazard.
+         */
+        public static final TagKey<Item> MISSILE_SOLID_FUELS = tag("missile_solid_fuels");
 
         private static TagKey<Item> tag(String name) {
             return TagKey.create(Registries.ITEM, modIdPath(name));

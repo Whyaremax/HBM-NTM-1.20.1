@@ -1,0 +1,15 @@
+{
+  "type": "hbm_m:assembler",
+  "duration": 200,
+  "power": 100,
+  "ingredients": [
+    {
+      "item": "hbm_m:meteor",
+      "count": 1
+    }
+  ],
+  "output": {
+    "item": "hbm_m:plate_dalekanium",
+    "count": 1
+  }
+}

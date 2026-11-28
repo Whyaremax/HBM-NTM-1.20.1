@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:struct_icf_core"
+    },
+    "title": {
+      "text": "Super Ultra Mega Hot Mess"
+    },
+    "description": {
+      "text": "Destroy an ITER, a formed Fusion Torus, an assembled ICF reactor, or an aligned Dark Fusion Core facility in an explosion."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

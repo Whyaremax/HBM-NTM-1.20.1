@@ -22,8 +22,8 @@
   "display": {
     "gui": {
       "rotation": [30, 225, 0],
-      "translation": [0, -3.75, 0],
-      "scale": [0.18, 0.18, 0.18]
+      "translation": [0, -0.8, 0],
+      "scale": [0.15, 0.15, 0.15]
     },
     "fixed": {
       "rotation": [0, 180, 0],

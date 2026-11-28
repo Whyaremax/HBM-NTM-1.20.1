@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "type": "warhead",
+  "top": "none",
+  "bottom": "15",
+  "health": 35.0,
+  "rarity": "legendary",
+  "legacy_field": "mp_warhead_15_boxcar",
+  "payload": "tx",
+  "weight": 7.5,
+  "strength": 250.0,
+  "witty": "?!?!"
+}

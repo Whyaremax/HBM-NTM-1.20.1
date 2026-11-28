@@ -1,5 +1,6 @@
 package com.hbm_m.api.fluids;
 
+import com.hbm_m.advancement.ReactorPowerCredit;
 import com.hbm_m.api.network.UniNodespace;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
 
@@ -36,6 +37,7 @@ public interface IFluidStandardSenderMK2 extends IFluidProviderMK2 {
     default void tryProvide(Fluid fluid, int pressure, Level level, BlockPos pipePos, Direction dirFromMeToPipe) {
         if (!(level instanceof ServerLevel serverLevel)) return;
         if (fluid == Fluids.EMPTY) return;
+        if (level.isOutsideBuildHeight(pipePos) || !level.hasChunkAt(pipePos)) return;
 
         BlockEntity neighborBe = level.getBlockEntity(pipePos);
 
@@ -55,7 +57,9 @@ public interface IFluidStandardSenderMK2 extends IFluidProviderMK2 {
                 long provides  = Math.min(getFluidAvailable(fluid, pressure), getProviderSpeed(fluid, pressure));
                 long receives  = Math.min(rec.getDemand(fluid, pressure),     rec.getReceiverSpeed(fluid, pressure));
                 long toTransfer = Math.min(provides, receives);
-                toTransfer -= rec.transferFluid(fluid, pressure, toTransfer);
+                if (toTransfer <= 0) return;
+                var credit = ReactorPowerCredit.fromProvider(this, fluid, pressure);
+                toTransfer -= ReactorPowerCredit.transfer(credit, rec, fluid, pressure, toTransfer);
                 useUpFluid(fluid, pressure, toTransfer);
             }
         }

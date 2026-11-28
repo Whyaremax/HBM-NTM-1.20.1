@@ -64,9 +64,7 @@ public class GUIMachinePress extends AbstractContainerScreen<MachinePressMenu> {
     }
 
     private void renderLight(GuiGraphics guiGraphics, int x, int y) {
-        int burnTime = menu.getBurnTime();
-        
-        if (burnTime >= 20) {
+        if (menu.isBurning()) {
             guiGraphics.blit(TEXTURE,
                     x + 27, y + 36,
                     LIGHT_U, LIGHT_V,
@@ -187,11 +185,13 @@ public class GUIMachinePress extends AbstractContainerScreen<MachinePressMenu> {
 
         if (isHovering(25, 34, 18, 18, mouseX, mouseY)) {
             int burnTime = menu.getBurnTime();
+            int perOperation = menu.getFuelPerOperation();
             
-            if (burnTime > 0) {
-                int operationsLeft = burnTime / 200;
+            if (burnTime > 0 && perOperation > 0) {
+                int operationsLeft = burnTime / perOperation;
                 guiGraphics.renderTooltip(this.font,
-                        Component.literal(operationsLeft + " operations left"),
+                        Component.literal(operationsLeft == 0 ? burnTime + " / " + perOperation + " fuel ticks"
+                                : operationsLeft + " operations left"),
                         mouseX, mouseY);
             } else {
                 guiGraphics.renderTooltip(this.font,

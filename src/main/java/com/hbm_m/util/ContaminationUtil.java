@@ -4,14 +4,20 @@ import java.util.HashSet;
 import java.util.Set;
 
 import com.hbm_m.api.entity.IRadiationImmune;
+import com.hbm_m.config.ModClothConfig;
+import com.hbm_m.effect.ModEffects;
 import com.hbm_m.entity.mob.EntityCreeperNuclear;
 import com.hbm_m.extprop.HbmLivingProps;
 import com.hbm_m.handler.HazmatRegistry;
 import com.hbm_m.radiation.ChunkRadiationManager;
+import com.hbm_m.radiation.AmbientRadiationShield;
+import com.hbm_m.radiation.LocalRadiation;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.MushroomCow;
@@ -26,6 +32,8 @@ import net.minecraft.world.level.Level;
  */
 public final class ContaminationUtil {
 
+    private static final int ASBESTOS_ONSET_TICKS = 30 * 20;
+    private static final int ASBESTOS_CANCER_DURATION = 5 * 60 * 20;
     private static final Set<Class<?>> IMMUNE_ENTITIES = new HashSet<>();
 
     static {
@@ -78,16 +86,29 @@ public final class ContaminationUtil {
     }
 
     public static void applyAsbestos(Entity e, int i) {
-        if (!(e instanceof LivingEntity living)) {
+        if (!ModClothConfig.get().enableAirborneAsbestos || i <= 0) {
+            return;
+        }
+        if (!(e instanceof LivingEntity living) || living.level().isClientSide || !living.isAlive()) {
             return;
         }
         if (e instanceof Player player && (player.isCreative() || player.isSpectator())) {
             return;
         }
-        if (e instanceof Player player && player.tickCount < 200) {
+        if (ArmorUtil.checkAsbestosChestProtection(living)) {
             return;
         }
-        HbmLivingProps.incrementAsbestos(living, i);
+
+        int exposure = HbmLivingProps.getAsbestos(living);
+        if (i >= ASBESTOS_ONSET_TICKS - exposure) {
+            HbmLivingProps.setAsbestos(living, 0);
+            living.addEffect(new MobEffectInstance(ModEffects.ASBESTOS_CANCER.get(), ASBESTOS_CANCER_DURATION));
+        } else {
+            HbmLivingProps.setAsbestos(living, exposure + i);
+            if (exposure == 0 && living instanceof Player player) {
+                player.displayClientMessage(Component.translatable("message.hbm_m.asbestos_dust"), true);
+            }
+        }
     }
 
     public static void applyDigammaData(Entity e, float f) {
@@ -103,7 +124,8 @@ public final class ContaminationUtil {
         if (e instanceof Player player && player.tickCount < 200) {
             return;
         }
-        if (living instanceof Player player && ArmorUtil.checkForDigamma(player)) {
+        if (living.hasEffect(com.hbm_m.effect.ModEffects.STABILITY.get())
+                || living instanceof Player player && ArmorUtil.checkForDigamma(player)) {
             return;
         }
         HbmLivingProps.incrementDigamma(living, f);
@@ -133,10 +155,10 @@ public final class ContaminationUtil {
         Level world = player.level();
 
         double eRad = ((int) (HbmLivingProps.getRadiation(player) * 10)) / 10D;
-        double rads = ((int) (ChunkRadiationManager.getRadiation(world,
-                (int) Math.floor(player.getX()),
-                (int) Math.floor(player.getY()),
-                (int) Math.floor(player.getZ())) * 10)) / 10D;
+        double rads = ((int) (AmbientRadiationShield.apply(world, player.blockPosition(),
+                ChunkRadiationManager.getRadiation(world, player.getBlockX(), player.getBlockY(), player.getBlockZ())) * 10)) / 10D;
+        double local = world instanceof ServerLevel level
+                ? ((int) (LocalRadiation.doseRate(level, player.blockPosition()) * 10)) / 10D : 0;
         double env = ((int) (HbmLivingProps.getRadBuf(player) * 10D)) / 10D;
 
         double res = ((int) (10000D - calculateRadiationMod(player) * 10000D)) / 100D;
@@ -147,6 +169,7 @@ public final class ContaminationUtil {
                 .append(Component.literal(" ☢ ====="))
                 .withStyle(ChatFormatting.GOLD));
         player.sendSystemMessage(geigerRadLine("geiger.chunkRad", rads, "RAD/s", getRadTierColor(rads)));
+        player.sendSystemMessage(geigerRadLine("geiger.localRad", local, "RAD/s", getRadTierColor(local)));
         player.sendSystemMessage(geigerRadLine("geiger.envRad", env, "RAD/s", getRadTierColor(env)));
         player.sendSystemMessage(geigerRadLine("geiger.playerRad", eRad, "RAD", getPlayerRadTierColor(eRad)));
         player.sendSystemMessage(Component.translatable("geiger.playerRes")

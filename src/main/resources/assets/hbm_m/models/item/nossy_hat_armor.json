@@ -1,0 +1,9 @@
+{
+  "loader": "hbm_m:nossy_hat_parts",
+  "model": "hbm_m:models/armor/nossy_hat.obj",
+  "textures": {
+    "default": "hbm_m:block/armor/nossy_hat",
+    "particle": "hbm_m:block/armor/nossy_hat",
+    "helmet": "hbm_m:block/armor/nossy_hat"
+  }
+}

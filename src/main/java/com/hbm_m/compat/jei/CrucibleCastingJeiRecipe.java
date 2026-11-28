@@ -15,12 +15,16 @@ public class CrucibleCastingJeiRecipe {
     private final ItemStack input;
     private final ItemStack mold;
     private final ItemStack output;
+    private final MoltenMaterialJeiIngredient molten;
 
     public CrucibleCastingJeiRecipe(ItemStack input, ItemStack mold, ItemStack output) {
         this.input  = input;
         this.mold   = mold;
         this.output = output;
+        this.molten = null;
     }
+    public CrucibleCastingJeiRecipe(MoltenMaterialJeiIngredient molten,ItemStack mold,ItemStack output){this.input=ItemStack.EMPTY;this.molten=molten;this.mold=mold;this.output=output;}
+    public MoltenMaterialJeiIngredient getMolten(){return molten;}
 
     public ItemStack getInput()  { return input; }
     public ItemStack getMold()   { return mold; }

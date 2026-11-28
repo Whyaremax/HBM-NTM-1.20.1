@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:industry/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:nugget_u235"
+    },
+    "title": {
+      "text": "CIA is watching you."
+    },
+    "description": {
+      "text": "Produce weapons-grade material in an enrichment machine."
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "hbm_m:weapon_grade_enrichment"
+    }
+  }
+}

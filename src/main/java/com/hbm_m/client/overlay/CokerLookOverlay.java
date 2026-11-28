@@ -1,0 +1,7 @@
+package com.hbm_m.client.overlay;
+import com.hbm_m.blockentity.machines.MachineCokerBlockEntity;import com.hbm_m.interfaces.ILookOverlay;import net.minecraft.client.Minecraft;import net.minecraft.client.gui.GuiGraphics;import net.minecraft.core.BlockPos;import net.minecraft.network.chat.Component;import net.minecraft.world.level.Level;
+/** Explicit modern usability addition; the source Coker has a GUI, not an original look HUD. */
+public final class CokerLookOverlay{
+    private CokerLookOverlay(){}public static boolean smokeRendered;public static int smokeFrames;
+    public static void render(GuiGraphics g,Level l,BlockPos p){if(Minecraft.getInstance().screen!=null||!(l.getBlockEntity(p) instanceof MachineCokerBlockEntity be))return;var lines=new java.util.ArrayList<Component>();lines.add(Component.translatable("gui.hbm_m.coker.heat",be.getHeat(),be.getMaxHeat()));lines.add(Component.translatable("gui.hbm_m.coker.work",be.getProgress(),be.getMaxProgress()));var tanks=be.getAllTanks();for(int i=0;i<2;i++)lines.add(Component.translatable("gui.hbm_m.cracking_tower.tank",i==0?"→":"←",tanks[i].getTankType().getFluidType().getDescription(),tanks[i].getFill(),tanks[i].getMaxFill()));ILookOverlay.printGeneric(g,Component.translatable("container.hbm_m.coker"),0xffff00,0x404000,IcfLookOverlay.bounded(Minecraft.getInstance(),lines));if(Boolean.getBoolean("hbm_m.clientSmoke")){smokeRendered=true;smokeFrames++;}}
+}

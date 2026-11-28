@@ -29,10 +29,8 @@ stonecutter {
 		fun match(version: String, vararg loaders: String) =
 			loaders.forEach { version("$version-$it", version).buildscript = "build.$it.gradle.kts" }
 
-		// match("1.21.11", "fabric", "neoforge")
-		match("1.21.1", "neoforge")
-		// match("1.21.1", "fabric")
-		// match("1.20.1", "fabric", "forge")
+		// The modernization roadmap has one supported target. Keep the source/version
+		// directories for later reference, but do not configure or build them.
 		match("1.20.1", "forge")
 
 		vcsVersion = "1.20.1-forge"

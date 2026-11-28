@@ -48,6 +48,24 @@ public class GUIMissileAssembly extends AbstractContainerScreen<MissileAssemblyM
         if (menu.canBuild()) {
             gui.blit(TEXTURE, x + 115, y + 35, 176, 0, 18, 18);
         }
+
+        if (menu.isBuilding()) {
+            int width = menu.totalProgress() <= 0 ? 0 : (int) (50L * menu.progress() / menu.totalProgress());
+            gui.fill(x + 105, y + 58, x + 105 + width, y + 62, 0xFF5CCB5F);
+        }
+        gui.drawString(this.font, Component.translatable("gui.hbm_m.missile_assembly.energy", menu.energy()),
+                x + 8, y + 82, 0x404040, false);
+        String status;
+        if (menu.isBuilding()) {
+            status = menu.energy() < com.hbm_m.blockentity.machines.MissileAssemblyBlockEntity.ENERGY_PER_TICK
+                    ? "waiting_for_power" : "building";
+        } else if (menu.getSlot(5).hasItem()) {
+            status = "clear_output";
+        } else {
+            status = menu.validationStatus().name().toLowerCase(java.util.Locale.ROOT);
+        }
+        var message = Component.translatable("gui.hbm_m.missile_assembly.status." + status);
+        gui.drawWordWrap(font, message, x + 8, y + 96, 160, 0x404040);
     }
 
     @Override
@@ -59,7 +77,7 @@ public class GUIMissileAssembly extends AbstractContainerScreen<MissileAssemblyM
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (menu.canBuild() && isMouseOver(mouseX, mouseY, 115, 35, 18, 18)) {
+        if (button == 0 && menu.canBuild() && isMouseOver(mouseX, mouseY, 115, 35, 18, 18)) {
             ModPacketHandler.sendToServer(ModPacketHandler.BUILD_MISSILE,
                     new BuildMissilePacket(menu.blockEntity.getBlockPos()));
             return true;

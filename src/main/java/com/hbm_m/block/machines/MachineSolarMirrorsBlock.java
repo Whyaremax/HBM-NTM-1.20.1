@@ -30,7 +30,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
-public class MachineSolarMirrorsBlock extends BaseEntityBlock implements IMultiblockController {
+public class MachineSolarMirrorsBlock extends BaseEntityBlock implements IMultiblockController, com.hbm_m.interfaces.ILookOverlay {
+    @Override public void printHook(net.minecraft.client.gui.GuiGraphics graphics, Level level, BlockPos pos) { com.hbm_m.client.overlay.SteamFacilityLookOverlay.render(graphics, level, pos); }
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
@@ -42,7 +43,7 @@ public class MachineSolarMirrorsBlock extends BaseEntityBlock implements IMultib
         this.structureHelper = MultiblockStructureStubs.singleController();
     }
 
-    @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
+    @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.ENTITYBLOCK_ANIMATED; }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -65,6 +66,7 @@ public class MachineSolarMirrorsBlock extends BaseEntityBlock implements IMultib
      */
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.getItemInHand(hand).getItem() instanceof com.hbm_m.item.tools.MirrorToolItem) return InteractionResult.PASS;
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }

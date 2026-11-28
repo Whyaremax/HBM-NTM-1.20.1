@@ -1,5 +1,7 @@
 {
   "sources": [
+    {"type":"single","resource":"hbm_m:block/icf_block_ct"},
+    {"type":"single","resource":"hbm_m:block/icf_block_port_ct"},
     {
       "type": "directory",
       "source": "block/fluids",
@@ -19,6 +21,388 @@
       "type": "directory",
       "source": "models/missile",
       "prefix": "models/missile/"
+    },
+    {
+      "type": "directory",
+      "source": "models/missile_parts",
+      "prefix": "models/missile_parts/"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/thegadget3_"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/boxcar"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_schrabidium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_depleted_schrabidium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_hes"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_depleted_hes"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_mes"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_depleted_mes"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_les"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_depleted_les"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_hen"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_depleted_hen"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_meu"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_depleted_meu"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_mep"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_depleted_mep"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_lead"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_depleted_lead"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_boron"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_depleted_boron"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_du"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_depleted_du"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_nqd"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_depleted_nqd"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_nqr"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/watz_pellet",
+      "sprite": "hbm_m:item/watz_pellet_depleted_nqr"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bolt_template",
+      "sprite": "hbm_m:item/bolt_dura"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_iron"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_copper"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_titanium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_bauxite"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_cryolite"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_chlorocalcite"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_lithium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_sodium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_tungsten"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_lead"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_gold"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_beryllium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment_bismuth",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_bismuth"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_tantalium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_cobalt"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_rareearth"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_boron"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_lanthanium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_niobium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_neodymium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_strontium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_zirconium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_uranium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_thorium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_radium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_polonium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_technetium"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_u238"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_coal"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_sulfur"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_lignite"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_kno"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_fluorite"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_phosphorus"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_silicon"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_redstone"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_cinnabar"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_sodalite"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_asbestos"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_diamond"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_emerald"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_borax"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ore_fragment",
+      "sprite": "hbm_m:item/bedrock_ore_fragment_molysite"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ingot_template",
+      "sprite": "hbm_m:item/ingot_borax"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_ingot_template",
+      "sprite": "hbm_m:item/ingot_redstone"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:item/bedrock_dust_template",
+      "sprite": "hbm_m:item/powder_bauxite"
+    },
+    {"type":"single","resource":"hbm_m:item/fusion_wire_dense_template","sprite":"hbm_m:item/wire_dense_bscco"},
+    {"type":"single","resource":"hbm_m:item/fusion_wire_dense_template","sprite":"hbm_m:item/wire_dense_neodymium"},
+    {"type":"single","resource":"hbm_m:item/fusion_wire_dense_template","sprite":"hbm_m:item/wire_dense_mingrade"},
+    {"type":"single","resource":"hbm_m:item/fusion_wire_dense_template","sprite":"hbm_m:item/wire_dense_dineutronium"},
+    {"type":"single","resource":"hbm_m:item/fusion_wire_dense_template","sprite":"hbm_m:item/wire_dense_star_metal"},
+    {"type":"single","resource":"hbm_m:item/fusion_wire_dense_template","sprite":"hbm_m:item/wire_dense_magnetized_tungsten"},
+    {"type":"single","resource":"hbm_m:item/fusion_wire_dense_template","sprite":"hbm_m:item/wire_dense_schrabidate"},
+    {"type":"single","resource":"hbm_m:item/fusion_plate_cast_template","sprite":"hbm_m:item/plate_cast_schrabidate"},
+    {"type":"single","resource":"hbm_m:item/icf_wire_template","sprite":"hbm_m:item/wire_lead"},
+    {"type":"single","resource":"hbm_m:item/icf_wire_template","sprite":"hbm_m:item/wire_zirconium"},
+    {"type":"single","resource":"hbm_m:item/fusion_nugget_template","sprite":"hbm_m:item/nugget_copper"},
+    {"type":"single","resource":"hbm_m:item/fusion_nugget_template","sprite":"hbm_m:item/nugget_calcium"},
+    {"type":"single","resource":"hbm_m:item/fusion_nugget_template","sprite":"hbm_m:item/nugget_strontium"
     }
   ]
 }

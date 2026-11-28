@@ -4,8 +4,6 @@ package com.hbm_m.entity.missile;
 
 import api.hbm_m.entity.IRadarDetectable;
 
-import com.hbm_m.explosion.ExplosionChaos;
-
 import com.hbm_m.explosion.MissileWarheadEffects;
 
 import net.minecraft.core.BlockPos;
@@ -89,8 +87,6 @@ public abstract class MissileTier2 extends MissileBaseEntity {
             if (level() instanceof net.minecraft.server.level.ServerLevel server) {
                 MissileWarheadEffects.warheadTier2(this, server, pos, true);
             }
-            ExplosionChaos.flameDeath(level(), pos.getX(), pos.getY(), pos.getZ(), 25);
-
         }
 
     }
@@ -119,10 +115,11 @@ public abstract class MissileTier2 extends MissileBaseEntity {
 
             }
 
-            level().explode(this, getX(), getY(), getZ(), 15.0F, Level.ExplosionInteraction.BLOCK);
-
-            ExplosionChaos.cluster(level(), getX(), getY(), getZ(), 50,
-                    getYRot(), getXRot(), (float) Math.PI * 0.25F, (float) Math.PI * 0.25F, 1.0F);
+            if (level() instanceof net.minecraft.server.level.ServerLevel server) {
+                MissileWarheadEffects.clusterBurst(this, server, pos, 15, 50,
+                        getYRot(), getXRot(), (float) Math.PI * 0.25F,
+                        (float) Math.PI * 0.25F, 1.0F);
+            }
 
         }
 
@@ -140,7 +137,7 @@ public abstract class MissileTier2 extends MissileBaseEntity {
 
             this.exploded = true;
 
-            onMissileImpact(BlockPos.containing(getX(), getY(), getZ()));
+            deliverImpactOnce(BlockPos.containing(getX(), getY(), getZ()));
 
             releaseChunkTicket();
 
@@ -208,4 +205,3 @@ public abstract class MissileTier2 extends MissileBaseEntity {
     }
 
 }
-

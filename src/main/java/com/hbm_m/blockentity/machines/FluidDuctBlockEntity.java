@@ -273,6 +273,10 @@ public class FluidDuctBlockEntity extends BlockEntity implements IFluidPipeMK2 {
             if (!state.getValue(FluidDuctBlock.PROPERTY_BY_DIRECTION.get(dir))) continue;
 
             BlockPos neighborPos = pos.relative(dir);
+            if (level.isOutsideBuildHeight(neighborPos) || !level.hasChunkAt(neighborPos)) {
+                entity.adapterCache.remove(dir);
+                continue;
+            }
             BlockEntity neighbor = level.getBlockEntity(neighborPos);
 
             // === DEBUG (удалить после отладки) ===

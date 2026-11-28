@@ -7,6 +7,8 @@ import com.hbm_m.entity.mob.EntityCreeperNuclear;
 import com.hbm_m.extprop.HbmLivingProps;
 import com.hbm_m.particle.helper.IParticleCreator;
 import com.hbm_m.radiation.ChunkRadiationManager;
+import com.hbm_m.radiation.AmbientRadiationShield;
+import com.hbm_m.radiation.LocalRadiation;
 import com.hbm_m.sound.ModSounds;
 import com.hbm_m.util.ContaminationUtil;
 import com.hbm_m.util.ContaminationUtil.ContaminationType;
@@ -108,7 +110,8 @@ public final class EntityEffectHandler {
         }
 
         // CREATIVE = обходит защиту (как в 1.7.10 ContaminationType.CREATIVE).
-        ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, radiation / 20F);
+        ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE,
+                AmbientRadiationShield.apply(level, entity.blockPosition(), radiation) / 20F);
     }
 
     /** Трансформации и летальные/статусные эффекты от накопленной дозы (как в 1.7.10). */
@@ -121,12 +124,12 @@ public final class EntityEffectHandler {
         float eRad = HbmLivingProps.getRadiation(entity);
 
         if (entity.getClass() == Creeper.class && eRad >= 200F && entity.getHealth() > 0F) {
-            if (level.random.nextInt(3) == 0) {
+            if (entity.getRandom().nextInt(3) == 0) {
                 EntityCreeperNuclear creep = ModEntities.ENTITY_MOB_NUCLEAR_CREEPER.get().create(level);
                 if (creep != null) {
                     creep.moveTo(entity.getX(), entity.getY(), entity.getZ(), entity.getYRot(), entity.getXRot());
-                    level.addFreshEntity(creep);
-                    entity.discard();
+                    CreeperDisarm.transfer((Creeper) entity, creep);
+                    if (level.addFreshEntity(creep)) entity.discard();
                 }
             } else {
                 entity.hurt(ModDamageSources.radiation(level), 100F);
@@ -223,19 +226,16 @@ public final class EntityEffectHandler {
 
     /** Накопление радиации из фона чанка ({@link ChunkRadiationManager}). */
     private static void handleRadiationFromChunk(LivingEntity entity) {
-        if (!ModClothConfig.get().enableRadiation || !ModClothConfig.get().enableChunkRads) {
+        if (!ModClothConfig.get().enableRadiation || !(entity.level() instanceof ServerLevel level)) {
             return;
         }
         if (ContaminationUtil.isRadImmune(entity)) {
             return;
         }
 
-        float rad = ChunkRadiationManager.getRadiation(
-                entity.level(),
-                entity.getBlockX(),
-                entity.getBlockY(),
-                entity.getBlockZ()
-        );
+        var pos = entity.blockPosition();
+        float ambient = ChunkRadiationManager.getRadiation(level, pos.getX(), pos.getY(), pos.getZ());
+        float rad = AmbientRadiationShield.apply(level, pos, ambient) + LocalRadiation.doseRate(level, pos);
 
         if (rad > 0F) {
             ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, rad / 20F);

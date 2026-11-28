@@ -16,6 +16,11 @@ public class ModExplosionParticles {
 
     public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES =
             DeferredRegister.create(RefStrings.MODID, Registries.PARTICLE_TYPE);
+    /** Original industrial stack tower smoke; bounded cosmetic emitter, not an explosion or pollution source. */
+    public static final RegistrySupplier<SimpleParticleType> INDUSTRIAL_VENT =
+            PARTICLE_TYPES.register("industrial_vent", () -> createParticle(false));
+    public static final RegistrySupplier<SimpleParticleType> COKER_SMOKE =
+            PARTICLE_TYPES.register("coker_smoke", () -> createParticle(false));
 
     // Вспомогательный кроссплатформенный метод для создания SimpleParticleType
     private static SimpleParticleType createParticle(boolean alwaysShow) {

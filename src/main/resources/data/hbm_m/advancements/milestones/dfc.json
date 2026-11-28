@@ -1,0 +1,12 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": { "item": "hbm_m:dfc_core" },
+    "title": { "text": "A Star Gone Dark" },
+    "description": { "text": "Ignite a Dark Fusion Core and collect its first pulse of electricity at a DFC Receiver." },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": { "trigger": "minecraft:impossible" }
+  }
+}

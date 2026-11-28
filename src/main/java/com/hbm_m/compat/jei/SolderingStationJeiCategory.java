@@ -29,7 +29,7 @@ public class SolderingStationJeiCategory implements IRecipeCategory<SolderingSta
     private final IDrawable icon;
 
     public SolderingStationJeiCategory(IGuiHelper guiHelper) {
-        this.background = guiHelper.createDrawable(TEXTURE, 0, 0, 176, 90);
+        this.background = new IDrawable(){@Override public int getWidth(){return 176;}@Override public int getHeight(){return 116;}@Override public void draw(net.minecraft.client.gui.GuiGraphics graphics,int x,int y){graphics.blit(TEXTURE,x,y,0,0,176,90);}};
         this.icon = guiHelper.createDrawableIngredient(VanillaTypes.ITEM_STACK, new ItemStack(ModBlocks.SOLDERING_STATION.get()));
     }
 
@@ -49,7 +49,9 @@ public class SolderingStationJeiCategory implements IRecipeCategory<SolderingSta
         // Output
         builder.addSlot(RecipeIngredientRole.OUTPUT, 107, 27)
                 .addItemStack(recipe.getOutput());
+        if(recipe.getFluid()!=null)builder.addSlot(RecipeIngredientRole.INPUT,35,63).setCustomRenderer(mezz.jei.api.forge.ForgeTypes.FLUID_STACK,new HbmFluidJeiRenderer(34,16)).addIngredient(mezz.jei.api.forge.ForgeTypes.FLUID_STACK,new net.minecraftforge.fluids.FluidStack(recipe.getFluid().type().getFluid(),recipe.getFluid().amount()));
     }
+    @Override public void draw(SolderingStationJeiRecipe recipe,mezz.jei.api.gui.ingredient.IRecipeSlotsView slots,net.minecraft.client.gui.GuiGraphics graphics,double mouseX,double mouseY){var font=net.minecraft.client.Minecraft.getInstance().font;var text=Component.translatable("jei.hbm_m.plasma_forge.cost",recipe.getDuration(),recipe.getPower());int y=94;for(var line:font.split(text,170)){graphics.drawString(font,line,3,y,0x404040,false);y+=10;}if(Boolean.getBoolean("hbm_m.clientSmoke")&&y-10+font.lineHeight>116)throw new AssertionError("Solderer JEI paid-power note escapes canvas");}
 
     private static void addRow(IRecipeLayoutBuilder b, List<List<ItemStack>> list, int y) {
         int[] xs = {17, 35, 53};

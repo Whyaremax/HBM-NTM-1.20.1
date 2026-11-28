@@ -1,0 +1,15 @@
+newmtl console
+Kd 1 1 1
+map_Kd hbm_m:block/machine/crane_console
+
+newmtl lamp
+Kd 1 1 1
+map_Kd hbm_m:block/machine/crane_lamp
+
+newmtl shotgun
+Kd 1 1 1
+map_Kd hbm_m:block/machine/crane_prop_shotgun
+
+newmtl prop_shell
+Kd 1 1 1
+map_Kd hbm_m:block/machine/crane_prop_shell

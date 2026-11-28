@@ -43,13 +43,14 @@ public class MachineChemicalPlantMenu extends AbstractContainerMenu {
     private final ContainerData data;
 
     public MachineChemicalPlantMenu(int id, Inventory inv, FriendlyByteBuf extraData) {
-        this(id, inv, inv.player.level().getBlockEntity(extraData.readBlockPos()), new SimpleContainerData(7));
+        this(id, inv, inv.player.level().getBlockEntity(extraData.readBlockPos()), new SimpleContainerData(13));
     }
 
     public MachineChemicalPlantMenu(int id, Inventory inv, BlockEntity entity, ContainerData data) {
         super(ModMenuTypes.CHEMICAL_PLANT_MENU.get(), id);
         this.blockEntity = (MachineChemicalPlantBlockEntity) entity;
         this.data = data;
+        checkContainerDataCount(data, 13);
 
         var handler = blockEntity.getInventory();
         var container = new ModItemStackHandlerContainer(handler, blockEntity::setChanged);
@@ -132,11 +133,11 @@ public class MachineChemicalPlantMenu extends AbstractContainerMenu {
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inv, col + row * 9 + 9, 8 + col * 18, 174 + row * 18));
+                addSlot(new Slot(inv, col + row * 9 + 9, 8 + col * 18, ChemicalPlantLayout.INVENTORY_Y + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inv, col, 8 + col * 18, 232));
+            addSlot(new Slot(inv, col, 8 + col * 18, ChemicalPlantLayout.HOTBAR_Y));
         }
 
         addDataSlots(data);
@@ -164,28 +165,28 @@ public class MachineChemicalPlantMenu extends AbstractContainerMenu {
     }
 
     public int getProgress() {
-        return data.get(0);
+        return ContainerDataCodec.readInt(data, 0);
     }
 
     public int getMaxProgress() {
-        return data.get(1);
+        return ContainerDataCodec.readInt(data, 2);
     }
 
     public int getProgressScaled(int width) {
         int max = getMaxProgress();
-        return max > 0 ? getProgress() * width / max : 0;
+        return max > 0 ? (int) Math.max(0L, Math.min(width, (long) getProgress() * width / max)) : 0;
     }
 
     public long getEnergyStored() {
-        return ((long) data.get(3) << 32) | (data.get(2) & 0xFFFFFFFFL);
+        return ContainerDataCodec.readLong(data, 4);
     }
 
     public long getMaxEnergyStored() {
-        return ((long) data.get(5) << 32) | (data.get(4) & 0xFFFFFFFFL);
+        return ContainerDataCodec.readLong(data, 8);
     }
 
     public boolean getDidProcess() {
-        return data.get(6) != 0;
+        return data.get(12) != 0;
     }
 
     @Override

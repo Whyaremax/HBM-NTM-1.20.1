@@ -322,6 +322,15 @@ public final class LightSampleCache {
         outUV[outBase + 1] = (float) totalSky   / (float) n;
     }
 
+    /** Vanilla UV2 from outside the structure, including on the buffered path. */
+    public static int packExteriorLight(BlockEntity be, int fallback, float[] scratch, boolean cacheForFrame) {
+        // The shared frame counter only advances with instanced batching. A
+        // buffered or non-instanced renderer must not cache a light value forever.
+        if (cacheForFrame) getOrSample(be, fallback, scratch, 0);
+        else sampleSmoothLightUV(be, fallback, scratch, 0);
+        return Math.round(scratch[0]) | (Math.round(scratch[1]) << 16);
+    }
+
     /**
      * Drops every cached entry. Call when the level changes (dimension switch,
      * world unload) so we don't return a stale UV taken from a now-invalid

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["LLL", "LTL", "LLL"],
+  "key": {"L": {"tag": "forge:plates/lead"}, "T": {"item": "hbm_m:tank_steel"}},
+  "result": {"item": "hbm_m:machine_storage_drum"}
+}

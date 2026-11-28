@@ -60,6 +60,7 @@ public interface IFluidReceiverMK2 extends IFluidUserMK2 {
      */
     default void trySubscribe(Fluid fluid, Level level, BlockPos pipePos, Direction dirFromMeToPipe) {
         if (!(level instanceof ServerLevel serverLevel)) return;
+        if (level.isOutsideBuildHeight(pipePos) || !level.hasChunkAt(pipePos)) return;
 
         BlockEntity be = level.getBlockEntity(pipePos);
         if (!(be instanceof IFluidConnectorMK2 con)) return;

@@ -29,6 +29,8 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -52,6 +54,7 @@ public class DoorBlockEntity extends BlockEntity implements IMultiblockPart
     *///?}
 {
     private static final String DOOR_LOOP_SOUND_FACTORY = "com.hbm_m.client.sound.DoorLoopSoundFactory";
+    private static final int SILO_RELEASE_TICK = 70, SILO_RESEAL_TICK = 50;
 
     // 0=закрыта, 1=открыта, 2=закрывается, 3=открывается
     public byte state = 0;
@@ -59,6 +62,7 @@ public class DoorBlockEntity extends BlockEntity implements IMultiblockPart
     public long animStartTime = 0;
     private boolean locked = false;
     private boolean lastRedstoneState = false;
+    private boolean siloSignalPending = false;
 
     /**
      * Текущий выбор модели и скина
@@ -322,6 +326,14 @@ public class DoorBlockEntity extends BlockEntity implements IMultiblockPart
     private void updateRedstoneState(boolean powered) {
         if (powered == this.lastRedstoneState) return;
         this.lastRedstoneState = powered;
+        if (isSiloHatch()) {
+            // A short pulse finishes the current stroke, then performs the
+            // requested one. No backwards animation or doubled sound.
+            siloSignalPending = true;
+            applySiloSignal();
+            setChanged();
+            return;
+        }
     
         if (powered) {
             // Если дверь закрыта или в процессе закрытия - открываем
@@ -341,6 +353,24 @@ public class DoorBlockEntity extends BlockEntity implements IMultiblockPart
         }
         setChanged();
     }
+
+    private void applySiloSignal() {
+        if (!siloSignalPending || locked || state == 2 || state == 3) return;
+        siloSignalPending = false;
+        if (lastRedstoneState) open(); else close();
+        setChanged();
+    }
+
+    public boolean isSiloHatch() {
+        DoorDecl decl = getDoorDecl();
+        return decl != null && decl.isSiloHatch();
+    }
+
+    public boolean isCollisionOpen() {
+        if (!isSiloHatch()) return state != 0;
+        return state == 1 || (state == 3 && openTicks >= SILO_RELEASE_TICK)
+                || (state == 2 && openTicks > SILO_RESEAL_TICK);
+    }
  
 
     private int getServerOpenTime() {
@@ -352,6 +382,11 @@ public class DoorBlockEntity extends BlockEntity implements IMultiblockPart
     public float getOpenProgress(float partialTick) {
         int openTime = getServerOpenTime();
         if (openTime <= 0) return state == 1 || state == 3 ? 1f : 0f;
+        if (level != null && !level.isClientSide && isSiloHatch()) return switch (state) {
+            case 0 -> 0f;
+            case 1 -> 1f;
+            default -> Mth.clamp((float) openTicks / openTime, 0, 1);
+        };
         
         long currentTime = System.currentTimeMillis();
         long elapsedTime = currentTime - animStartTime;
@@ -389,13 +424,13 @@ public class DoorBlockEntity extends BlockEntity implements IMultiblockPart
     // ==================== State Management ====================
 
     public void open() {
-        if (state == 0 || state == 2) {
+        if (state == 0 || state == 2 && !isSiloHatch()) {
             setState((byte) 3);
         }
     }
 
     public void close() {
-        if (state == 1 || state == 3) {
+        if (state == 1 || state == 3 && !isSiloHatch()) {
             setState((byte) 2);
         }
     }
@@ -437,6 +472,12 @@ public class DoorBlockEntity extends BlockEntity implements IMultiblockPart
         }
         // Обновляем BlockState с DOOR_MOVING и OPEN при изменении состояния
         if (level != null && !level.isClientSide) {
+            if ((newState == 2 || newState == 3) && isSiloHatch()) {
+                DoorDecl decl = getDoorDecl();
+                SoundEvent sound = newState == 3 ? decl.getOpenSoundStart() : decl.getCloseSoundStart();
+                if (sound != null) level.playSound(null, worldPosition.relative(getFacing(), decl.getBlockOffset()),
+                        sound, SoundSource.BLOCKS, newState == 3 ? 4f : 3f, 1f);
+            }
             boolean isMoving = newState == 2 || newState == 3;
             boolean isOpen = newState == 1;
             BlockState currentState = getBlockState();
@@ -472,6 +513,7 @@ public class DoorBlockEntity extends BlockEntity implements IMultiblockPart
 
     public void setLocked(boolean locked) {
         this.locked = locked;
+        if (!locked && level != null && !level.isClientSide && isSiloHatch()) applySiloSignal();
         syncToClient();
     }
 
@@ -480,6 +522,9 @@ public class DoorBlockEntity extends BlockEntity implements IMultiblockPart
     public static void serverTick(Level level, BlockPos pos, BlockState state, DoorBlockEntity be) {
         int openTime = be.getServerOpenTime();
         boolean shouldSync = false;
+        boolean silo = be.isSiloHatch();
+        boolean collisionWasOpen = silo && be.isCollisionOpen();
+        boolean moving = be.state == 2 || be.state == 3;
     
         if (be.state == 3) { // Opening
             be.openTicks++;
@@ -513,10 +558,19 @@ public class DoorBlockEntity extends BlockEntity implements IMultiblockPart
                 decl.onTick(be);
             }
         }
+
+        if (silo && moving) {
+            be.setChanged(); // Persist actual progress, not elapsed wall-clock time.
+            if (!shouldSync && collisionWasOpen != be.isCollisionOpen()) {
+                be.notifyNeighborsOfStateChange(level, pos);
+                shouldSync = true;
+            }
+        }
     
         if (shouldSync) {
             be.syncToClient();
         }
+        if (silo) be.applySiloSignal();
     }
 
     private void notifyNeighborsOfStateChange(Level level, BlockPos controllerPos) {
@@ -525,7 +579,8 @@ public class DoorBlockEntity extends BlockEntity implements IMultiblockPart
         
         Direction facing = blockState.getValue(DoorBlock.FACING);
         MultiblockStructureHelper structureHelper = doorBlock.getStructureHelper();
-        boolean isOpen = this.state != 0;
+        boolean isOpen = isCollisionOpen();
+        var siloDecl = isSiloHatch() ? getDoorDecl() : null;
         
         // Контроллер: флаг 2 (NOTIFY_CLIENTS) - оповещаем клиентов о смене блокстейта.
         // updateNeighborsAt только для контроллера (редстоун и т.д.), не для каждого блока двери.
@@ -538,8 +593,14 @@ public class DoorBlockEntity extends BlockEntity implements IMultiblockPart
             BlockState partState = level.getBlockState(partPos);
             if (partState.hasProperty(com.hbm_m.block.UniversalMachinePartBlock.PASSABLE)) {
                 boolean currentPassable = partState.getValue(com.hbm_m.block.UniversalMachinePartBlock.PASSABLE);
-                if (currentPassable != isOpen) {
-                    level.setBlock(partPos, partState.setValue(com.hbm_m.block.UniversalMachinePartBlock.PASSABLE, isOpen), 2);
+                boolean thisCellOpen = isOpen;
+                if (siloDecl != null && isOpen) {
+                    var shape = siloDecl.getStructureDefinition().getOpenShapes().get(
+                            MultiblockStructureHelper.rotateBack(partPos.subtract(controllerPos), facing));
+                    thisCellOpen = shape != null && shape.isEmpty();
+                }
+                if (currentPassable != thisCellOpen) {
+                    level.setBlock(partPos, partState.setValue(com.hbm_m.block.UniversalMachinePartBlock.PASSABLE, thisCellOpen), 2);
                 }
             }
             partState = level.getBlockState(partPos);
@@ -627,6 +688,7 @@ public class DoorBlockEntity extends BlockEntity implements IMultiblockPart
         
         DoorDecl decl = getDoorDecl();
         if (decl == null) return;
+        if (decl.isSiloHatch()) return; // The server emits exactly one positional motor sound.
         
         if (oldState == 0 && newState == 3) { // Начинает открываться
             handleSoundTransition(decl.getOpenSoundStart(), decl.getOpenSoundLoop(), decl.getSoundLoop2());
@@ -713,6 +775,10 @@ public class DoorBlockEntity extends BlockEntity implements IMultiblockPart
         tag.putString("doorDeclId", doorDeclId);
         tag.putBoolean("locked", locked);
         tag.putBoolean("redstoneState", lastRedstoneState);
+        if (isSiloHatch()) {
+            tag.putInt("siloTimingVersion", 1);
+            tag.putBoolean("siloSignalPending", siloSignalPending);
+        }
         modelSelection.save(tag);
         if (controllerPos != null) {
             tag.putLong("controllerPos", controllerPos.asLong());
@@ -752,6 +818,12 @@ public class DoorBlockEntity extends BlockEntity implements IMultiblockPart
         if (tag.contains("doorDeclId")) {
             this.doorDeclId = tag.getString("doorDeclId");
         }        
+        if (isSiloHatch()) {
+            int openTime = getServerOpenTime();
+            if (!tag.contains("siloTimingVersion")) openTicks = Math.round(Mth.clamp(openTicks, 0, 60) * openTime / 60f);
+            openTicks = state == 1 ? openTime : state == 0 ? 0 : Mth.clamp(openTicks, 0, openTime);
+            siloSignalPending = tag.getBoolean("siloSignalPending");
+        }
         
         if (tag.contains("partRole")) {
             try {
@@ -777,7 +849,8 @@ public class DoorBlockEntity extends BlockEntity implements IMultiblockPart
             // ИСПРАВЛЕНИЕ МОРГАНИЯ: при получении state 2/3 (движение) используем клиентское время.
             // Серверный animStartTime приводит к рассинхрону часов и скачкам прогресса анимации.
             if (this.state == 2 || this.state == 3) {
-                this.animStartTime = System.currentTimeMillis();
+                this.animStartTime = System.currentTimeMillis() - (isSiloHatch()
+                        ? 50L * (state == 3 ? openTicks : getServerOpenTime() - openTicks) : 0L);
             }
             // Задержка: при переходе из moving (2/3) в static (0/1) - анимированная часть остаётся ещё 500ms
             if ((oldState == 2 || oldState == 3) && (this.state == 0 || this.state == 1)) {

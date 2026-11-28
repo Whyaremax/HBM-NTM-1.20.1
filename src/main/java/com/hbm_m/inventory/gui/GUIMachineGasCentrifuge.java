@@ -1,6 +1,5 @@
 package com.hbm_m.inventory.gui;
 
-import com.hbm_m.api.fluids.HbmFluidRegistry;
 import com.hbm_m.client.gui.FluidGuiRendering;
 import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.inventory.menu.MachineGasCentrifugeMenu;
@@ -9,8 +8,10 @@ import com.hbm_m.recipe.PseudoFluidTank;
 import com.hbm_m.recipe.PseudoFluidType;
 import com.mojang.blaze3d.systems.RenderSystem;
 
-import dev.architectury.fluid.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -27,6 +28,7 @@ public class GUIMachineGasCentrifuge extends GuiInfoScreen<MachineGasCentrifugeM
 
     private static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/processing/gui_centrifuge_gas.png");
+    private Button recovery;
 
     public GUIMachineGasCentrifuge(MachineGasCentrifugeMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -39,6 +41,27 @@ public class GUIMachineGasCentrifuge extends GuiInfoScreen<MachineGasCentrifugeM
     protected void init() {
         super.init();
         this.titleLabelX = (this.imageWidth - this.font.width(this.title)) / 2;
+        recovery = addRenderableWidget(Button.builder(Component.empty(), button -> {
+            if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0);
+        }).bounds(leftPos + 55, topPos + 94, 76, 14).build());
+        updateRecoveryControl();
+    }
+
+    private void updateRecoveryControl() {
+        var be = menu.getBlockEntity();
+        recovery.setMessage(Component.translatable("gui.hbm_m.gas_centrifuge." + (be.isRawFluidRecovery() ? "resume" : "recover")));
+        recovery.active = be.isRawFluidRecovery() || be.canEnableRawFluidRecovery();
+        recovery.setTooltip(Tooltip.create(Component.translatable("gui.hbm_m.gas_centrifuge."
+                + (recovery.active ? "recovery_info" : "recovery_locked"), be.getTank().getFill())));
+    }
+
+    public boolean fitsViewport() {
+        if (leftPos + INFO_X < 0 || topPos < 0 || leftPos + imageWidth > width || topPos + imageHeight > height) return false;
+        for (var slot : menu.slots) if (leftPos + slot.x < 0 || topPos + slot.y < 0
+                || leftPos + slot.x + 16 > width || topPos + slot.y + 16 > height) return false;
+        return recovery != null && recovery.getX() >= leftPos && recovery.getY() >= topPos
+                && recovery.getX() + recovery.getWidth() <= leftPos + imageWidth
+                && recovery.getY() + recovery.getHeight() <= topPos + imageHeight;
     }
 
     // Energy bar sprite: UV (206, 0), 16x52 (green top / blue bottom); fills bottom-up by
@@ -104,7 +127,9 @@ public class GUIMachineGasCentrifuge extends GuiInfoScreen<MachineGasCentrifugeM
         }
 
         var blockEntity = menu.getBlockEntity();
-        Fluid realFluid = blockEntity.getTank().getStoredFluid();
+        // The real feed is normally empty after conversion; retain its configured texture for
+        // enriched internal stages instead of making both gauges disappear after a tick.
+        Fluid realFluid = blockEntity.getTank().getTankType();
         renderPseudoTank(guiGraphics, INPUT_TANK_X, blockEntity.getInputTank(), realFluid);
         renderPseudoTank(guiGraphics, OUTPUT_TANK_X, blockEntity.getOutputTank(), realFluid);
     }
@@ -118,24 +143,11 @@ public class GUIMachineGasCentrifuge extends GuiInfoScreen<MachineGasCentrifugeM
         int filled = (int) ((long) tank.getFill() * TANK_HEIGHT / tank.getMaxFill());
         if (filled <= 0) return;
 
-        int fluidColor = HbmFluidRegistry.getTintColor(realFluid) & 0xFFFFFF;
-        float r = (fluidColor >> 16 & 255) / 255.0F;
-        float g = (fluidColor >> 8 & 255) / 255.0F;
-        float b = (fluidColor & 255) / 255.0F;
-
-        FluidStack fStack = FluidStack.create(realFluid, tank.getFill());
-        ResourceLocation fluidPng = FluidGuiRendering.guiTexturePngForFluid(realFluid, fStack);
-        if (fluidPng == null) return;
-
         int x0 = this.leftPos + relX;
         int y0 = this.topPos + TANK_Y;
 
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(r, g, b, 1.0F);
-        FluidGuiRendering.renderTiledFluid(guiGraphics, fluidPng, x0, y0 + TANK_HEIGHT - filled, TANK_WIDTH, filled);
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        FluidGuiRendering.renderFluid(guiGraphics, new FluidStack(realFluid, tank.getFill()),
+                x0, y0 + TANK_HEIGHT - filled, TANK_WIDTH, filled);
     }
 
     @Override
@@ -145,6 +157,7 @@ public class GUIMachineGasCentrifuge extends GuiInfoScreen<MachineGasCentrifugeM
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
+        updateRecoveryControl();
         renderBackground(guiGraphics);
         super.render(guiGraphics, mouseX, mouseY, delta);
         renderTooltip(guiGraphics, mouseX, mouseY);

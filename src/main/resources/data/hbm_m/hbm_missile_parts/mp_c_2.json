@@ -1,0 +1,10 @@
+{
+  "format_version": 1,
+  "type": "chip",
+  "top": "any",
+  "bottom": "any",
+  "health": 1.0,
+  "rarity": "common",
+  "legacy_field": "mp_chip_2",
+  "inaccuracy": 0.05
+}

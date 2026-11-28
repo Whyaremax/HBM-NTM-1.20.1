@@ -45,14 +45,14 @@ public class ShredderRecipeBuilder implements RecipeBuilder {
      * Удобный метод для создания рецепта с одним предметом на входе.
      */
     public static ShredderRecipeBuilder shredderRecipe(Item input, ItemStack output) {
-        return new ShredderRecipeBuilder(Ingredient.of(input), output);
+        return new ShredderRecipeBuilder(ForgeMaterialCompat.ingredient(input), output);
     }
 
     /**
      * Удобный метод для создания рецепта с одним предметом на входе и выходе.
      */
     public static ShredderRecipeBuilder shredderRecipe(Item input, Item output, int count) {
-        return new ShredderRecipeBuilder(Ingredient.of(input), new ItemStack(output, count));
+        return new ShredderRecipeBuilder(ForgeMaterialCompat.ingredient(input), new ItemStack(output, count));
     }
 
     @Override

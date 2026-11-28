@@ -19,7 +19,12 @@ public class RBMKNeutronHandler {
     public static RBMKNeutronNode makeNode(NeutronNodeWorld.StreamWorld sw, RBMKColumnBlockEntity tile) {
         BlockPos pos = tile.getBlockPos();
         RBMKNeutronNode existing = sw.getNode(pos);
-        return existing != null ? existing : new RBMKNeutronNode(tile, tile.getRBMKType(), tile.hasLid());
+        return existing != null && existing.tile == tile && existing.type == tile.getRBMKType()
+                ? existing : new RBMKNeutronNode(tile, tile.getRBMKType(), tile.hasLid());
+    }
+
+    public static boolean validFlux(double quantity, double fastRatio) {
+        return Double.isFinite(quantity) && quantity >= 0 && Double.isFinite(fastRatio) && fastRatio >= 0 && fastRatio <= 1;
     }
 
     // ──────────────────────────────────────────────────────
@@ -43,6 +48,11 @@ public class RBMKNeutronHandler {
         /** Returns a list of positions that should be evicted from the node cache. */
         public List<BlockPos> checkNode(NeutronNodeWorld.StreamWorld sw, Level level) {
             List<BlockPos> toRemove = new ArrayList<>();
+
+            if (!NeutronNodeWorld.isLiveColumn(level, pos, tile)) {
+                toRemove.add(pos);
+                return toRemove;
+            }
 
             if (type == RBMKType.OTHER || type == null) {
                 toRemove.add(pos);
@@ -86,28 +96,39 @@ public class RBMKNeutronHandler {
         }
 
         public void runStreamInteraction(Level level, NeutronNodeWorld.StreamWorld sw) {
-            if (fluxQuantity == 0) return;
+            if (!validFlux(fluxQuantity, fluxRatio) || fluxQuantity == 0
+                    || !NeutronNodeWorld.isLiveColumn(level, origin.pos, origin.tile)
+                    || !Double.isFinite(vector.x) || !Double.isFinite(vector.y) || !Double.isFinite(vector.z)
+                    || vector.y != 0 || Math.abs(vector.x) > 1 || Math.abs(vector.z) > 1 || vector.horizontalDistanceSqr() == 0) return;
 
             int columnHeight = RBMKDials.getColumnHeight(level);
-            int fluxRange    = RBMKDials.getFluxRange(level);
+            int fluxRange    = Math.max(0, Math.min(100, RBMKDials.getFluxRange(level)));
             double moderatorEff  = RBMKDials.getModeratorEfficiency(level);
             double reflectorEff  = RBMKDials.getReflectorEfficiency(level);
             double absorberEff   = RBMKDials.getAbsorberEfficiency(level);
             double absorberHeat  = RBMKDials.getAbsorberHeatConversion(level);
+            if (!Double.isFinite(moderatorEff) || moderatorEff < 0 || moderatorEff > 1
+                    || !Double.isFinite(reflectorEff) || reflectorEff < 0 || reflectorEff > 1
+                    || !Double.isFinite(absorberEff) || absorberEff < 0 || absorberEff > 1
+                    || !Double.isFinite(absorberHeat) || absorberHeat < 0) return;
 
             int moderatedCount = 0;
 
             for (int i = 1; i <= fluxRange; i++) {
-                if (fluxQuantity == 0) return;
+                if (!validFlux(fluxQuantity, fluxRatio) || fluxQuantity == 0) return;
 
                 int dx = (int) Math.floor(0.5 + vector.x * i);
                 int dz = (int) Math.floor(0.5 + vector.z * i);
                 BlockPos targetPos = origin.pos.offset(dx, 0, dz);
 
+                if (!level.hasChunkAt(targetPos)) return;
+
                 RBMKNeutronNode targetNode = sw.getNode(targetPos);
+                if (targetNode != null && !NeutronNodeWorld.isLiveColumn(level, targetPos, targetNode.tile)) { sw.removeNode(targetPos); targetNode = null; }
                 if (targetNode == null) {
                     BlockEntity te = level.getBlockEntity(targetPos);
                     if (te instanceof RBMKColumnBlockEntity rbmk) {
+                        if (!NeutronNodeWorld.isLiveColumn(level, targetPos, rbmk)) return;
                         targetNode = makeNode(sw, rbmk);
                         sw.addNode(targetNode);
                     } else {
@@ -162,7 +183,9 @@ public class RBMKNeutronHandler {
                     }
                     return;
                 } else if (type == RBMKType.ABSORBER) {
-                    nodeTE.heat += absorberHeat * fluxQuantity;
+                    double heated = nodeTE.heat + absorberHeat * fluxQuantity;
+                    if (!Double.isFinite(heated)) return;
+                    nodeTE.heat = heated;
                     if (absorberEff == 1.0) return;
                     fluxQuantity *= absorberEff;
                 }

@@ -64,13 +64,26 @@ public class TurretBulletEntity extends ThrowableItemProjectile {
         if (!this.level().isClientSide) {
             var target = result.getEntity();
             if (target instanceof LivingEntity living) {
-                DamageSource source = this.getOwner() != null
+                DamageSource source = this.getOwner() instanceof com.hbm_m.entity.mob.CyberCrabEntity crab
+                        ? com.hbm_m.damagesource.ModDamageSources.tau(this, crab) : this.getOwner() != null
                         ? this.level().damageSources().mobProjectile(this, this.getOwner() instanceof LivingEntity le ? le : null)
                         : this.level().damageSources().generic();
                 living.hurt(source, damage);
             }
             this.discard();
         }
+    }
+
+    @Override public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putFloat("HbmBulletDamage", damage);
+        tag.putString("HbmBulletIcon", entityData.get(ICON_ITEM_ID));
+    }
+
+    @Override public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("HbmBulletDamage")) damage = Math.max(0, tag.getFloat("HbmBulletDamage"));
+        if (tag.contains("HbmBulletIcon")) entityData.set(ICON_ITEM_ID, tag.getString("HbmBulletIcon"));
     }
 
     @Override

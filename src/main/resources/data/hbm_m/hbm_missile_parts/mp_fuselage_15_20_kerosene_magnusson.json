@@ -1,0 +1,14 @@
+{
+  "format_version": 1,
+  "type": "fuselage",
+  "top": "15",
+  "bottom": "20",
+  "health": 70.0,
+  "rarity": "rare",
+  "legacy_field": "mp_fuselage_15_20_kerosene_magnusson",
+  "fuel": "kerosene",
+  "capacity": 20000.0,
+  "title": "White Forest Rocket",
+  "author": "VT-6/24",
+  "witty": "And get your cranio-conjugal parasite away from my nose cone!"
+}

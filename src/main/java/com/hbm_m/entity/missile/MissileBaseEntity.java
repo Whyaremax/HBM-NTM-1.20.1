@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.hbm_m.explosion.MissileWarheadEffects;
+import com.hbm_m.server.missile.MissileFlightSavedData;
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
 
@@ -247,6 +248,10 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
             normalizeRotationDeltas();
 
             serverTickLogic();
+            if (!this.isRemoved() && (this.tickCount % 20) == 0
+                    && this.level() instanceof ServerLevel server) {
+                MissileFlightSavedData.get(server.getServer()).snapshot(server, this);
+            }
             com.hbm_m.server.missile.MissileTrackBroadcaster.broadcastPoseForMissile(this);
         } else {
             clientLerpStep();
@@ -441,7 +446,7 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
             pos = this.blockPosition();
         }
 
-        onMissileImpact(pos);
+        deliverImpactOnce(pos);
         releaseChunkTicket();
         this.discard();
     }
@@ -452,6 +457,38 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
     }
 
     protected abstract void onMissileImpact(BlockPos pos);
+
+    /**
+     * Claims the persistent flight UUID before invoking the warhead. Duplicate entities and
+     * restart recovery races therefore cannot deliver a second payload.
+     */
+    protected final boolean deliverImpactOnce(BlockPos pos) {
+        if (!(this.level() instanceof ServerLevel server)) return false;
+        MissileFlightSavedData flights = MissileFlightSavedData.get(server.getServer());
+        if (!flights.claimImpact(server, this, pos)) {
+            LOGGER.warn("Suppressing duplicate missile impact uuid={} type={} at {}",
+                    getUUID(), getType(), pos);
+            return false;
+        }
+        // Mark the entity terminal before the warhead applies radial damage. Without this,
+        // the missile can be killed by its own blast and enqueue a second "destroyed"
+        // explosion while its real payload is still being delivered.
+        this.exploded = true;
+        try {
+            onMissileImpact(pos);
+            return true;
+        } finally {
+            flights.complete(server, getUUID());
+        }
+    }
+
+    public int getTargetX() {
+        return targetX;
+    }
+
+    public int getTargetZ() {
+        return targetZ;
+    }
 
     public boolean canBeDetectedByRadar() {
         return true;
@@ -497,6 +534,9 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (this.exploded || this.isRemoved()) {
+            return false;
+        }
         if (!this.isInvulnerableTo(source) && !this.level().isClientSide) {
             if (this.health > 0) {
                 this.health -= (int) amount;
@@ -510,11 +550,13 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
     }
 
     protected void killMissile() {
-        if (this.isRemoved()) {
+        if (this.isRemoved() || this.exploded) {
             return;
         }
+        this.exploded = true;
         releaseChunkTicket();
         if (!this.level().isClientSide && this.level() instanceof ServerLevel server) {
+            MissileFlightSavedData.get(server.getServer()).destroyed(server, getUUID());
             // 1.7.10 EntityMissileBaseNT.killMissile: ОДИН createExplosion(5F) + shrapnel + debris.
             // Лишний server.explode(NONE) убран — он давал второй «бум» поверх explosion из
             // missileDestroyed (TNT), который и выполняет разрушение блоков + звук.
@@ -531,7 +573,7 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
             return;
         }
         this.exploded = true;
-        onMissileImpact(BlockPos.containing(getX(), getY(), getZ()));
+        deliverImpactOnce(BlockPos.containing(getX(), getY(), getZ()));
     }
 
     private void updateChunkTicket() {
@@ -559,10 +601,23 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
         this.loadedChunk = null;
     }
 
+    /** Terminates a non-impact flight so restart recovery cannot resurrect it. */
+    protected final void abortFlight() {
+        if (this.level() instanceof ServerLevel server) {
+            MissileFlightSavedData.get(server.getServer()).abort(server, getUUID());
+        }
+    }
+
     @Override
     public void onAddedToWorld() {
         super.onAddedToWorld();
         if (!this.level().isClientSide && this.level() instanceof ServerLevel server) {
+            MissileFlightSavedData flights = MissileFlightSavedData.get(server.getServer());
+            if (!flights.permitsEntity(server, this)) {
+                LOGGER.warn("Discarding terminal missile entity {} (uuid={})", getId(), getUUID());
+                this.discard();
+                return;
+            }
             // Ракета сама держит region‑тикет на свой чанк, чтобы летать сквозь выгруженные
             // чанки. Вдали от игрока PersistentEntitySectionManager изредка ре‑десериализует
             // её из устаревшего entity‑chunk — копия наследует UUID оригинала. Если живая
@@ -575,6 +630,7 @@ public abstract class MissileBaseEntity extends Projectile implements IRadarDete
                 this.discard();
                 return;
             }
+            flights.activate(server, this);
             if (this.loadedChunk == null) {
                 this.loadedChunk = new ChunkPos(this.blockPosition());
                 server.getChunkSource().addRegionTicket(CHUNK_TICKET, this.loadedChunk, CHUNK_TICKET_RADIUS, this.getUUID());

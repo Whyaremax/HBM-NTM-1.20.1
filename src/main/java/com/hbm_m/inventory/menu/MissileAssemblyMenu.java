@@ -43,6 +43,8 @@ public class MissileAssemblyMenu extends AbstractContainerMenu {
             }
         });
 
+        this.addDataSlots(this.blockEntity.getDataAccess());
+
         addPlayerInventory(inv);
         addPlayerHotbar(inv);
     }
@@ -56,9 +58,15 @@ public class MissileAssemblyMenu extends AbstractContainerMenu {
     public int stabilityState() { return blockEntity.stabilityState(); }
     public int thrusterState() { return blockEntity.thrusterState(); }
     public int warheadState() { return blockEntity.warheadState(); }
+    public int progress() { return blockEntity.getDataAccess().get(0); }
+    public int totalProgress() { return blockEntity.getDataAccess().get(1); }
+    public int energy() { return (int) Math.max(0, Math.min(Integer.MAX_VALUE, blockEntity.getEnergyStored())); }
+    public com.hbm_m.missile.CustomMissileData.ValidationStatus validationStatus() { return blockEntity.validationStatus(); }
+    public boolean isBuilding() { return blockEntity.getDataAccess().get(3) != 0; }
 
     @Override
     public ItemStack quickMoveStack(Player pPlayer, int pIndex) {
+        if (pIndex < 0 || pIndex >= slots.size() || !stillValid(pPlayer)) return ItemStack.EMPTY;
         ItemStack itemstack = ItemStack.EMPTY;
         Slot slot = this.slots.get(pIndex);
 
@@ -94,7 +102,11 @@ public class MissileAssemblyMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player pPlayer) {
-        return stillValid(ContainerLevelAccess.create(blockEntity.getLevel(), blockEntity.getBlockPos()), pPlayer, ModBlocks.MACHINE_MISSILE_ASSEMBLY.get());
+        var level = pPlayer.level();
+        var pos = blockEntity.getBlockPos();
+        return blockEntity.getLevel() == level && !blockEntity.isRemoved() && level.hasChunkAt(pos)
+                && level.getBlockEntity(pos) == blockEntity
+                && stillValid(ContainerLevelAccess.create(level, pos), pPlayer, ModBlocks.MACHINE_MISSILE_ASSEMBLY.get());
     }
 
     private void addPlayerInventory(Inventory i) {

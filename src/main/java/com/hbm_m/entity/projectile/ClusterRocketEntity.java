@@ -109,9 +109,11 @@ public class ClusterRocketEntity extends Projectile {
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
-        if (!this.level().isClientSide && result.getType() == HitResult.Type.BLOCK) {
-            this.level().explode(this, this.getX(), this.getY(), this.getZ(),
-                    EXPLOSION_POWER, Level.ExplosionInteraction.BLOCK);
+        if (!this.level().isClientSide && result.getType() == HitResult.Type.BLOCK
+                && this.level() instanceof net.minecraft.server.level.ServerLevel server) {
+            com.hbm_m.explosion.MissileWarheadEffects.queueConventional(
+                    server, this.blockPosition(), Math.round(EXPLOSION_POWER),
+                    "cluster_submunition", true);
             this.discard();
         }
     }

@@ -1,0 +1,11 @@
+{
+ "loader":"hbm_m:ashpit_loader","model":"hbm_m:models/block/machines/ashpit.obj","flip_v":true,
+ "textures":{"particle":"hbm_m:block/machine/ashpit","default":"hbm_m:block/machine/ashpit"},
+ "display":{
+  "gui":{"rotation":[30,225,0],"translation":[0,-1,0],"scale":[0.18,0.18,0.18]},
+  "ground":{"translation":[0,2,0],"scale":[0.12,0.12,0.12]},
+  "fixed":{"rotation":[0,180,0],"scale":[0.18,0.18,0.18]},
+  "thirdperson_righthand":{"rotation":[75,45,0],"translation":[0,2,0],"scale":[0.18,0.18,0.18]},
+  "firstperson_righthand":{"rotation":[0,45,0],"translation":[0,1,0],"scale":[0.18,0.18,0.18]}
+ }
+}

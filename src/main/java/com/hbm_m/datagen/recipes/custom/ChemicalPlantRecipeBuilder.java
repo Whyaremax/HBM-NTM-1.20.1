@@ -72,7 +72,7 @@ public class ChemicalPlantRecipeBuilder implements RecipeBuilder {
     }
 
     public ChemicalPlantRecipeBuilder addItemInput(Item item, int count) {
-        return addItemInput(Ingredient.of(item), count);
+        return addItemInput(ForgeMaterialCompat.ingredient(item), count);
     }
 
     public ChemicalPlantRecipeBuilder addFluidInput(Fluid fluid, int amountMb) {

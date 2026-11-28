@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:nuke_tsar"
+    },
+    "title": {
+      "text": "Glory to the Party"
+    },
+    "description": {
+      "text": "Detonate the Tsar Bomba. The Party awaits your report."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

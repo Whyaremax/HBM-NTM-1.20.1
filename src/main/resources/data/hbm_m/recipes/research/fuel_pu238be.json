@@ -1,0 +1,20 @@
+{
+  "type": "hbm_m:assembler",
+  "ingredients": [
+    {
+      "tag": "forge:plates/aluminum",
+      "count": 2
+    },
+    {
+      "tag": "forge:ingots/pu238"
+    },
+    {
+      "tag": "forge:ingots/beryllium"
+    }
+  ],
+  "output": {
+    "item": "hbm_m:plate_fuel_pu238be"
+  },
+  "duration": 120,
+  "power": 500
+}

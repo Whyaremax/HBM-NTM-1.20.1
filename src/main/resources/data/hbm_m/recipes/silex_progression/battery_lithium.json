@@ -1,0 +1,33 @@
+{
+  "type": "hbm_m:chemical_plant",
+  "duration": 100,
+  "power": 1000,
+  "item_inputs": [
+    {
+      "tag": "forge:dusts/lithium",
+      "count": 12
+    },
+    {
+      "tag": "forge:dusts/cobalt",
+      "count": 8
+    },
+    {
+      "tag": "forge:ingots/polymer",
+      "count": 4
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "hbm_m:oxygen",
+      "amount": 2000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "hbm_m:battery_lithium",
+      "count": 1
+    }
+  ],
+  "fluid_outputs": []
+}
+

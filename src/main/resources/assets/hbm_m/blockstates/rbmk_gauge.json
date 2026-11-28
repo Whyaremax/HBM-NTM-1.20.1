@@ -1,5 +1,8 @@
-﻿{
+{
   "variants": {
-    "": { "model": "hbm_m:block/rbmk/rbmk_gauge" }
+    "facing=north": { "model": "hbm_m:block/rbmk/rbmk_gauge" },
+    "facing=east": { "model": "hbm_m:block/rbmk/rbmk_gauge", "y": 90 },
+    "facing=south": { "model": "hbm_m:block/rbmk/rbmk_gauge", "y": 180 },
+    "facing=west": { "model": "hbm_m:block/rbmk/rbmk_gauge", "y": 270 }
   }
 }

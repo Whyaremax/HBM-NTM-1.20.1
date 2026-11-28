@@ -1,0 +1,12 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": { "item": "hbm_m:dfc_stabilizer" },
+    "title": { "text": "Containment Breach" },
+    "description": { "text": "Lose the containment field and trigger a Dark Fusion Core meltdown." },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": { "trigger": "minecraft:impossible" }
+  }
+}

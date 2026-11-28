@@ -1,0 +1,7 @@
+{
+  "loader": "forge:obj",
+  "model": "hbm_m:models/block/machines/reactor_small_rods.obj",
+  "flip_v": true,
+  "render_type": "minecraft:cutout",
+  "textures": {"default": "hbm_m:block/machine/reactor_small_rods", "particle": "hbm_m:block/machine/reactor_small_rods"}
+}

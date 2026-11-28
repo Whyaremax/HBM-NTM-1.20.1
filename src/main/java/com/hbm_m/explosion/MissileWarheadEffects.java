@@ -1,27 +1,25 @@
 package com.hbm_m.explosion;
 
 import com.hbm_m.block.ModBlocks;
+import com.hbm_m.bomb.BombEffectProfile;
 import com.hbm_m.block.bomb.BlockTaint;
 import com.hbm_m.entity.ModEntities;
 import com.hbm_m.entity.effect.BlackHoleEntity;
-import com.hbm_m.entity.logic.EmpPulseEntity;
-import com.hbm_m.explosion.vanillant.ExplosionVNT;
-import com.hbm_m.explosion.vanillant.standard.BlockAllocatorStandard;
-import com.hbm_m.explosion.vanillant.standard.BlockMutatorFire;
-import com.hbm_m.explosion.vanillant.standard.BlockProcessorStandard;
-import com.hbm_m.explosion.vanillant.standard.EntityProcessorCross;
+import com.hbm_m.explosion.service.ExplosionService;
 import com.hbm_m.item.ModItems;
+import com.hbm_m.lib.RefStrings;
 import com.hbm_m.particle.ModExplosionParticles;
 import com.hbm_m.particle.ModParticleTypes;
 import com.hbm_m.particle.explosions.ServerExplosionParticles;
 import com.hbm_m.particle.explosions.basic.ExplosionParticleUtils;
-import com.hbm_m.particle.helper.ExplosionCreator;
+import com.hbm_m.particle.helper.ExplosionEffectDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.TickTask;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -34,9 +32,9 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 /**
- * Общие эффекты боеголовок баллистических ракет.
- * Визуалы — {@link ExplosionParticleUtils}; разрушение блоков — vanilla {@code level.explode}.
- * Полный паритет заблокирован до порта ExplosionVNT.
+ * Общие эффекты боеголовок баллистических ракет. Визуалы отправляются клиентам
+ * отдельными пакетами, а разрушение выполняет единая ограниченная по времени и
+ * сохраняемая очередь {@link ExplosionService}.
  * Контрейл на Fabric: {@code ClientSetup.registerParticlesCommon()} (iteration 6).
  */
 public final class MissileWarheadEffects {
@@ -45,14 +43,22 @@ public final class MissileWarheadEffects {
     }
 
     public static void empPulse(Level level, double x, double y, double z) {
-        EmpPulseEntity emp = new EmpPulseEntity(ModEntities.EMP_PULSE.get(), level);
-        emp.setPos(x, y, z);
-        level.addFreshEntity(emp);
+        empPulse(level, x, y, z, 100);
+    }
+
+    public static void empPulse(Level level, double x, double y, double z, int radius) {
+        if (!(level instanceof ServerLevel server)) return;
+        ExplosionService.get(server.getServer()).enqueueScenario(
+                server, payload("emp"), BlockPos.containing(x, y, z), radius,
+                false, false, false, true, -1,
+                false, false, false, BombEffectProfile.CONVENTIONAL);
     }
 
     /** 1.7.10 {@code EntityMissileBHole#onMissileImpact}: взрыв 1.5 + чёрная дыра 1.5. */
     public static void blackHole(Level level, double x, double y, double z) {
-        level.explode(null, x, y, z, 1.5F, true, Level.ExplosionInteraction.BLOCK);
+        if (!(level instanceof ServerLevel server)) return;
+        queueConventional(server, BlockPos.containing(x, y, z), 2,
+                "black_hole_opening", true);
         BlackHoleEntity hole = new BlackHoleEntity(ModEntities.BLACK_HOLE.get(), level);
         hole.setPos(x, y, z);
         hole.setSize(1.5F);
@@ -60,19 +66,12 @@ public final class MissileWarheadEffects {
     }
 
     public static void scatterTaint(Level level, BlockPos center) {
-        level.explode(null, center.getX() + 0.5D, center.getY() + 0.5D, center.getZ() + 0.5D,
-                5.0F, Level.ExplosionInteraction.BLOCK);
-
-        for (int i = 0; i < 100; i++) {
-            int a = level.random.nextInt(11) + center.getX() - 5;
-            int b = level.random.nextInt(11) + center.getY() - 5;
-            int c = level.random.nextInt(11) + center.getZ() - 5;
-            BlockPos randPos = new BlockPos(a, b, c);
-            BlockState state = level.getBlockState(randPos);
-            if (BlockTaint.canBeReplacedByTaint(level, randPos, state)) {
-                level.setBlock(randPos, ModBlocks.TAINT.get().defaultBlockState(), 3);
-            }
-        }
+        if (!(level instanceof ServerLevel server)) return;
+        queueConventional(server, center, 5, "taint_opening", true);
+        ExplosionService.get(server.getServer()).enqueueScenario(
+                server, payload("taint_spread"), center, 5,
+                true, false, false, false, -1,
+                false, false, false, BombEffectProfile.TAINT);
     }
 
     /**
@@ -80,7 +79,7 @@ public final class MissileWarheadEffects {
      * ExplosionVNT БЕЗ {@code setSFX}, поэтому НЕ воспроизводится ванильный звук
      * {@code GENERIC_EXPLODE} и частицы {@code EXPLOSION_EMITTER}. Единственный звук
      * баллистической боеголовки при попадании — отложенный explosionLarge (near/far) из
-     * {@link ExplosionCreator} с реалистичной задержкой {@code dist/8.575} тиков (скорость
+     * {@link ExplosionEffectDispatcher} с реалистичной задержкой {@code dist/8.575} тиков (скорость
      * звука) в пределах soundRange (150/200/350). Устраняет «двойной бум» (немедленный
      * ванильный + отложенный explosionLarge), возникавший из-за прежнего {@code level.explode}.
      *
@@ -88,35 +87,37 @@ public final class MissileWarheadEffects {
      *                   tier3=48, stealth=24, shuttle=64)
      */
     public static void standardExplode(Entity source, Level level, BlockPos pos, float power, boolean causesFire, int resolution) {
-        ExplosionVNT xnt = new ExplosionVNT(level, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, power, source);
-        xnt.setBlockAllocator(new BlockAllocatorStandard(resolution));
-        xnt.setBlockProcessor(new BlockProcessorStandard().setNoDrop().withBlockEffect(causesFire ? new BlockMutatorFire() : null));
-        xnt.setEntityProcessor(new EntityProcessorCross(7.5D).withRangeMod(2));
-        xnt.explode();
+        if (!(level instanceof ServerLevel server)) return;
+        int radius = Math.max(1, Math.round(power));
+        queueConventional(server, pos, radius, "legacy_standard", true);
+        if (causesFire) queueIncendiary(server, pos, radius, "legacy_standard_fire");
     }
 
     public static void warheadTier1(Entity source, ServerLevel level, BlockPos pos, boolean fire) {
         composeEffectSmall(level, pos);
         // 1.7.10 EntityMissileTier1: explodeStandard(15F, 24, fire)
-        standardExplode(source, level, pos, 15.0F, fire, 24);
+        queueConventional(level, pos, 15, fire ? "tier1_incendiary" : "tier1", true);
+        if (fire) queueIncendiary(level, pos, 24, "tier1_fire");
     }
 
     public static void warheadTier2(Entity source, ServerLevel level, BlockPos pos, boolean fire) {
         composeEffectStandard(level, pos);
         // 1.7.10 EntityMissileTier2: explodeStandard(30F, 32, fire)
-        standardExplode(source, level, pos, 30.0F, fire, 32);
+        queueConventional(level, pos, 30, fire ? "tier2_incendiary" : "tier2", true);
+        if (fire) queueIncendiary(level, pos, 25, "tier2_fire");
     }
 
     public static void warheadTier3Large(Entity source, ServerLevel level, BlockPos pos, boolean fire) {
         composeEffectLarge(level, pos);
         // 1.7.10 EntityMissileTier3: explodeStandard(50F, 48, fire)
-        standardExplode(source, level, pos, 50.0F, fire, 48);
+        queueConventional(level, pos, 50, fire ? "tier3_inferno" : "tier3", true);
+        if (fire) queueIncendiary(level, pos, 25, "tier3_fire");
     }
 
     public static void warheadStealth(Entity source, ServerLevel level, BlockPos pos) {
         composeEffectStandard(level, pos);
         // 1.7.10 EntityMissileStealth: explodeStandard(20F, 24, false)
-        standardExplode(source, level, pos, 20.0F, false, 24);
+        queueConventional(level, pos, 20, "stealth", true);
     }
 
     public static void warheadShuttle(Entity source, ServerLevel level, BlockPos pos) {
@@ -125,7 +126,7 @@ public final class MissileWarheadEffects {
         double z = pos.getZ() + 0.5D;
         composeEffectLarge(level, pos);
         // 1.7.10 EntityMissileShuttle: ExplosionNT(...20F).overrideResolution(64), NOSOUND+NOPARTICLE
-        standardExplode(source, level, pos, 20.0F, false, 64);
+        queueConventional(level, pos, 20, "shuttle", true);
         ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z);
         SimpleParticleType smoke = (SimpleParticleType) ModExplosionParticles.LARGE_DARK_SMOKE.get();
         for (int i = 0; i < 80; i++) {
@@ -140,7 +141,7 @@ public final class MissileWarheadEffects {
         double x = pos.getX() + 0.5D;
         double z = pos.getZ() + 0.5D;
         for (int i = 0; i < 15; i++) {
-            level.explode(source, x, pos.getY() - i, z, 5.0F, Level.ExplosionInteraction.BLOCK);
+            queueConventional(level, pos.below(i), 5, "buster_tier1/" + i, i == 0);
         }
         composeEffectSmall(level, pos);
         spawnShrapnelBurst(level, x, pos.getY(), z, 10);
@@ -151,7 +152,7 @@ public final class MissileWarheadEffects {
         double x = pos.getX() + 0.5D;
         double z = pos.getZ() + 0.5D;
         for (int i = 0; i < 20; i++) {
-            level.explode(source, x, pos.getY() - i, z, 7.5F, Level.ExplosionInteraction.BLOCK);
+            queueConventional(level, pos.below(i), 8, "buster_tier2/" + i, i == 0);
         }
         composeEffectStandard(level, pos);
         spawnShrapnelBurst(level, x, pos.getY(), z, 15);
@@ -162,7 +163,7 @@ public final class MissileWarheadEffects {
         double x = pos.getX() + 0.5D;
         double z = pos.getZ() + 0.5D;
         for (int i = 0; i < 30; i++) {
-            level.explode(source, x, pos.getY() - i, z, 10.0F, Level.ExplosionInteraction.BLOCK);
+            queueConventional(level, pos.below(i), 10, "drill/" + i, i == 0);
         }
         composeEffectLarge(level, pos);
         ExplosionParticleUtils.spawnLargeDarkSmokes(level, x, pos.getY(), z, 40);
@@ -174,14 +175,14 @@ public final class MissileWarheadEffects {
     /**
      * Small compose (tier 1 generic / incendiary).
      * 1.7.10-паритет: звук near/far с задержкой по расстоянию (скорость звука 8.575 б/тик,
-     * soundRange=150) + волна/столб дыма/обломки — см. {@link ExplosionCreator#composeEffectSmall}.
+     * soundRange=150) + волна/столб дыма/обломки — см. {@link ExplosionEffectDispatcher#composeEffectSmall}.
      */
     public static void composeEffectSmall(ServerLevel level, BlockPos pos) {
         double x = pos.getX() + 0.5D;
         double y = pos.getY() + 0.5D;
         double z = pos.getZ() + 0.5D;
         // 1.7.10 ExplosionCreator.composeEffectSmall: delayed-звук + партиклы
-        ExplosionCreator.composeEffectSmall(level, x, y, z);
+        ExplosionEffectDispatcher.composeEffectSmall(level, x, y, z);
         SimpleParticleType flash = (SimpleParticleType) ModExplosionParticles.EXPLOSION_FLASH.get();
         level.sendParticles(flash, x, y, z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         ExplosionParticleUtils.spawnCustomExplosion(level, x, y, z, 0.5F,
@@ -190,14 +191,14 @@ public final class MissileWarheadEffects {
 
     /**
      * Standard compose (tier 2, stealth).
-     * 1.7.10-паритет: soundRange=200, см. {@link ExplosionCreator#composeEffectStandard}.
+     * 1.7.10-паритет: soundRange=200, см. {@link ExplosionEffectDispatcher#composeEffectStandard}.
      */
     public static void composeEffectStandard(ServerLevel level, BlockPos pos) {
         double x = pos.getX() + 0.5D;
         double y = pos.getY() + 0.5D;
         double z = pos.getZ() + 0.5D;
         // 1.7.10 ExplosionCreator.composeEffectStandard: delayed-звук + партиклы
-        ExplosionCreator.composeEffectStandard(level, x, y, z);
+        ExplosionEffectDispatcher.composeEffectStandard(level, x, y, z);
         SimpleParticleType flash = (SimpleParticleType) ModExplosionParticles.EXPLOSION_FLASH.get();
         level.sendParticles(flash, x, y, z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         ExplosionParticleUtils.spawnCustomExplosion(level, x, y, z, 0.5F,
@@ -209,14 +210,14 @@ public final class MissileWarheadEffects {
 
     /**
      * Large compose (tier 3 burst, shuttle aux).
-     * 1.7.10-паритет: soundRange=350, см. {@link ExplosionCreator#composeEffectLarge}.
+     * 1.7.10-паритет: soundRange=350, см. {@link ExplosionEffectDispatcher#composeEffectLarge}.
      */
     public static void composeEffectLarge(ServerLevel level, BlockPos pos) {
         double x = pos.getX() + 0.5D;
         double y = pos.getY() + 0.5D;
         double z = pos.getZ() + 0.5D;
         // 1.7.10 ExplosionCreator.composeEffectLarge: delayed-звук + партиклы
-        ExplosionCreator.composeEffectLarge(level, x, y, z);
+        ExplosionEffectDispatcher.composeEffectLarge(level, x, y, z);
         SimpleParticleType flash = (SimpleParticleType) ModExplosionParticles.EXPLOSION_FLASH.get();
         level.sendParticles(flash, x, y, z, 2, 0.1D, 0.1D, 0.1D, 0.0D);
         ExplosionParticleUtils.spawnAirBombSparks(level, x, y, z);
@@ -226,9 +227,43 @@ public final class MissileWarheadEffects {
 
     public static void missileDestroyed(ServerLevel level, Entity source, double x, double y, double z,
                                       Vec3 motion, @Nullable List<ItemStack> debris, @Nullable ItemStack rareDrop) {
-        level.explode(source, x, y, z, 5.0F, Level.ExplosionInteraction.TNT);
+        BlockPos center = BlockPos.containing(x, y, z);
+        composeEffectSmall(level, center);
+        queueConventional(level, center, 5, "destroyed", true);
         spawnShrapnelShower(level, x, y, z, motion.x, motion.y, motion.z, 15, 0.075D);
         spawnMissileDebris(level, x, y, z, motion.x, motion.y, motion.z, 0.25D, debris, rareDrop);
+    }
+
+    /** Initial burst plus legacy submunition fan, with all terrain work in the shared queue. */
+    public static void clusterBurst(Entity source, ServerLevel level, BlockPos pos, int openingRadius,
+                                    int count, float yaw, float pitch,
+                                    float yawRand, float pitchRand, float speed) {
+        if (openingRadius <= 5) composeEffectSmall(level, pos);
+        else if (openingRadius <= 15) composeEffectStandard(level, pos);
+        else composeEffectLarge(level, pos);
+        queueConventional(level, pos, openingRadius, "cluster_opening_" + count, true);
+        ExplosionChaos.cluster(level, source.getX(), source.getY(), source.getZ(), count,
+                yaw, pitch, yawRand, pitchRand, speed);
+    }
+
+    /** Public boundary for ABM, submunitions, and custom secondary payloads. */
+    public static void queueConventional(ServerLevel level, BlockPos pos, int radius,
+                                         String variant, boolean damage) {
+        ExplosionService.get(level.getServer()).enqueueScenario(
+                level, payload(variant), pos, radius,
+                true, false, false, false, -1,
+                false, false, damage, BombEffectProfile.CONVENTIONAL);
+    }
+
+    private static void queueIncendiary(ServerLevel level, BlockPos pos, int radius, String variant) {
+        ExplosionService.get(level.getServer()).enqueueScenario(
+                level, payload(variant), pos, radius,
+                true, false, false, false, -1,
+                false, false, false, BombEffectProfile.INCENDIARY);
+    }
+
+    private static ResourceLocation payload(String variant) {
+        return ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "missile/" + variant);
     }
 
     private static void spawnLightRubble(ServerLevel level, double x, double y, double z, int count) {

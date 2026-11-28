@@ -3,8 +3,9 @@ package com.hbm_m.powerarmor;
 import java.util.List;
 
 import com.hbm_m.main.MainRegistry;
-import com.hbm_m.network.ModPacketHandler;
-import com.hbm_m.network.packets.PowerArmorDashPacket;
+import com.hbm_m.item.protection.EuphemiumArmorItem;
+import com.hbm_m.item.protection.MiningHelmetItem;
+import com.hbm_m.item.protection.FabulousHatItem;
 import com.hbm_m.platform.PlayerPersistentData;
 import com.hbm_m.sound.ModSounds;
 
@@ -18,7 +19,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -48,16 +51,15 @@ import net.minecraftforge.fml.common.Mod;
  * 
  * УНИФИЦИРОВАННАЯ СИСТЕМА РЕЗИСТОВ:
  * - Используется ТОЛЬКО DamageResistanceHandler для всех расчетов
- * - Ванильная защита отключена через getDefense() = 0
- * - Все расчеты через централизованную систему DT+DR
+ * Powered DT/DR supplements normal slot armor attributes. First Aid remains
+ * responsible for its own body-part armor, health, healing and death handling.
  */
 //? if forge {
 @Mod.EventBusSubscriber(modid = MainRegistry.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)//?}
 public final class PowerArmorHandlers {
 
-    private static final String TAG_DASH_COOLDOWN = "hbm_power_armor_dash_cooldown";
-    private static final int DASH_COOLDOWN_TICKS = 20; // 1 секунда
-    private static final long DASH_ENERGY_COST = 5000; // 5к энергии за деш
+    private static final String STEP_BASE = "hbm_power_step_base";
+    private static final String STEP_APPLIED = "hbm_power_step_applied";
 
     private PowerArmorHandlers() {}
 
@@ -75,18 +77,52 @@ public final class PowerArmorHandlers {
     // ========== DAMAGE HANDLING ==========
     
     /**
-     * HIGHEST priority - перехватываем урон ДО ванильной обработки
-     * и рассчитываем урон через DamageResistanceHandler
+     * Cancel DNT-shielded hits and projectile deflections before damage distribution.
      */
     //? if forge {
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    @SubscribeEvent(priority = EventPriority.LOW)
     public static void onLivingAttack(LivingAttackEvent event) {
+        if (!event.getEntity().level().isClientSide && event.getAmount() > 0 && event.getAmount() <= FabulousHatItem.THRESHOLD
+                && FabulousHatItem.reduces(event.getEntity(), event.getSource())) {
+            var wearer = event.getEntity();
+            wearer.level().playSound(null, wearer.blockPosition(), SoundEvents.ITEM_BREAK, SoundSource.PLAYERS,
+                    1F, 1F + wearer.getRandom().nextFloat() * .5F);
+            event.setCanceled(true);
+            return;
+        }
+        if (!event.getEntity().level().isClientSide && event.getAmount() > 0 && event.getAmount() <= MiningHelmetItem.THRESHOLD
+                && MiningHelmetItem.reduces(event.getEntity(), event.getSource())) {
+            event.setCanceled(true);
+            return;
+        }
         if (!(event.getEntity() instanceof Player player)) return;
         if (player.level().isClientSide) return;
         if (player.getAbilities().instabuild || player.isSpectator()) return;
+        PlayerPersistentData.get(player).remove("hbm_power_armor_damage"); // migrate stale saves
+
+        if (ExpeditionArmor.isTrenchmaster(player) && !ExpeditionArmor.cannotDodge(event.getSource())
+                && player.getRandom().nextInt(3) == 0) {
+            if (player instanceof ServerPlayer sp)
+                sp.playNotifySound(SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, .5F, 1F);
+            event.setCanceled(true);
+            return;
+        }
+
+        if (EuphemiumArmorItem.blocksHit(player, event.getSource())) {
+            event.setCanceled(true);
+            return;
+        }
+        if (DNTArmor.hasPoweredDntSet(player) && !DNTArmor.bypassesSuit(event.getSource())
+                && !DNTArmor.isBlast(event.getSource())) {
+            if (player instanceof ServerPlayer sp && event.getAmount() > 0)
+                sp.playNotifySound(SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, .5F, 1F + player.getRandom().nextFloat() * .5F);
+            event.setCanceled(true);
+            return;
+        }
         
         // ========== ARROW DEFLECTION CHECK ==========
         if (DamageResistanceHandler.shouldDeflectProjectile(player, event.getSource())) {
+            spendImpactEnergy(player, event.getAmount());
             event.setCanceled(true);
             Entity projectile = event.getSource().getDirectEntity();
             if (projectile instanceof Projectile proj) {
@@ -97,61 +133,127 @@ public final class PowerArmorHandlers {
             return;
         }
         
-        // ========== NORMAL DAMAGE HANDLING ==========
-        if (!ModArmorFSB.hasFSBArmor(player)) return;
-        ItemStack chestStack = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (!(chestStack.getItem() instanceof ModPowerArmorItem)) return;
-        
-        // Рассчитываем урон через систему DT/DR
-        float calculatedDamage = DamageResistanceHandler.calculateDamage(
-            player,
-            event.getSource(),
-            event.getAmount(),
-            0F, // pierceDT (временно 0, система подготовлена для будущего использования)
-            0F  // pierceDR
-        );
-        
-        if (calculatedDamage < event.getAmount()) {
-            // Пишем в "персистентные" данные игрока, чтобы прочитать на LOWEST фазе.
-            CompoundTag data = PlayerPersistentData.get(player);
-            data.putFloat("hbm_power_armor_damage", calculatedDamage);
-        }
     }
     //?}
 
     /**
-     * LOWEST priority - применяем наш урон ПОСЛЕ всей ванильной обработки
+     * LOW, before First Aid's LOWEST distribution; honor earlier modifications.
      */
     //? if forge {
-    @SubscribeEvent(priority = EventPriority.LOWEST)
+    @SubscribeEvent(priority = EventPriority.LOW)
     public static void onLivingHurt(LivingHurtEvent event) {
-        if (!(event.getEntity() instanceof Player player)) return;
-        if (player.level().isClientSide) return;
-        if (player.getAbilities().instabuild || player.isSpectator()) return;
-        
-        CompoundTag data = PlayerPersistentData.get(player);
-        if (data.contains("hbm_power_armor_damage")) {
-            float calculated = data.getFloat("hbm_power_armor_damage");
-            event.setAmount(calculated);
-            data.remove("hbm_power_armor_damage");
+        var living = event.getEntity();
+        if (living.level().isClientSide || !Float.isFinite(event.getAmount()) || event.getAmount() <= 0) return;
+        if (living instanceof Player player && (player.getAbilities().instabuild || player.isSpectator())) return;
+        if (living instanceof Player player) {
+            if (com.hbm_m.armormod.item.QueenOfSpadesItem.tryBlock(player, event.getSource())) {
+                // Cancel before shields, limb distribution, and death/totem paths have anything to spend.
+                event.setAmount(0);
+                event.setCanceled(true);
+                return;
+            }
+            event.setAmount(com.hbm_m.armormod.item.LifeExtenderItem.absorb(player, event.getSource(), event.getAmount()));
+            if (event.getAmount() <= 0) return;
         }
+        if (event.getSource().is(com.hbm_m.damagesource.ModDamageTypes.BROADCAST)) {
+            event.setAmount(com.hbm_m.armormod.item.WeatherCharmItem.broadcasterDamage(living, event.getAmount()));
+            if (event.getAmount() <= 0) return;
+        }
+        com.hbm_m.armormod.item.ReactiveArmorModItem.onHit(living, event.getSource());
+        if (com.hbm_m.armormod.item.ReactiveDefenseItem.defend(living, event.getSource())
+                || com.hbm_m.armormod.item.MedicalArmorModItem.preventsHitAndHeals(living, event.getSource())
+                || com.hbm_m.armormod.item.ArmorPolishItem.negatesHit(living, event.getSource())) {
+            event.setAmount(0F);
+            return;
+        }
+        if (event.getSource().is(net.minecraft.world.damagesource.DamageTypes.FALL))
+            event.setAmount(com.hbm_m.armormod.item.ArmorPadItem.cushionFall(living, event.getAmount()));
+        if (ExpeditionArmor.wearsFullSet(living) && event.getSource().is(com.hbm_m.damagesource.ModDamageTypes.RADIATION)) return;
+        if (living instanceof Player player && ExpeditionArmor.isTrenchmaster(player)
+                && event.getSource().is(DamageTypeTags.IS_EXPLOSION)
+                && !ExpeditionArmor.cannotDodge(event.getSource())
+                && (event.getSource().getEntity() == player || event.getSource().getDirectEntity() == player)) {
+            event.setAmount(0F);
+            return;
+        }
+        float amount = com.hbm_m.armormod.item.ArmorInsertItem.applyImpact(living, event.getSource(), event.getAmount());
+        if (FabulousHatItem.reduces(living, event.getSource())) amount = Math.max(0, amount - FabulousHatItem.THRESHOLD);
+        event.setAmount(amount);
+        if (MiningHelmetItem.reduces(living, event.getSource())) {
+            event.setAmount(Math.max(0, amount - MiningHelmetItem.THRESHOLD));
+            return;
+        }
+
+        // Passive armor protects against its own source categories,
+        // such as burning, even when vanilla's ordinary armor points don't.
+        if (DamageResistanceHandler.hasPassiveResistance(living, event.getSource())) {
+            float reduced = calculateResistance(living, event.getSource(), amount);
+            event.setAmount(Math.max(0, Math.min(amount, reduced)));
+            return;
+        }
+        
+        // Transform this hit's current amount, before First Aid's LOWEST limb
+        // distribution. Never cache damage across events or write limb health.
+        if (!(living instanceof Player player) || !ModArmorFSB.hasFSBArmor(player)) return;
+        if (DNTArmor.hasPoweredDntSet(player)) {
+            if (DNTArmor.bypassesSuit(event.getSource())) return;
+            float leakage = DNTArmor.isBlast(event.getSource()) ? amount * DNTArmor.EXPLOSION_FRACTION : 0F;
+            DNTArmor.payForBlast(player, leakage);
+            event.setAmount(leakage);
+            return;
+        }
+        // Ordinary armor cannot stop on-fire or HBM beam damage. Only these
+        // explicit powered shields accept those hits; other bypasses stay intact.
+        var chest = player.getItemBySlot(EquipmentSlot.CHEST).getItem();
+        if (event.getSource().is(DamageTypeTags.BYPASSES_ARMOR)
+                && !((chest instanceof RemnantArmor || chest instanceof ClassicPowerArmor)
+                            && event.getSource().is(DamageTypeTags.IS_FIRE))
+                && !(chest instanceof RemnantArmor && DamageResistanceHandler.isHbmEnergyDamage(event.getSource()))) return;
+        float calculated = calculateResistance(player, event.getSource(), amount);
+        spendImpactEnergy(player, amount);
+        event.setAmount(Math.max(0, Math.min(amount, calculated)));
     }
     //?}
+
+    private static float calculateResistance(LivingEntity wearer, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (source instanceof RemnantMelee.StrikeSource strike)
+            return DamageResistanceHandler.calculateDamage(wearer, source, amount, strike.pierceThreshold(), strike.pierceResistance());
+        return DamageResistanceHandler.calculateDamage(wearer, source, amount, 0, 0);
+    }
+
+    private static void spendImpactEnergy(Player player, float amount) {
+        if (!Float.isFinite(amount) || amount <= 0) return;
+        for (ItemStack stack : player.getArmorSlots()) {
+            if (stack.getItem() instanceof ModArmorFSBPowered armor) {
+                double cost = Math.ceil(amount / 4D) * Math.max(0, armor.consumption);
+                armor.dischargeBattery(stack, (long) Math.min(Long.MAX_VALUE, cost));
+            } else if (stack.getItem() instanceof FluidFueledArmor) {
+                double wear = Math.max(1, Math.floor(amount / 4D));
+                FluidFueledArmor.spendFuel(stack, (int) Math.min(FluidFueledArmor.CAPACITY, wear * FluidFueledArmor.IMPACT_COST));
+            }
+        }
+    }
 
     // ========== MOVEMENT HANDLING ==========
 
     private static void onPlayerTickPre(Player player) {
+        DNTArmor.updateSprint(player);
+        RemnantArmor.updateSprint(player);
         if (player.level().isClientSide()) return;
+        EnvironmentSuitArmor.updateLifeSupport(player);
+        com.hbm_m.armormod.item.DigammaInjectorItem.tickPlayer(player);
+        com.hbm_m.armormod.item.LifeExtenderItem.tickPlayer(player);
+        ExpeditionArmor.tickStep(player);
 
         CompoundTag tag = PlayerPersistentData.get(player);
-        int cooldown = tag.getInt(TAG_DASH_COOLDOWN);
-        if (cooldown > 0) {
-            tag.putInt(TAG_DASH_COOLDOWN, cooldown - 1);
-        }
+        if (player instanceof ServerPlayer serverPlayer) SuitDash.tick(serverPlayer);
 
         if (!ModPowerArmorItem.hasFSBArmor(player)) {
-            if (player.maxUpStep() > 0.6F) {
-                player.setMaxUpStep(0.6F);
+            if (tag.contains(STEP_APPLIED)) {
+                if (Float.compare(player.maxUpStep(), tag.getFloat(STEP_APPLIED)) == 0)
+                    player.setMaxUpStep(tag.getFloat(STEP_BASE));
+                tag.remove(STEP_BASE);
+                tag.remove(STEP_APPLIED);
             }
             return;
         }
@@ -162,7 +264,16 @@ public final class PowerArmorHandlers {
         var specs = armorItem.getSpecs();
         float stepHeight = specs.stepHeight;
         if (stepHeight > 0) {
-            player.setMaxUpStep(Math.max(0.6F, stepHeight));
+            if (!tag.contains(STEP_APPLIED) || Float.compare(player.maxUpStep(), tag.getFloat(STEP_APPLIED)) != 0)
+                tag.putFloat(STEP_BASE, player.maxUpStep());
+            float applied = Math.max(tag.getFloat(STEP_BASE), stepHeight);
+            player.setMaxUpStep(applied);
+            tag.putFloat(STEP_APPLIED, applied);
+        } else if (tag.contains(STEP_APPLIED)) {
+            if (Float.compare(player.maxUpStep(), tag.getFloat(STEP_APPLIED)) == 0)
+                player.setMaxUpStep(tag.getFloat(STEP_BASE));
+            tag.remove(STEP_BASE);
+            tag.remove(STEP_APPLIED);
         }
     }
 
@@ -170,48 +281,22 @@ public final class PowerArmorHandlers {
         if (player.level().isClientSide()) return;
 
         if (player instanceof ServerPlayer sp) {
+            com.hbm_m.armormod.item.ArmorPadItem.tickWalking(sp);
+            com.hbm_m.armormod.item.GasSensorItem.tickWarning(sp);
+            com.hbm_m.armormod.item.NightVisionModItem.tickUpkeep(sp);
+            com.hbm_m.armormod.item.BackTeslaItem.tick(sp);
+            RemnantMelee.tick(sp);
+            LunarJetpackFlight.tick(sp);
+            DntRocketFlight.tick(sp);
+            PortableJetpackFlight.tick(sp);
+            WingFlight.tick(sp);
             handleHardLanding(sp);
         }
     }
 
+    /** Kept as a forward-dash entry point for existing callers. */
     public static void performDash(Player player) {
-        if (!(player instanceof ServerPlayer serverPlayer)) return;
-        if (!ModPowerArmorItem.hasFSBArmor(player)) return;
-        
-        ItemStack chestStack = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (!(chestStack.getItem() instanceof ModPowerArmorItem armorItem)) return;
-        
-        PowerArmorSpecs specs = armorItem.getSpecs();
-        if (specs.dashCount <= 0) return;
-        
-        // Проверка кулдауна
-        CompoundTag tag = PlayerPersistentData.get(player);
-        int cooldown = tag.getInt(TAG_DASH_COOLDOWN);
-        if (cooldown > 0) return;
-        
-        // Проверка энергии
-        long currentEnergy = ((ModArmorFSBPowered) armorItem).getCharge(chestStack);
-        if (currentEnergy < DASH_ENERGY_COST) return;
-        
-        // Расход энергии
-        ((ModArmorFSBPowered) armorItem).dischargeBattery(chestStack, DASH_ENERGY_COST);
-        
-        // Применение даша
-        Vec3 lookDirection = player.getLookAngle();
-        double dashSpeed = 1.5 + (specs.dashCount * 0.5);
-        Vec3 dashVelocity = lookDirection.scale(dashSpeed);
-        player.setDeltaMovement(dashVelocity.x, Math.max(dashVelocity.y, 0.2), dashVelocity.z);
-        
-        // Установка кулдауна
-        tag.putInt(TAG_DASH_COOLDOWN, DASH_COOLDOWN_TICKS);
-        
-        // Отправка визуального эффекта другим игрокам
-        ModPacketHandler.sendToPlayersNear(serverPlayer.serverLevel(), serverPlayer.position(), 128.0D,
-            ModPacketHandler.POWER_ARMOR_DASH,
-            new PowerArmorDashPacket(player.getId(), dashVelocity));
-        
-        // Синхронизация энергии клиенту
-        ((ModArmorFSBPowered) armorItem).syncEnergyToClient(player, chestStack, player.level(), EquipmentSlot.CHEST);
+        if (player instanceof ServerPlayer serverPlayer) SuitDash.tryDash(serverPlayer, 1, 0);
     }
 
     // ========== HARD LANDING ==========
@@ -235,13 +320,10 @@ public final class PowerArmorHandlers {
 
     private static void handleHardLanding(ServerPlayer player) {
         if (player.isSpectator()) return;
-        if (!ModArmorFSB.hasFSBArmorIgnoreCharge(player)) return;
+        if (!ModArmorFSB.hasFSBArmor(player)) return;
         
         ItemStack chestStack = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (!(chestStack.getItem() instanceof ModPowerArmorItem armorItem)) return;
-        
-        PowerArmorSpecs specs = armorItem.getSpecs();
-        if (!specs.hasHardLanding) return;
+        if (!(chestStack.getItem() instanceof ModArmorFSB armorItem) || !armorItem.hardLanding) return;
         
         CompoundTag tag = PlayerPersistentData.get(player);
         boolean onGround = player.onGround();
@@ -388,16 +470,27 @@ public final class PowerArmorHandlers {
         if (!(event.getEntity() instanceof Player player)) return;
         if (player.level().isClientSide) return;
         if (player.isSpectator()) return;
+        if (EuphemiumArmorItem.wearsSet(player) || BismuthArmor.wearsSet(player) || WingFlight.hasWings(player)) {
+            event.setDamageMultiplier(0);
+            event.setCanceled(true);
+            return;
+        }
         if (player.isFallFlying()) return;
-        if (!ModArmorFSB.hasFSBArmorIgnoreCharge(player)) return;
+        if (!ModArmorFSB.hasFSBArmor(player)) return;
 
         ItemStack chestStack = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (!(chestStack.getItem() instanceof ModPowerArmorItem armorItem)) return;
-        if (!armorItem.getSpecs().hasHardLanding) return;
-
-        event.setDistance(0.0F);
-        event.setDamageMultiplier(0.0F);
-        event.setCanceled(true);
+        if (chestStack.getItem() instanceof DNTArmor && event.getDistance() > 3) {
+            event.setDamageMultiplier(0);
+            event.setCanceled(true);
+            return;
+        }
+        float reduction = chestStack.getItem() instanceof SteamSuitArmor ? 1F
+                : chestStack.getItem() instanceof ModPowerArmorItem armorItem
+                        ? Math.max(0, Math.min(1, armorItem.getSpecs().drFall)) : 0F;
+        if (reduction <= 0 || event.getDistance() <= 3) return;
+        spendImpactEnergy(player, Math.max(0, event.getDistance() - 3) * event.getDamageMultiplier());
+        event.setDamageMultiplier(event.getDamageMultiplier() * (1 - reduction));
+        if (reduction == 1) event.setCanceled(true);
     }
     //?}
 

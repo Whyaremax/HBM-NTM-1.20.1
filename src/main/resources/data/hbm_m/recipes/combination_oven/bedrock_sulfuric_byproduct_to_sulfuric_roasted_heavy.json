@@ -4,7 +4,7 @@
     "item": "hbm_m:bedrock_ore_sulfuric_byproduct_heavy"
   },
   "count": 1,
-  "fluid": {
+  "fluid_output": {
     "fluid": "hbm_m:vitriol",
     "amount": 50
   },
@@ -12,5 +12,5 @@
     "item": "hbm_m:bedrock_ore_sulfuric_roasted_heavy",
     "count": 1
   },
-  "duration": 200
+  "heat": 20000
 }

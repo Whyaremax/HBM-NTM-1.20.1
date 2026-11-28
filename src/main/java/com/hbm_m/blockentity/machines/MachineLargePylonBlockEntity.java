@@ -193,7 +193,7 @@ public class MachineLargePylonBlockEntity extends BaseMachineBlockEntity {
     }
 
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        return super.getCapability(cap, side);
+    public @NotNull <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+        return super.getMachineCapability(cap, side);
     }
 }

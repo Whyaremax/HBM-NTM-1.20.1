@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PDP",
+    "GDG",
+    "PDP"
+  ],
+  "key": {
+    "P": {
+      "item": "hbm_m:plate_dineutronium"
+    },
+    "G": {
+      "item": "hbm_m:reinforced_glass"
+    },
+    "D": {
+      "item": "minecraft:diamond_block"
+    }
+  },
+  "result": {
+    "item": "hbm_m:ams_lens"
+  }
+}

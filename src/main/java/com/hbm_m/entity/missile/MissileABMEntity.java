@@ -1,10 +1,11 @@
 package com.hbm_m.entity.missile;
 
-import java.util.List;
+import java.util.UUID;
 
 import api.hbm_m.entity.IRadarDetectable;
 import com.hbm_m.entity.ModEntities;
 import com.hbm_m.explosion.MissileWarheadEffects;
+import com.hbm_m.server.missile.MissileTrackBroadcaster;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -12,7 +13,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -53,12 +53,14 @@ public class MissileABMEntity extends MissileBaseEntity {
 
     /** Текущая цель наведения. */
     public Entity tracking;
+    private UUID assignedTarget;
     // ВАЖНО: поле velocity НЕ переопределяется — используется унаследованное из MissileBaseEntity.
     // Причина: base tick() читает именно то поле (mult = this.velocity) для интеграции позиции.
     // Если его перекрыть здесь, base будет читать свой 0, а ABM — свой ramp, и перехватчик
     // замрёт на месте (motion*0). Это точный порт 1.7.10, где motionMult() возвращает velocity.
     /** Счётчик тиков до активации наведения. */
     protected int activationTimer = 0;
+    private boolean proximityDetonation;
 
     public MissileABMEntity(EntityType<? extends MissileABMEntity> type, Level level) {
         super(type, level);
@@ -85,7 +87,7 @@ public class MissileABMEntity extends MissileBaseEntity {
 
         // 3. Поиск цели, если её нет или она ушла (1.7.10: if (tracking == null || isDead) targetMissile()).
         Entity prevTracking = this.tracking;
-        if (this.tracking == null || this.tracking.isRemoved() || !this.tracking.isAlive()) {
+        if (!isEligibleTarget(this.tracking) || distanceToSqr(this.tracking) > TARGET_SEARCH_RADIUS * TARGET_SEARCH_RADIUS) {
             this.targetMissile();
         }
 
@@ -101,6 +103,7 @@ public class MissileABMEntity extends MissileBaseEntity {
         } else {
             // Без цели — истечение времени жизни (1.7.10: if (ticksExisted > 600) setDead()).
             if (this.tickCount > MAX_LIFETIME) {
+                abortFlight();
                 releaseChunkTicket();
                 this.discard();
             }
@@ -109,6 +112,7 @@ public class MissileABMEntity extends MissileBaseEntity {
         // 6. Высотное самоуничтожение без цели (1.7.10: posY > 2000 && (tracking == null || isDead)).
         if (this.getY() > MAX_ALTITUDE
                 && (this.tracking == null || this.tracking.isRemoved() || !this.tracking.isAlive())) {
+            abortFlight();
             releaseChunkTicket();
             this.discard();
         }
@@ -122,37 +126,39 @@ public class MissileABMEntity extends MissileBaseEntity {
      * не гонялись друг за другом).
      */
     protected void targetMissile() {
-        Entity closest = null;
-        double bestDistSq = TARGET_SEARCH_RADIUS * TARGET_SEARCH_RADIUS;
-
-        AABB area = new AABB(
-                this.getX() - TARGET_SEARCH_RADIUS, this.getY() - TARGET_SEARCH_RADIUS, this.getZ() - TARGET_SEARCH_RADIUS,
-                this.getX() + TARGET_SEARCH_RADIUS, this.getY() + TARGET_SEARCH_RADIUS, this.getZ() + TARGET_SEARCH_RADIUS);
-
-        List<MissileBaseEntity> candidates = this.level().getEntitiesOfClass(MissileBaseEntity.class, area,
-                e -> e != this && e.isAlive() && !e.isRemoved());
-
-        for (MissileBaseEntity e : candidates) {
-            // Стелс не захватывается (1.7.10: if (e instanceof EntityMissileStealth) continue).
-            // ABM не охотится на ABM (по аналогии с EntityMissileStealth исключением).
-            if (!e.canBeDetectedByRadar()) {
-                continue;
+        tracking = null;
+        if (!(level() instanceof ServerLevel server)) return;
+        if (assignedTarget != null) {
+            Entity assigned = server.getEntity(assignedTarget);
+            if (isEligibleTarget(assigned) && distanceToSqr(assigned) <= TARGET_SEARCH_RADIUS * TARGET_SEARCH_RADIUS) {
+                tracking = assigned;
             }
-            if (e instanceof MissileABMEntity) {
-                continue;
-            }
-
-            double dx = e.getX() - this.getX();
-            double dy = e.getY() - this.getY();
-            double dz = e.getZ() - this.getZ();
-            double distSq = dx * dx + dy * dy + dz * dz;
-            if (distSq < bestDistSq) {
-                bestDistSq = distSq;
-                closest = e;
-            }
+            return;
         }
 
-        this.tracking = closest;
+        double bestDistSq = TARGET_SEARCH_RADIUS * TARGET_SEARCH_RADIUS;
+        for (MissileBaseEntity e : MissileTrackBroadcaster.getActiveMissiles(server)) {
+            if (!isEligibleTarget(e)) continue;
+            double distSq = distanceToSqr(e);
+            if (distSq < bestDistSq) {
+                bestDistSq = distSq;
+                tracking = e;
+            }
+        }
+    }
+
+    private boolean isEligibleTarget(Entity target) {
+        return target instanceof MissileBaseEntity missile && !(missile instanceof MissileABMEntity)
+                && missile.level() == level() && missile.isAlive() && !missile.isRemoved()
+                && !missile.exploded && missile.canBeDetectedByRadar();
+    }
+
+    /** A radar-directed launch retains this specific target, even if another missile is closer. */
+    public boolean assignTarget(Entity target) {
+        if (level().isClientSide || !isEligibleTarget(target)) return false;
+        assignedTarget = target.getUUID();
+        tracking = null;
+        return true;
     }
 
     /**
@@ -202,15 +208,26 @@ public class MissileABMEntity extends MissileBaseEntity {
      * перехват с земли даже когда ABM летит высоко в неб unloaded-чанках.
      */
     protected void detonateProximity() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide || !isEligibleTarget(tracking)) {
             return;
         }
         if (this.level() instanceof ServerLevel server) {
+            MissileBaseEntity intercepted = (MissileBaseEntity) tracking;
             double x = this.getX();
             double y = this.getY();
             double z = this.getZ();
 
-            server.explode(this, x, y, z, PROXIMITY_BLAST, Level.ExplosionInteraction.BLOCK);
+            this.proximityDetonation = true;
+            boolean delivered = deliverImpactOnce(BlockPos.containing(x, y, z));
+            this.proximityDetonation = false;
+            if (!delivered) {
+                releaseChunkTicket();
+                this.discard();
+                return;
+            }
+            // Block damage is budgeted and may be applied later. Destroy the
+            // intercepted flight now so its warhead cannot impact in between.
+            intercepted.killMissile();
 
             com.hbm_m.particle.explosions.basic.ExplosionParticleUtils.spawnAirBombSparks(server, x, y, z);
             if (server.getServer() != null) {
@@ -238,11 +255,9 @@ public class MissileABMEntity extends MissileBaseEntity {
 
         // Порт onImpact: взрыв только после активации (1.7.10: if (activationTimer >= 40)).
         if (this.activationTimer >= ACTIVATION_TICKS && this.level() instanceof ServerLevel server) {
-            server.explode(this,
-                    pos.getX() + 0.5D,
-                    pos.getY() + 0.5D,
-                    pos.getZ() + 0.5D,
-                    IMPACT_BLAST, Level.ExplosionInteraction.BLOCK);
+            int radius = Math.round(this.proximityDetonation ? PROXIMITY_BLAST : IMPACT_BLAST);
+            MissileWarheadEffects.queueConventional(server, pos, radius,
+                    this.proximityDetonation ? "abm_proximity" : "abm_impact", true);
         }
     }
 
@@ -297,22 +312,15 @@ public class MissileABMEntity extends MissileBaseEntity {
         super.addAdditionalSaveData(tag);
         // velocity сохраняется базовым классом как "Velocity" — не дублируем.
         tag.putInt("ABMActivation", this.activationTimer);
-        if (this.tracking != null) {
-            tag.putInt("ABMTrackingId", this.tracking.getId());
-        }
+        if (assignedTarget != null) tag.putUUID("ABMAssignedTarget", assignedTarget);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.activationTimer = tag.getInt("ABMActivation");
-        // tracking восстанавливается лениво в serverTickLogic, если entityID не валиден.
-        if (tag.contains("ABMTrackingId") && this.level() != null) {
-            Entity e = this.level().getEntity(tag.getInt("ABMTrackingId"));
-            if (e instanceof MissileBaseEntity) {
-                this.tracking = e;
-            }
-        }
+        assignedTarget = tag.hasUUID("ABMAssignedTarget") ? tag.getUUID("ABMAssignedTarget") : null;
+        tracking = null;
     }
 
     @Override

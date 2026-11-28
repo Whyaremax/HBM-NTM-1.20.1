@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "type": "thruster",
+  "top": "20",
+  "bottom": "none",
+  "health": 35.0,
+  "rarity": "common",
+  "legacy_field": "mp_thruster_20_solid_multier",
+  "fuel": "solid",
+  "consumption": 1.0,
+  "lift": 100.0,
+  "witty": "Did I miscount? Hope not."
+}

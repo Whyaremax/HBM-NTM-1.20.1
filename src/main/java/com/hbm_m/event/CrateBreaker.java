@@ -1,6 +1,7 @@
 package com.hbm_m.event;
 
 import com.hbm_m.block.ModBlocks;
+import com.hbm_m.compat.TaczCrateLoot;
 import com.hbm_m.item.ModItems;
 import com.hbm_m.sound.ModSounds;
 import dev.architectury.event.EventResult;
@@ -27,6 +28,7 @@ public class CrateBreaker {
     private static final List<RegistrySupplier<Block>> BREAKABLE_CRATES = List.of(
             ModBlocks.CRATE,
             ModBlocks.CRATE_CONSERVE,
+            ModBlocks.CRATE_CAN,
             ModBlocks.CRATE_LEAD,
             ModBlocks.CRATE_WEAPON,
             ModBlocks.CRATE_METAL
@@ -261,7 +263,7 @@ public class CrateBreaker {
     public static void init() {
         InteractionEvent.RIGHT_CLICK_BLOCK.register((player, hand, pos, face) -> {
             Level level = player.level();
-            if (level.isClientSide) return EventResult.pass();
+            if (level.isClientSide || !player.mayBuild() || player.isSpectator() || !level.mayInteract(player, pos)) return EventResult.pass();
 
             ItemStack held = player.getItemInHand(hand);
             if (!held.is(ModItems.CROWBAR.get())) return EventResult.pass();
@@ -278,13 +280,15 @@ public class CrateBreaker {
             }
             if (matchedCrate == null) return EventResult.pass();
 
+            var state = level.getBlockState(pos);
+            var breakEvent = new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, pos, state, player);
+            if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(breakEvent) || level.getBlockState(pos) != state
+                    || !level.destroyBlock(pos, false)) return EventResult.interruptFalse();
+
             // Анимация руки
             if (player instanceof ServerPlayer serverPlayer) {
                 serverPlayer.swing(hand, true);
             }
-
-            // Ломаем блок без ванильного дропа
-            level.destroyBlock(pos, false);
 
             // Случайный звук треска
             RegistrySupplier<SoundEvent> soundObj = CRACK_SOUNDS.get(RANDOM.nextInt(CRACK_SOUNDS.size()));
@@ -296,7 +300,21 @@ public class CrateBreaker {
             }
 
             // Дропы для конкретного ящика
-            List<DropChance> dropChances = CRATE_DROPS.get(matchedCrate);
+            boolean food = matchedCrate == ModBlocks.CRATE_CONSERVE || matchedCrate == ModBlocks.CRATE_CAN;
+            if (food) {
+                var foodItems = List.of(ModItems.CANNED_BEEF, ModItems.CANNED_TUNA, ModItems.CANNED_STEW,
+                        ModItems.CANNED_HOTDOGS, ModItems.CANNED_SPAM, ModItems.CANNED_PASHTET);
+                spawnStack(level, pos, new ItemStack(foodItems.get(RANDOM.nextInt(foodItems.size())).get(), 2 + RANDOM.nextInt(3)));
+            } else if (matchedCrate == ModBlocks.CRATE_WEAPON) {
+                ItemStack gun = TaczCrateLoot.roll(level.getRandom());
+                if (gun.isEmpty()) {
+                    spawnStack(level, pos, new ItemStack(Items.CROSSBOW));
+                    spawnStack(level, pos, new ItemStack(Items.ARROW, 8));
+                } else {
+                    spawnStack(level, pos, gun);
+                }
+            }
+            List<DropChance> dropChances = CRATE_DROPS.get(food ? ModBlocks.CRATE_CONSERVE : matchedCrate);
             if (dropChances != null) {
                 // 4 независимых ролла
                 for (int i = 0; i < 4; i++) {
@@ -325,7 +343,10 @@ public class CrateBreaker {
 
         int count = dc.count();
 
-        ItemStack stack = new ItemStack(itemToDrop, count);
+        spawnStack(level, pos, new ItemStack(itemToDrop, count));
+    }
+
+    private static void spawnStack(Level level, BlockPos pos, ItemStack stack) {
         ItemEntity dropEntity = new ItemEntity(
                 level,
                 pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,

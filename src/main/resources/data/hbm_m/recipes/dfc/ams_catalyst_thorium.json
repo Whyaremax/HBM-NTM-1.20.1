@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "hbm_m:ams_catalyst_blank"
+    },
+    {
+      "item": "hbm_m:rune_isa"
+    },
+    {
+      "item": "hbm_m:rune_dagaz"
+    },
+    {
+      "item": "hbm_m:rune_thurisaz"
+    },
+    {
+      "item": "hbm_m:rune_thurisaz"
+    },
+    {
+      "tag": "forge:dusts/thorium"
+    },
+    {
+      "tag": "forge:dusts/thorium"
+    },
+    {
+      "tag": "forge:dusts/thorium"
+    },
+    {
+      "tag": "forge:dusts/thorium"
+    }
+  ],
+  "result": {
+    "item": "hbm_m:ams_catalyst_thorium"
+  }
+}

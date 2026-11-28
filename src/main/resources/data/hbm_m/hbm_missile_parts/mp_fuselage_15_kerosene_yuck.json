@@ -1,0 +1,14 @@
+{
+  "format_version": 1,
+  "type": "fuselage",
+  "top": "15",
+  "bottom": "15",
+  "health": 60.0,
+  "rarity": "epic",
+  "legacy_field": "mp_fuselage_15_kerosene_yuck",
+  "fuel": "kerosene",
+  "capacity": 15000.0,
+  "title": "Flesh",
+  "author": "Hoboy",
+  "witty": "Note: Never clean DNA vials with your own spit."
+}

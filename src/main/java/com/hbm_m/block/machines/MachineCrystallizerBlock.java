@@ -54,9 +54,9 @@ public class MachineCrystallizerBlock extends BaseEntityBlock implements IMultib
     private static MultiblockStructureHelper defineStructureNew() {
         // Сетка 3x3x6   
         String[] baseLayer = {
-            "BOB",
-            "OCO",
-            "BOB"
+            "BBB",
+            "BCB",
+            "BBB"
         };
         
         String[] midLayer = {

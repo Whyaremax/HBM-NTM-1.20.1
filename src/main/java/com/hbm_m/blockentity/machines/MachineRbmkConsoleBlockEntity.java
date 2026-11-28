@@ -4,6 +4,7 @@ import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.rbmk.*;
 import com.hbm_m.blockentity.machines.rbmk.RBMKColumnBlockEntity.ColumnType;
 import com.hbm_m.inventory.menu.MachineRbmkConsoleMenu;
+import com.hbm_m.network.RBMKConsoleControlPacket;
 import com.hbm_m.platform.PlatformHooks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 public class MachineRbmkConsoleBlockEntity extends BlockEntity implements MenuProvider {
 
@@ -55,15 +57,12 @@ public class MachineRbmkConsoleBlockEntity extends BlockEntity implements MenuPr
 
     public static final int GRID  = 15;
     public static final int AREA  = GRID * GRID;
-    public static final int FLUX_BUF = 20;
-    public static final int SCREENS  = 6;
+    public static final int SCREENS  = RBMKConsoleTelemetry.PANEL_COUNT;
 
     // ─── State (server + client synced) ──────────────────────────────────────
 
-    public RBMKColumnData[] columns    = new RBMKColumnData[AREA];
-    public int[]            fluxBuffer = new int[FLUX_BUF];
-    /** Console display screen cycle types. */
-    public ColumnType[]     screenTypes;
+    public final RBMKColumnData[] columns = new RBMKColumnData[AREA];
+    public final RBMKConsoleTelemetry telemetry = new RBMKConsoleTelemetry(AREA);
     /** Bottom-left corner of the reactor grid (same Y as console). Null = not configured. */
     public BlockPos reactorOrigin = null;
 
@@ -73,8 +72,6 @@ public class MachineRbmkConsoleBlockEntity extends BlockEntity implements MenuPr
 
     public MachineRbmkConsoleBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RBMK_CONSOLE_BE.get(), pos, state);
-        screenTypes = new ColumnType[SCREENS];
-        Arrays.fill(screenTypes, ColumnType.FUEL);
     }
 
     // ─── Tick ─────────────────────────────────────────────────────────────────
@@ -93,21 +90,16 @@ public class MachineRbmkConsoleBlockEntity extends BlockEntity implements MenuPr
             return;
         }
 
-        int totalFlux = 0;
-
         for (int z = 0; z < GRID; z++) {
             for (int x = 0; x < GRID; x++) {
                 int     idx    = z * GRID + x;
                 BlockPos cPos  = reactorOrigin.offset(x, 0, z);
 
-                if (level.getBlockEntity(cPos) instanceof RBMKColumnBlockEntity col) {
+                if (level.hasChunkAt(cPos) && level.getBlockEntity(cPos) instanceof RBMKColumnBlockEntity col) {
                     CompoundTag d = col.getNBTForConsole();
                     d.putDouble("heat",    col.heat);
                     d.putDouble("maxHeat", col.maxHeat());
                     d.putInt("lid",        col.getLidState());
-
-                    if (col instanceof RBMKRodBlockEntity rod)
-                        totalFlux += (int) rod.lastFluxQuantity;
 
                     columns[idx] = new RBMKColumnData(col.getConsoleType(), d);
                 } else {
@@ -116,10 +108,7 @@ public class MachineRbmkConsoleBlockEntity extends BlockEntity implements MenuPr
             }
         }
 
-        // Rotate flux history ring buffer
-        System.arraycopy(fluxBuffer, 1, fluxBuffer, 0, FLUX_BUF - 1);
-        fluxBuffer[FLUX_BUF - 1] = totalFlux;
-
+        telemetry.sample(columns);
         setChanged();
     }
 
@@ -130,44 +119,83 @@ public class MachineRbmkConsoleBlockEntity extends BlockEntity implements MenuPr
             case 0 -> { // set control rod level
                 for (int idx : selected) {
                     BlockPos cPos = idxToPos(idx);
-                    if (cPos != null && level.getBlockEntity(cPos) instanceof RBMKControlBlockEntity rod)
+                    if (cPos != null && level.hasChunkAt(cPos) && level.getBlockEntity(cPos) instanceof RBMKControlBlockEntity rod)
                         rod.setTarget(dVal);
                 }
             }
             case 1 -> { // AZ-5: retract ALL control rods immediately
                 for (int i = 0; i < AREA; i++) {
                     BlockPos cPos = idxToPos(i);
-                    if (cPos != null && level.getBlockEntity(cPos) instanceof RBMKControlBlockEntity rod) {
+                    if (cPos != null && level.hasChunkAt(cPos) && level.getBlockEntity(cPos) instanceof RBMKControlBlockEntity rod) {
                         rod.setTarget(0);
                         rod.level = 0;
                     }
                 }
             }
             case 2 -> { // assign color group
+                if (iVal < 0 || iVal > 4) return;
                 for (int idx : selected) {
                     BlockPos cPos = idxToPos(idx);
-                    if (cPos != null && level.getBlockEntity(cPos) instanceof RBMKControlBlockEntity rod) {
+                    if (cPos != null && level.hasChunkAt(cPos) && level.getBlockEntity(cPos) instanceof RBMKControlBlockEntity rod) {
                         rod.color = (short) iVal;
                         rod.setChanged();
                     }
                 }
             }
-            case 3 -> { // cycle screen type
+            case RBMKConsoleControlPacket.ACTION_CYCLE_SCREEN -> {
                 if (iVal >= 0 && iVal < SCREENS) {
-                    ColumnType[] types = ColumnType.values();
-                    int cur = screenTypes[iVal].ordinal();
-                    screenTypes[iVal] = types[(cur + 1) % types.length];
-                    setChanged();
+                    telemetry.cyclePanel(iVal);
+                    displayChanged();
                 }
             }
-            case 4 -> { // set reactor origin
-                if (selected.length >= 3)
-                    reactorOrigin = new BlockPos(selected[0], selected[1], selected[2]);
-                setChanged();
+            case RBMKConsoleControlPacket.ACTION_SET_ORIGIN -> {
+                if (selected.length >= 3) {
+                    BlockPos proposed = new BlockPos(selected[0], selected[1], selected[2]);
+                    if (proposed.distSqr(worldPosition) <= 128 * 128 && !level.isOutsideBuildHeight(proposed)) setReactorOrigin(proposed);
+                }
             }
-            case 5 -> { // assign selected columns to screen (for future status panel use)
-                setChanged();
+            case RBMKConsoleControlPacket.ACTION_ASSIGN_SCREEN -> {
+                if (iVal >= 0 && iVal < SCREENS) {
+                    telemetry.assignPanel(iVal, selected);
+                    displayChanged();
+                }
             }
+            case RBMKConsoleControlPacket.ACTION_CYCLE_HISTORY -> {
+                telemetry.cycleGraph();
+                displayChanged();
+            }
+            case RBMKConsoleControlPacket.ACTION_ASSIGN_HISTORY -> {
+                telemetry.assignGraph(selected);
+                displayChanged();
+            }
+            case RBMKConsoleControlPacket.ACTION_CYCLE_STEAM_GRADE -> {
+                var visited = new java.util.BitSet(AREA);
+                for (int index : selected) {
+                    BlockPos column = idxToPos(index);
+                    if (column == null || visited.get(index)) continue;
+                    visited.set(index);
+                    if (level.hasChunkAt(column) && level.getBlockEntity(column) instanceof RBMKBoilerBlockEntity boiler) {
+                        // Use the same backpressure guard as the local boiler menu.
+                        boiler.cycleCompressor();
+                    }
+                }
+            }
+        }
+    }
+
+    public void setReactorOrigin(BlockPos origin) {
+        if (Objects.equals(reactorOrigin, origin)) return;
+        reactorOrigin = origin.immutable();
+        Arrays.fill(columns, null);
+        telemetry.clearAssignments();
+        displayChanged();
+    }
+
+    private void displayChanged() {
+        telemetry.refreshReadings(columns);
+        setChanged();
+        if (level instanceof ServerLevel server) {
+            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
 
@@ -180,7 +208,7 @@ public class MachineRbmkConsoleBlockEntity extends BlockEntity implements MenuPr
 
     @Override public Component getDisplayName() { return Component.translatable("block.hbm_m.rbmk_console"); }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
-        return MachineRbmkConsoleMenu.create(id, inv, this);
+        return MachineRbmkConsoleMenu.create(id, this);
     }
 
     // ─── NBT ──────────────────────────────────────────────────────────────────
@@ -191,26 +219,13 @@ public class MachineRbmkConsoleBlockEntity extends BlockEntity implements MenuPr
             tag.putInt("oy", reactorOrigin.getY());
             tag.putInt("oz", reactorOrigin.getZ());
         }
-        ListTag screens = new ListTag();
-        for (ColumnType st : screenTypes) {
-            CompoundTag ct = new CompoundTag();
-            ct.putString("t", st.name());
-            screens.add(ct);
-        }
-        tag.put("screens", screens);
-        tag.putIntArray("flux", fluxBuffer);
+        tag.put("telemetry", telemetry.save());
     }
 
     private void readExtra(CompoundTag tag) {
-        if (tag.contains("ox"))
-            reactorOrigin = new BlockPos(tag.getInt("ox"), tag.getInt("oy"), tag.getInt("oz"));
-        ListTag screens = tag.getList("screens", 10);
-        for (int i = 0; i < Math.min(screens.size(), SCREENS); i++) {
-            try { screenTypes[i] = ColumnType.valueOf(screens.getCompound(i).getString("t")); }
-            catch (Exception ignored) {}
-        }
-        fluxBuffer = tag.getIntArray("flux");
-        if (fluxBuffer.length != FLUX_BUF) fluxBuffer = new int[FLUX_BUF];
+        reactorOrigin = tag.contains("ox") && tag.contains("oy") && tag.contains("oz")
+                ? new BlockPos(tag.getInt("ox"), tag.getInt("oy"), tag.getInt("oz")) : null;
+        telemetry.load(tag, reactorOrigin != null);
     }
 
     //? if < 1.21.1 {
@@ -222,6 +237,7 @@ public class MachineRbmkConsoleBlockEntity extends BlockEntity implements MenuPr
 
     public void load(CompoundTag tag) {
         super.load(tag);
+        Arrays.fill(columns, null);
         readExtra(tag);
     }
     //?} else {
@@ -232,6 +248,7 @@ public class MachineRbmkConsoleBlockEntity extends BlockEntity implements MenuPr
 
     protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        Arrays.fill(columns, null);
         readExtra(tag);
     }
     *///?}
@@ -261,6 +278,7 @@ public class MachineRbmkConsoleBlockEntity extends BlockEntity implements MenuPr
             if (idx < AREA) columns[idx] = RBMKColumnData.fromNBT(c);
         }
         readExtra(tag);
+        telemetry.refreshReadings(columns);
     }
 
     //? if < 1.21.1 {
@@ -271,6 +289,12 @@ public class MachineRbmkConsoleBlockEntity extends BlockEntity implements MenuPr
 
     public void handleUpdateTag(CompoundTag tag) {
         applyUpdateTag(tag);
+    }
+
+    @Override
+    public void onDataPacket(net.minecraft.network.Connection connection, ClientboundBlockEntityDataPacket packet) {
+        // Forge's default calls load(), which does not read the live column map.
+        if (PlatformHooks.getItemTag(packet) != null) applyUpdateTag(PlatformHooks.getItemTag(packet));
     }
     //?} else {
     /*public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {

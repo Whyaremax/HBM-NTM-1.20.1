@@ -20,9 +20,20 @@ public class ModEffects {
     // Мы передаем ему категорию (полезный) и цвет для отображения в GUI
     public static final RegistrySupplier<MobEffect> RADAWAY = EFFECTS.register("radaway",
             () -> new RadawayEffect(MobEffectCategory.BENEFICIAL, 0xBB4B00));
+    public static final RegistrySupplier<MobEffect> IODINE =
+            EFFECTS.register("iodine", () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x765396) {});
+    public static final RegistrySupplier<MobEffect> RADX =
+            EFFECTS.register("radx", () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xBB4B00) {});
 
     public static final RegistrySupplier<MobEffect> TAINT = EFFECTS.register("taint",
             () -> new TaintEffect());
+
+    public static final RegistrySupplier<MobEffect> BERYLLIOSIS = EFFECTS.register("berylliosis", BerylliosisEffect::new);
+
+    public static final RegistrySupplier<MobEffect> ASBESTOS_CANCER =
+            EFFECTS.register("asbestos_cancer", AsbestosCancerEffect::new);
+    public static final RegistrySupplier<MobEffect> STABILITY =
+            EFFECTS.register("stability", () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xD0D0D0) {});
 
     public static void init() {
         EFFECTS.register();

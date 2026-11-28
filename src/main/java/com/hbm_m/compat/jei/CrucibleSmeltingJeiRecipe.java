@@ -16,11 +16,18 @@ public class CrucibleSmeltingJeiRecipe {
 
     private final ItemStack input;
     private final List<ItemStack> outputs;
+    private final List<ItemStack> inputs;
+    private final MoltenMaterialJeiIngredient molten;
 
     public CrucibleSmeltingJeiRecipe(ItemStack input, List<ItemStack> outputs) {
         this.input   = input;
         this.outputs = outputs;
+        this.inputs = List.of(input);
+        this.molten = null;
     }
+    public CrucibleSmeltingJeiRecipe(List<ItemStack> inputs,MoltenMaterialJeiIngredient molten){this.inputs=List.copyOf(inputs);this.input=inputs.get(0);this.outputs=List.of();this.molten=molten;}
+    public List<ItemStack> getInputs(){return inputs;}
+    public MoltenMaterialJeiIngredient getMolten(){return molten;}
 
     public ItemStack getInput()         { return input; }
     public List<ItemStack> getOutputs() { return outputs; }

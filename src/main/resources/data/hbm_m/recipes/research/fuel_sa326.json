@@ -1,0 +1,17 @@
+{
+  "type": "hbm_m:assembler",
+  "ingredients": [
+    {
+      "tag": "forge:plates/aluminum",
+      "count": 2
+    },
+    {
+      "tag": "forge:ingots/solinium"
+    }
+  ],
+  "output": {
+    "item": "hbm_m:plate_fuel_sa326"
+  },
+  "duration": 120,
+  "power": 500
+}

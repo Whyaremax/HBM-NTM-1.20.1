@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:iter"
+    },
+    "title": {
+      "text": "Still Tokamak but European"
+    },
+    "description": {
+      "text": "Build an ITER. idk why it got removed ig here you're have fun with it"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

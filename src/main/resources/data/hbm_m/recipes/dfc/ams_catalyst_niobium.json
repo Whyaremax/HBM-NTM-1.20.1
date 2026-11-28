@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "hbm_m:ams_catalyst_blank"
+    },
+    {
+      "item": "hbm_m:rune_dagaz"
+    },
+    {
+      "item": "hbm_m:rune_hagalaz"
+    },
+    {
+      "item": "hbm_m:rune_jera"
+    },
+    {
+      "item": "hbm_m:rune_thurisaz"
+    },
+    {
+      "tag": "forge:dusts/niobium"
+    },
+    {
+      "tag": "forge:dusts/niobium"
+    },
+    {
+      "tag": "forge:dusts/niobium"
+    },
+    {
+      "tag": "forge:dusts/niobium"
+    }
+  ],
+  "result": {
+    "item": "hbm_m:ams_catalyst_niobium"
+  }
+}

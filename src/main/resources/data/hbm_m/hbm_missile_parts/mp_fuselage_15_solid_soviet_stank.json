@@ -1,0 +1,14 @@
+{
+  "format_version": 1,
+  "type": "fuselage",
+  "top": "15",
+  "bottom": "15",
+  "health": 15.0,
+  "rarity": "epic",
+  "legacy_field": "mp_fuselage_15_solid_soviet_stank",
+  "fuel": "solid",
+  "capacity": 15000.0,
+  "title": "Soviet Stank",
+  "author": "Hoboy",
+  "witty": "Aged like a fine wine! Well, almost."
+}

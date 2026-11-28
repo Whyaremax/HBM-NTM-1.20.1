@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:deco_soyuz_rocket"
+    },
+    "title": {
+      "text": "Liftoff!"
+    },
+    "description": {
+      "text": "Fuel a Soyuz, complete its countdown, and send it skyward."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "type": "warhead",
+  "top": "none",
+  "bottom": "10",
+  "health": 10.0,
+  "rarity": "common",
+  "legacy_field": "mp_warhead_10_nuclear",
+  "payload": "nuclear",
+  "weight": 1.5,
+  "strength": 35.0,
+  "title": "Tater Tot"
+}

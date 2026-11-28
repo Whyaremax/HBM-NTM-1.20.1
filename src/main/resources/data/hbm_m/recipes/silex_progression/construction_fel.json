@@ -1,0 +1,40 @@
+{
+  "type": "hbm_m:assembler",
+  "duration": 400,
+  "power": 100,
+  "ingredients": [
+    {
+      "item": "hbm_m:battery_lithium",
+      "count": 1
+    },
+    {
+      "item": "hbm_m:wire_dense_gold",
+      "count": 64
+    },
+    {
+      "item": "hbm_m:plate_cast_steel",
+      "count": 12
+    },
+    {
+      "tag": "forge:ingots/polymer",
+      "count": 16
+    },
+    {
+      "item": "hbm_m:glass_polarized",
+      "count": 4
+    },
+    {
+      "item": "hbm_m:capacitor",
+      "count": 16
+    },
+    {
+      "tag": "forge:circuits/basic",
+      "count": 4
+    }
+  ],
+  "output": {
+    "item": "hbm_m:fel",
+    "count": 1
+  }
+}
+

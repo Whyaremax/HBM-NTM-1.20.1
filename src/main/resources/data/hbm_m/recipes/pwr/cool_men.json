@@ -1,0 +1,30 @@
+{
+  "type": "hbm_m:chemical_plant",
+  "duration": 1200,
+  "power": 20,
+  "item_inputs": [
+    {
+      "item": "hbm_m:pwr_fuel_hot_men"
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "item": "hbm_m:pwr_fuel_depleted_men"
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "hbm_m:steam",
+      "amount": 1000
+    }
+  ],
+  "icon_item": {
+    "item": "hbm_m:pwr_fuel_depleted_men"
+  }
+}

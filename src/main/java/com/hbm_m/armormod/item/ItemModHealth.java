@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
@@ -19,19 +20,27 @@ public class ItemModHealth extends ItemArmorMod {
 
 
     public ItemModHealth(Properties pProperties, int type, double health) {
-        // Указываем, что этот мод подходит для всех типов брони
         super(pProperties, type);
         this.health = health;
     }
 
+    public boolean canFit(ArmorItem armor) { return armor.getType() == ArmorItem.Type.CHESTPLATE; }
+
     @Override
     public List<Component> getEffectTooltipLines() {
-        return List.of(Component.literal("+" + this.health + " " + Component.translatable(Attributes.MAX_HEALTH.getDescriptionId()).getString()).withStyle(ChatFormatting.RED));
+        double hearts = health / 2D;
+        String display = hearts == (long) hearts ? Long.toString((long) hearts) : Double.toString(hearts);
+        var bonus = Component.translatable("tooltip.hbm_m.armor_health_bonus", display).withStyle(ChatFormatting.RED);
+        var slot = Component.translatable("tooltip.hbm_m.armor_health_fit");
+        return this == com.hbm_m.item.ModItems.BLACK_DIAMOND.orElse(null)
+                ? List.of(bonus, slot, Component.translatable("tooltip.hbm_m.armor_health_nostalgia").withStyle(ChatFormatting.DARK_GRAY))
+                : List.of(bonus, slot);
     }
 
     @Override
     public Multimap<Attribute, AttributeModifier> getModifiers(ItemStack armor) {
         Multimap<Attribute, AttributeModifier> multimap = HashMultimap.create();
+        if (!(armor.getItem() instanceof ArmorItem piece) || !canFit(piece)) return multimap;
         multimap.put(
             Attributes.MAX_HEALTH,
             createModifier(armor, Attributes.MAX_HEALTH, "HBM Armor Mod Health", this.health, AttributeModifier.Operation.ADDITION)
@@ -39,4 +48,5 @@ public class ItemModHealth extends ItemArmorMod {
 
         return multimap;
     }
+
 }

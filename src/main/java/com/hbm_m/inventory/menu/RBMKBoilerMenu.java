@@ -39,9 +39,15 @@ public class RBMKBoilerMenu extends AbstractContainerMenu {
 
     public RBMKBoilerBlockEntity getBlockEntity() { return blockEntity; }
 
+    @Override public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player) || player.level().isClientSide || id != 0) return false;
+        blockEntity.cycleCompressor();
+        return true;
+    }
+
     @Override
     public boolean stillValid(Player player) {
-        return blockEntity.getLevel() == player.level()
+        return !blockEntity.isRemoved() && blockEntity.getLevel() == player.level()
             && player.distanceToSqr(blockEntity.getBlockPos().getCenter()) <= 64;
     }
 

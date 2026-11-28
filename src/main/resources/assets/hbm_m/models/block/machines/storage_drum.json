@@ -1,0 +1,13 @@
+{
+  "loader": "hbm_m:storage_drum_loader",
+  "model": "hbm_m:models/block/machines/storage_drum.obj",
+  "flip_v": true,
+  "textures": {"particle": "hbm_m:block/machine/drum_gray", "default": "hbm_m:block/machine/drum_gray"},
+  "display": {
+    "gui": {"rotation": [30,225,0], "scale": [0.6,0.6,0.6]},
+    "ground": {"translation": [0,3,0], "scale": [0.3,0.3,0.3]},
+    "fixed": {"rotation": [0,180,0], "scale": [0.6,0.6,0.6]},
+    "thirdperson_righthand": {"rotation": [75,45,0], "translation": [0,2.5,0], "scale": [0.5,0.5,0.5]},
+    "firstperson_righthand": {"rotation": [0,45,0], "scale": [0.5,0.5,0.5]}
+  }
+}

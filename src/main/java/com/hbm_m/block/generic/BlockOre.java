@@ -2,7 +2,7 @@ package com.hbm_m.block.generic;
 
 import com.hbm_m.hazard.HazardRegistry;
 import com.hbm_m.hazard.HazardSystem;
-import com.hbm_m.radiation.ChunkRadiationManager;
+import com.hbm_m.radiation.LocalRadiation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -42,7 +42,9 @@ public class BlockOre extends Block {
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
         super.onPlace(state, level, pos, oldState, isMoving);
-        if (currentRad() > 0F && !level.isClientSide) {
+        float rad = currentRad();
+        if (rad > 0F && level instanceof ServerLevel server) {
+            LocalRadiation.emit(server, pos, rad, RAD_TICK_INTERVAL + 5);
             level.scheduleTick(pos, this, RAD_TICK_INTERVAL);
         }
     }
@@ -52,7 +54,7 @@ public class BlockOre extends Block {
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         float rad = currentRad();
         if (rad > 0F) {
-            ChunkRadiationManager.incrementRad(level, pos.getX(), pos.getY(), pos.getZ(), rad);
+            LocalRadiation.emit(level, pos, rad, RAD_TICK_INTERVAL + 5);
             level.scheduleTick(pos, this, RAD_TICK_INTERVAL);
         }
     }

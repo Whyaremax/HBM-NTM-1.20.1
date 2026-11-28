@@ -1,0 +1,20 @@
+{
+  "type": "hbm_m:assembler",
+  "ingredients": [
+    {
+      "tag": "forge:plates/aluminum",
+      "count": 2
+    },
+    {
+      "tag": "forge:ingots/ra226"
+    },
+    {
+      "tag": "forge:ingots/beryllium"
+    }
+  ],
+  "output": {
+    "item": "hbm_m:plate_fuel_ra226be"
+  },
+  "duration": 120,
+  "power": 500
+}

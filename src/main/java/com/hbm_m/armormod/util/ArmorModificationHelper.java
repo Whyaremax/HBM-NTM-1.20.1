@@ -11,8 +11,9 @@ import java.util.UUID;
 import com.google.common.collect.Multimap;
 import com.hbm_m.armormod.item.ItemArmorMod;
 import com.hbm_m.armormod.item.ItemModBattery;
-import com.hbm_m.armormod.item.ItemModRadProtection;
-import com.hbm_m.hazard.HazardSystem;
+import com.hbm_m.armormod.item.RespiratorAttachmentItem;
+import com.hbm_m.handler.HazmatRegistry;
+import com.hbm_m.item.protection.RespiratorItem;
 import com.hbm_m.platform.PlatformHooks;
 
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -78,15 +79,26 @@ public class ArmorModificationHelper {
         }
 
         ArmorItem armorItem = (ArmorItem) armor.getItem();
+        if (modItem instanceof com.hbm_m.armormod.item.ItemModHealth health && !health.canFit(armorItem)) return false;
+        if (modItem instanceof com.hbm_m.armormod.item.ArmorRevivalItem && armorItem.getType() != ArmorItem.Type.LEGGINGS) return false;
+        if (modItem instanceof com.hbm_m.armormod.item.DigammaInjectorItem)
+            return armorItem.getType() == ArmorItem.Type.CHESTPLATE;
         int armorSlot = armorItem.getType().getSlot().getIndex();
         int modType = modItem.type;
 
         // Проверяем совместимость по типу брони и модификации
         switch (modType) {
             case helmet_only -> {
-                return armorSlot == 3; // HEAD
+                if (modItem instanceof com.hbm_m.armormod.item.QueenOfSpadesItem)
+                    return com.hbm_m.armormod.item.QueenOfSpadesItem.fits(armorItem, mod);
+                if (modItem instanceof com.hbm_m.armormod.item.WeatherCharmItem) return armorSlot == 3 || armorSlot == 2;
+                return armorSlot == 3 && (!(modItem instanceof RespiratorAttachmentItem)
+                        || !(armorItem instanceof RespiratorItem));
             }
             case plate_only -> {
+                if (modItem instanceof com.hbm_m.armormod.item.PortableJetpackItem) return armorSlot == 2 && mod.getCount() == 1;
+                if (modItem instanceof com.hbm_m.armormod.item.BackTeslaItem)
+                    return armorSlot == 2 && mod.getCount() == 1 && armorItem instanceof com.hbm_m.powerarmor.ModArmorFSBPowered;
                 return armorSlot == 2; // CHEST
             }
             case legs_only -> {
@@ -95,7 +107,21 @@ public class ArmorModificationHelper {
             case boots_only -> {
                 return armorSlot == 0; // FEET
             }
-            case servos, cladding, kevlar, extra, battery -> {
+            case kevlar -> {
+                if (modItem instanceof com.hbm_m.armormod.item.LifeExtenderItem)
+                    return armorSlot == 2 && mod.getCount() == 1;
+                return armorSlot == 2 && com.hbm_m.armormod.item.ArmorInsertItem.isUsable(mod);
+            }
+            case servos -> {
+                return armorSlot == 1 || armorSlot == 2; // LEGS or CHEST
+            }
+            case battery -> {
+                return modItem instanceof ItemModBattery
+                        && armorItem instanceof com.hbm_m.powerarmor.ModArmorFSBPowered && mod.getCount() == 1;
+            }
+            case cladding, extra -> {
+                if (modItem instanceof com.hbm_m.armormod.item.NeutrinoLensItem)
+                    return armorSlot == 3 && mod.getCount() == 1;
                 // Эти модификации могут применяться к любой броне
                 return true;
             }
@@ -119,6 +145,9 @@ public class ArmorModificationHelper {
             return;
         }
 
+        // Settle excess charge from older saves before a new battery can make it visible again.
+        int slot = modItem.type;
+        if (slot == battery) onPoweredArmorModsChanged(armor);
         CompoundTag armorTag = armor.getOrCreateTag();
         CompoundTag modsTag = armorTag.getCompound(MOD_COMPOUND_KEY);
 
@@ -126,10 +155,9 @@ public class ArmorModificationHelper {
         CompoundTag modTag = new CompoundTag();
         mod.save(modTag);
 
-        int slot = modItem.type;
         modsTag.put(MOD_SLOT_KEY_PREFIX + slot, modTag);
         armorTag.put(MOD_COMPOUND_KEY, modsTag);
-        onPoweredArmorModsChanged(armor);
+        if (slot == battery) onPoweredArmorModsChanged(armor);
     }
 
     /**
@@ -156,7 +184,7 @@ public class ArmorModificationHelper {
         } else {
             armorTag.put(MOD_COMPOUND_KEY, modsTag);
         }
-        onPoweredArmorModsChanged(armor);
+        if (slot == battery) onPoweredArmorModsChanged(armor);
     }
 
     /**
@@ -185,25 +213,24 @@ public class ArmorModificationHelper {
         if (batteryMod.isEmpty()) {
             return 1.0D;
         }
-        if (batteryMod.getItem() instanceof ItemModBattery batteryItem) {
+        if (batteryMod.getCount() == 1 && batteryMod.getItem() instanceof ItemModBattery batteryItem) {
             return batteryItem.mod;
         }
         return 1.0D;
     }
 
-    /** После смены мода батареи: обновить capability и обрезать charge (как при закрытии стола). */
+    /** Commit the capacity limit to the saved charge, not just the displayed getter. */
     public static void onPoweredArmorModsChanged(ItemStack armorStack) {
         if (!(armorStack.getItem() instanceof com.hbm_m.powerarmor.ModArmorFSBPowered powered)) {
             return;
         }
-        //? if forge {
-        armorStack.invalidateCaps();
-        //?}
         long newMaxCapacity = powered.getMaxCharge(armorStack);
-        long currentCharge = powered.getCharge(armorStack);
-        if (currentCharge > newMaxCapacity) {
-            powered.setCharge(armorStack, newMaxCapacity);
-        }
+        // The item's existing Forge Energy capability reads this stack's capacity dynamically.
+        // Invalidating it would permanently disconnect held capability views on this stack.
+        CompoundTag tag = PlatformHooks.getItemTag(armorStack);
+        if (tag == null) return;
+        long storedCharge = tag.getLong("charge");
+        if (storedCharge < 0 || storedCharge > newMaxCapacity) powered.setCharge(armorStack, storedCharge);
     }
 
     /**
@@ -292,6 +319,7 @@ public class ArmorModificationHelper {
         }
 
         // final Multimap<Attribute, AttributeModifier> oldAttributeModifiers = armorStack.getAttributeModifiers(armorItem.getEquipmentSlot());
+        onPoweredArmorModsChanged(armorStack);
         CompoundTag mainTag = armorStack.getOrCreateTag();
         CompoundTag modsCompound = new CompoundTag();
 
@@ -409,32 +437,15 @@ public class ArmorModificationHelper {
         return modsList;
     }
 
-    // Вычисляет СУММАРНУЮ абсолютную защиту от радиации для стака брони со всеми модами.
-    
+    /** The same absolute resistance used by gameplay. Do not count installed cladding twice. */
     public static float getTotalAbsoluteRadProtection(ItemStack armorStack) {
-        if (!(armorStack.getItem() instanceof ArmorItem)) {
-            return 0.0f;
-        }
-        
-        // 1. Получаем базовую защиту от самой брони
-        float totalProtection = HazardSystem.getArmorProtection(armorStack);
-
-        // 2. Добавляем защиту от каждого установленного мода
-        List<ItemStack> mods = getModsFromArmor(armorStack);
-        for (ItemStack modStack : mods) {
-            if (modStack.getItem() instanceof ItemModRadProtection radMod) {
-                totalProtection += radMod.getProtectionValue();
-            }
-        }
-        
-        return totalProtection;
+        return (float) HazmatRegistry.getResistance(armorStack);
     }
 
     // Конвертирует абсолютное значение защиты в процент.
 
     public static float convertAbsoluteToPercent(float absoluteValue) {
         if (absoluteValue <= 0) return 0.0f;
-        // Наша формула: 1 - e^(-2.3 * x)
-        return (float) (1.0 - Math.exp(-2.35 * absoluteValue));
+        return (float) (1.0 - Math.pow(10.0, -absoluteValue));
     }
 }

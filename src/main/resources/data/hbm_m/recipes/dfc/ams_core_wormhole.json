@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DPD",
+    "PSP",
+    "DPD"
+  ],
+  "key": {
+    "D": {
+      "item": "hbm_m:plate_dineutronium"
+    },
+    "P": {
+      "item": "hbm_m:spark_mix_powder"
+    },
+    "S": {
+      "item": "hbm_m:singularity"
+    }
+  },
+  "result": {
+    "item": "hbm_m:ams_core_wormhole"
+  }
+}

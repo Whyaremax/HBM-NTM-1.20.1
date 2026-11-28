@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "type": "fuselage",
+  "top": "10",
+  "bottom": "10",
+  "health": 25.0,
+  "rarity": "uncommon",
+  "legacy_field": "mp_fuselage_10_solid_moonlit",
+  "fuel": "solid",
+  "capacity": 2500.0,
+  "title": "Moonlit",
+  "author": "The Master & Hoboy"
+}

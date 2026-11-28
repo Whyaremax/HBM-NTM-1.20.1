@@ -26,6 +26,8 @@ import net.minecraft.world.entity.LivingEntity;
  * но логика шейдера и проверок живёт здесь, чтобы класс существовал во всех таргетах.
  */
 public class HbmThermalHandler implements ResourceManagerReloadListener {
+    private static final boolean SMOKE = Boolean.getBoolean("hbm_m.clientSmoke");
+    public static int smokeThermalFrames;
 
     public static final HbmThermalHandler INSTANCE = new HbmThermalHandler();
 
@@ -56,6 +58,7 @@ public class HbmThermalHandler implements ResourceManagerReloadListener {
 
     public static boolean isThermalShaderModeActive() {
         return PowerArmorClientState.isThermalActive()
+            && PowerArmorClientState.canUseThermal(Minecraft.getInstance().player)
             && ModClothConfig.get().thermalRenderMode == ModClothConfig.ThermalRenderMode.FULL_SHADER;
     }
 
@@ -202,6 +205,7 @@ public class HbmThermalHandler implements ResourceManagerReloadListener {
         RenderSystem.defaultBlendFunc();
         try {
             thermalChain.process(partialTick);
+            if (SMOKE) smokeThermalFrames++;
         } catch (Exception e) {
             e.printStackTrace();
             cleanup();

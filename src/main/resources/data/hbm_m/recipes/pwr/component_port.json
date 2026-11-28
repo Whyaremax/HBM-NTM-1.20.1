@@ -1,0 +1,23 @@
+{
+  "type": "hbm_m:assembler",
+  "duration": 200,
+  "power": 500,
+  "ingredients": [
+    {
+      "tag": "forge:plates/lead",
+      "count": 4
+    },
+    {
+      "tag": "forge:concretes",
+      "count": 4
+    },
+    {
+      "item": "hbm_m:pipe_steel",
+      "count": 4
+    }
+  ],
+  "output": {
+    "item": "hbm_m:pwr_port",
+    "count": 4
+  }
+}

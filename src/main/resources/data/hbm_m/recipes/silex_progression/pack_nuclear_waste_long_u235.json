@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "hbm_m:nuclear_waste_long_tiny_u235",
+      "count": 1
+    }
+  },
+  "result": {
+    "item": "hbm_m:nuclear_waste_long_u235",
+    "count": 1
+  }
+}
+

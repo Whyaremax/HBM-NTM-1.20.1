@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "translation_key": "block.hbm_m.nuke_n2",
+  "gui_layout": "hbm_m:n2_mine",
+  "breaks_bedrock": true,
+  "radius_config": "n2Radius",
+  "fuse_ticks": 20,
+  "fallout": false,
+  "radiation": false,
+  "emp": true,
+  "mushroom_type": 0,
+  "effect_profile": "standard",
+  "components": [
+    "hbm_m:n2_charge",
+    "hbm_m:n2_charge",
+    "hbm_m:n2_charge",
+    "hbm_m:n2_charge",
+    "hbm_m:n2_charge",
+    "hbm_m:n2_charge",
+    "hbm_m:n2_charge",
+    "hbm_m:n2_charge",
+    "hbm_m:n2_charge",
+    "hbm_m:n2_charge",
+    "hbm_m:n2_charge",
+    "hbm_m:n2_charge"
+  ]
+}

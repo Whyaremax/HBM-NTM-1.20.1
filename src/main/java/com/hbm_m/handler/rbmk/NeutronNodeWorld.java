@@ -18,7 +18,19 @@ public class NeutronNodeWorld {
 
     public static void removeNode(Level level, BlockPos pos) {
         StreamWorld sw = streamWorlds.get(level);
+        if (sw != null) { sw.nodeCache.remove(pos); sw.thermalColumns.remove(pos); }
+    }
+
+    /** Stopped/spent fuel still owns physical residual heat; remove only its neutron-path cache. */
+    public static void removeFluxNode(Level level, BlockPos pos) {
+        StreamWorld sw = streamWorlds.get(level);
         if (sw != null) sw.nodeCache.remove(pos);
+    }
+
+    public static boolean isLiveColumn(Level level, BlockPos pos, RBMKColumnBlockEntity column) {
+        return column != null && column.getLevel() == level && !column.isRemoved()
+                && level.hasChunkAt(pos) && level.getBlockEntity(pos) == column
+                && Double.isFinite(column.heat) && column.heat >= 0;
     }
 
     public static StreamWorld getOrAddWorld(Level level) {
@@ -29,10 +41,13 @@ public class NeutronNodeWorld {
         streamWorlds.clear();
     }
 
+    public static void removeWorld(Level level) { streamWorlds.remove(level); }
+
     /** Called from server post-tick to process all pending neutron streams for a given level. */
     public static void tick(Level level) {
         StreamWorld sw = streamWorlds.get(level);
         if (sw == null) return;
+        sw.exchangeHeat(level);
         sw.runStreamInteractions(level);
         sw.cleanNodes(level);
         sw.streams.clear();
@@ -42,10 +57,48 @@ public class NeutronNodeWorld {
 
         final List<RBMKNeutronHandler.RBMKNeutronStream> streams = new ArrayList<>();
         final Map<BlockPos, RBMKNeutronHandler.RBMKNeutronNode> nodeCache = new HashMap<>();
+        final Map<BlockPos, RBMKColumnBlockEntity> thermalColumns = new HashMap<>();
+
+        public void addThermalColumn(RBMKColumnBlockEntity column) { thermalColumns.put(column.getBlockPos(), column); }
+
+        /** One conservative, order-independent heat step over loaded columns; no per-column world scans. */
+        private void exchangeHeat(Level level) {
+            thermalColumns.entrySet().removeIf(entry -> !isLiveColumn(level, entry.getKey(), entry.getValue()));
+            Map<BlockPos, Double> changes = new HashMap<>();
+            double requestedFlow = RBMKDials.getColumnHeatFlow(level);
+            double flow = Double.isFinite(requestedFlow) ? Math.max(0, Math.min(0.25, requestedFlow * 0.5)) : 0;
+            for (var entry : thermalColumns.entrySet()) {
+                BlockPos pos = entry.getKey();
+                RBMKColumnBlockEntity column = entry.getValue();
+                int neighbors = 0;
+                for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                    BlockPos adjacent = pos.relative(direction);
+                    RBMKColumnBlockEntity other = thermalColumns.get(adjacent);
+                    if (other == null) continue;
+                    neighbors++;
+                    if (direction != net.minecraft.core.Direction.EAST && direction != net.minecraft.core.Direction.SOUTH) continue;
+                    double transfer = (column.heat - other.heat) * flow;
+                    changes.merge(pos, -transfer, Double::sum);
+                    changes.merge(adjacent, transfer, Double::sum);
+                }
+                double cooling = RBMKDials.getPassiveCoolingInner(level) +
+                        (RBMKDials.getPassiveCooling(level) - RBMKDials.getPassiveCoolingInner(level)) * ((4 - neighbors) / 4.0);
+                if (!Double.isFinite(cooling) || cooling < 0) cooling = 0;
+                changes.merge(pos, -cooling, Double::sum);
+            }
+            for (var entry : thermalColumns.entrySet()) {
+                RBMKColumnBlockEntity column = entry.getValue();
+                if (!isLiveColumn(level, entry.getKey(), column)) continue;
+                double next = column.heat + changes.getOrDefault(entry.getKey(), 0D);
+                if (!Double.isFinite(next)) continue;
+                column.heat = Math.max(20, next);
+                column.setChanged();
+            }
+        }
 
         public void runStreamInteractions(Level level) {
             for (RBMKNeutronHandler.RBMKNeutronStream stream : streams) {
-                stream.runStreamInteraction(level, this);
+                if (isLiveColumn(level, stream.origin.pos, stream.origin.tile)) stream.runStreamInteraction(level, this);
             }
         }
 

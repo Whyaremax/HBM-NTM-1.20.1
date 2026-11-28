@@ -1,21 +1,23 @@
 package com.hbm_m.entity.logic;
 
 import com.hbm_m.config.ModClothConfig;
+import com.hbm_m.bomb.BombEffectProfile;
 import com.hbm_m.entity.ModEntities;
-import com.hbm_m.explosion.ExplosionNukeGeneric;
 import com.hbm_m.explosion.ExplosionTom;
+import com.hbm_m.explosion.service.ExplosionService;
+import com.hbm_m.lib.RefStrings;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 /**
- * Gerald/Horizons' actual detonation - the authentic tektite-ring/lava crater
- * ({@link ExplosionTom}), not the plain sphere-clearing {@link com.hbm_m.explosion.ExplosionFleija}
- * used by the generic nukes. Shape mirrors {@link EntityNukeExplosionMK3} (same chunk-loading
- * base, same tick-speed ramp-up), just backed by a different crater algorithm.
+ * Save-compatible migration shell for old Gerald/Horizons blast entities.
+ * New impacts submit directly to {@link ExplosionService}; an entity restored
+ * from an older save submits the same UUID once and removes the old unbounded
+ * tick-speed implementation.
  */
 public class TomBlastEntity extends EntityExplosionChunkloading {
 
@@ -35,34 +37,16 @@ public class TomBlastEntity extends EntityExplosionChunkloading {
     @Override
     public void tick() {
         super.tick();
-
-        if (!level().isClientSide) {
-            updateChunkTicket();
-        }
-
-        if (!this.did) {
-            this.expl = new ExplosionTom((int) getX(), (int) getY(), (int) getZ(), level(), this.destructionRange);
-            this.did = true;
-        }
-
-        this.speed += 1;
-
-        if (!level().isClientSide) {
-            for (int i = 0; i < this.speed; i++) {
-                if (this.expl.update()) {
-                    clearChunkTicket();
-                    this.discard();
-                    break;
-                }
-            }
-        }
-
-        if (!level().isClientSide) {
-            level().playSound(null, getX(), getY(), getZ(),
-                    SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.BLOCKS,
-                    10000.0F, 0.8F + level().random.nextFloat() * 0.2F);
-            ExplosionNukeGeneric.dealDamage(level(), getX(), getY(), getZ(), this.destructionRange * 2.0);
-        }
+        if (!(level() instanceof ServerLevel server)) return;
+        updateChunkTicket();
+        ExplosionService.get(server.getServer()).enqueueScenarioWithId(
+                getUUID(), server,
+                ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "orbital_horizons"),
+                blockPosition(), Math.max(1, destructionRange),
+                true, false, false, false, -1,
+                true, false, true, BombEffectProfile.HORIZONS);
+        clearChunkTicket();
+        discard();
     }
 
     @Override

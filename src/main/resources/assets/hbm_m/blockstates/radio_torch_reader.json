@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "hbm_m:block/rbmk/radio_torch_reader_up",
+      "x": 180
+    },
+    "facing=up": {
+      "model": "hbm_m:block/rbmk/radio_torch_reader_up"
+    },
+    "facing=north": {
+      "model": "hbm_m:block/rbmk/radio_torch_reader_up",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "hbm_m:block/rbmk/radio_torch_reader_up",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "hbm_m:block/rbmk/radio_torch_reader_up",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east": {
+      "model": "hbm_m:block/rbmk/radio_torch_reader_up",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

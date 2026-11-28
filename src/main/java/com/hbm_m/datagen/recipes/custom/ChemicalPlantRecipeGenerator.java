@@ -9,7 +9,13 @@ import com.hbm_m.item.tags_and_tiers.ModIngots;
 import com.hbm_m.item.tags_and_tiers.ModPowders;
 
 import net.minecraft.data.recipes.FinishedRecipe;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.item.Items;
 
 /**
@@ -23,6 +29,8 @@ public final class ChemicalPlantRecipeGenerator {
 
     public static void generate(Consumer<FinishedRecipe> writer) {
         registerRegularFluids(writer);
+        registerParticleFeedstock(writer);
+        registerRadawayFeedstock(writer);
         registerOils(writer);
         registerAcids(writer);
         registerCoolants(writer);
@@ -31,6 +39,9 @@ public final class ChemicalPlantRecipeGenerator {
         registerDeuterium(writer);
         registerUf6(writer);
         registerSchrabidium(writer);
+        registerBombMaterials(writer);
+        registerProcessingBridges(writer);
+        registerBombCells(writer);
         registerKevlar(writer);
         registerBasicBlocks(writer);
         registerExplosives(writer);
@@ -41,16 +52,104 @@ public final class ChemicalPlantRecipeGenerator {
         registerMisc(writer);
 
         // Genuinely blocked — missing item/tag/enum system in this port (see class javadoc history):
-        // chem.hydrogencoke, chem.tarsand, chem.tel, chem.deicer, chem.ducrete,
-        // chem.batterylead, chem.batterylithium, chem.batterysodium, chem.batteryschrabidium, chem.batteryquantum,
-        // chem.cordite, chem.coltancleaning, chem.coltanpain, chem.yellowcake, chem.balefire, chem.osmiridiumdeath, chem.meth
+        // chem.hydrogencoke, chem.tel, chem.deicer, chem.ducrete,
+        // chem.batterylead, chem.batterylithium, chem.batterysodium, chem.batteryschrabidium,
+        // chem.cordite, chem.coltancleaning, chem.coltanpain, chem.yellowcake, chem.meth
+    }
+
+    private static void registerRadawayFeedstock(Consumer<FinishedRecipe> writer) {
+        // Paid game-only route: no player health writes or limb bypass.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(40, 100)
+                .withIconFluid(ModFluids.BLOOD.getSource())
+                .addItemInput(Ingredient.of(Items.BEEF, Items.PORKCHOP, Items.MUTTON), 1)
+                .addFluidOutput(ModFluids.BLOOD.getSource(), 100)
+                .save(writer, "chemplant/radaway_blood");
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(20, 100)
+                .withIconItem(ModItems.IV_BLOOD.get())
+                .addItemInput(ModItems.IV_EMPTY.get(), 1)
+                .addFluidInput(ModFluids.BLOOD.getSource(), 100)
+                .addItemOutput(new ItemStack(ModItems.IV_BLOOD.get()))
+                .save(writer, "chemplant/radaway_fill_iv_bag");
+    }
+
+    private static void registerParticleFeedstock(Consumer<FinishedRecipe> writer) {
+        // The source container registry assigns a full 1000 mB to each capsule.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(100, 1_000)
+                .withIconItem(ModItems.PARTICLE_HYDROGEN.get())
+                .addItemInput(ModItems.PARTICLE_EMPTY.get(), 1)
+                .addFluidInput(ModFluids.HYDROGEN.getSource(), 1_000)
+                .addItemOutput(new ItemStack(ModItems.PARTICLE_HYDROGEN.get()))
+                .save(writer, "accelerator/fill_hydrogen_capsule");
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(200, 10_000)
+                .withIconItem(ModItems.PARTICLE_AMAT.get())
+                .addItemInput(ModItems.PARTICLE_EMPTY.get(), 1)
+                .addFluidInput(ModFluids.AMAT.getSource(), 1_000)
+                .addItemOutput(new ItemStack(ModItems.PARTICLE_AMAT.get()))
+                .save(writer, "accelerator/fill_antimatter_capsule");
+    }
+
+    /** Legacy processing routes hosted in the working plant until their dedicated machines are ported. */
+    private static void registerProcessingBridges(Consumer<FinishedRecipe> writer) {
+        // Solvent supplies bedrock light-ore byproducts, including chlorocalcite:
+        // this upstream step must not itself require chlorine.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(50, 100)
+                .addFluidInput(ModFluids.NAPHTHA.getSource(), 500)
+                .addFluidInput(ModFluids.AROMATICS.getSource(), 500)
+                .addFluidOutput(ModFluids.SOLVENT.getSource(), 1000)
+                .save(writer, "chemplant/processing_solvent");
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(50, 100)
+                .addFluidInput(ModFluids.REFORMGAS.getSource(), 750)
+                .addFluidInput(ModFluids.CHLORINE.getSource(), 250)
+                .addFluidOutput(ModFluids.RADIOSOLVENT.getSource(), 1000)
+                .save(writer, "chemplant/processing_radiosolvent");
+        // Legacy MixerRecipes -> FractionRecipes -> chem_cccentrifuge -> electrolysis.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(50, 100)
+                .addItemInput(ModItems.POWDER_CHLOROCALCITE.get(), 1)
+                .addFluidInput(Fluids.WATER, 250)
+                .addFluidInput(ModFluids.NITRIC_ACID.getSource(), 250)
+                .addFluidOutput(ModFluids.CHLOROCALCITE_SOLUTION.getSource(), 500)
+                .save(writer, "chemplant/processing_chlorocalcite_solution");
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(50, 100)
+                .addItemInput(ModItems.POWDER_FLUX.get(), 1)
+                .addFluidInput(ModFluids.CHLOROCALCITE_SOLUTION.getSource(), 500)
+                .addFluidInput(ModFluids.SULFURIC_ACID.getSource(), 500)
+                .addFluidOutput(ModFluids.CHLOROCALCITE_MIX.getSource(), 1000)
+                .save(writer, "chemplant/processing_chlorocalcite_mix");
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(100, 1000)
+                .addFluidInput(ModFluids.CHLOROCALCITE_MIX.getSource(), 1000)
+                .addFluidOutput(ModFluids.CHLOROCALCITE_CLEANED.getSource(), 500)
+                .addFluidOutput(ModFluids.COLLOID.getSource(), 500)
+                .save(writer, "chemplant/processing_chlorocalcite_fractionation");
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(100, 1000)
+                .addFluidInput(ModFluids.CALCIUM_CHLORIDE.getSource(), 250)
+                .addFluidOutput(ModFluids.CHLORINE.getSource(), 125)
+                .addFluidOutput(ModFluids.CALCIUM_SOLUTION.getSource(), 125)
+                .save(writer, "chemplant/processing_calcium_chloride_electrolysis");
+        // Original MixerRecipes game conversion; petroleum reforming supplies unsaturateds.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(20, 100)
+                .addFluidInput(ModFluids.UNSATURATEDS.getSource(), 500)
+                .addFluidInput(ModFluids.CHLORINE.getSource(), 500)
+                .addFluidOutput(ModFluids.PHOSGENE.getSource(), 1000)
+                .save(writer, "chemplant/processing_phosgene");
+        // Refinery naphtha -> legacy reformer -> fractionator. No creative-only input.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(200, 2500)
+                .addFluidInput(ModFluids.NAPHTHA.getSource(), 1000)
+                .addFluidOutput(ModFluids.REFORMATE.getSource(), 500)
+                .addFluidOutput(ModFluids.PETROLEUM.getSource(), 150)
+                .addFluidOutput(ModFluids.HYDROGEN.getSource(), 100)
+                .save(writer, "chemplant/processing_naphtha_reforming");
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(100, 1000)
+                .addFluidInput(ModFluids.REFORMATE.getSource(), 1000)
+                .addFluidOutput(ModFluids.AROMATICS.getSource(), 400)
+                .addFluidOutput(ModFluids.XYLENE.getSource(), 600)
+                .save(writer, "chemplant/processing_reformate_fractionation");
     }
 
     /** Concrete/asphalt/aggregate/obsidian family — port of 1.7.10 chem.concrete/concreteasbestos/liquidconk/asphalt/aggregate/obsidian. */
     private static void registerConstructionMaterials(Consumer<FinishedRecipe> writer) {
         ChemicalPlantRecipeBuilder.chemicalPlantRecipe(60, 500)
             .withIconItem(new ItemStack(Items.OBSIDIAN))
-            .addFluidInput(ModFluids.WATER.getSource(), 1_000)
+            .addFluidInput(Fluids.WATER, 1_000)
             .addFluidInput(ModFluids.LAVA.getSource(), 500)
             .addFluidInput(ModFluids.AIR.getSource(), 4_000)
             .addItemOutput(new ItemStack(Items.OBSIDIAN))
@@ -69,7 +168,7 @@ public final class ChemicalPlantRecipeGenerator {
             .addItemInput(ModItems.getPowders(ModPowders.CEMENT).get(), 1)
             .addItemInput(Items.GRAVEL, 8)
             .addItemInput(Items.SAND, 8)
-            .addFluidInput(ModFluids.WATER.getSource(), 2_000)
+            .addFluidInput(Fluids.WATER, 2_000)
             .addItemOutput(new ItemStack(ModBlocks.CONCRETE.get(), 16))
             .save(writer, "chemplant/chem_concrete");
 
@@ -78,7 +177,7 @@ public final class ChemicalPlantRecipeGenerator {
             .addItemInput(ModItems.getPowders(ModPowders.CEMENT).get(), 4)
             .addItemInput(ModItems.getIngot(ModIngots.ASBESTOS).get(), 4)
             .addItemInput(Items.SAND, 8)
-            .addFluidInput(ModFluids.WATER.getSource(), 2_000)
+            .addFluidInput(Fluids.WATER, 2_000)
             .addItemOutput(new ItemStack(ModBlocks.CONCRETE_ASBESTOS.get(), 16))
             .save(writer, "chemplant/chem_concreteasbestos");
 
@@ -88,7 +187,7 @@ public final class ChemicalPlantRecipeGenerator {
             .addItemInput(ModItems.getPowders(ModPowders.CEMENT).get(), 1)
             .addItemInput(Items.GRAVEL, 8)
             .addItemInput(Items.SAND, 8)
-            .addFluidInput(ModFluids.WATER.getSource(), 2_000)
+            .addFluidInput(Fluids.WATER, 2_000)
             .addFluidOutput(ModFluids.CONCRETE.getSource(), 16_000)
             .save(writer, "chemplant/chem_liquidconk");
 
@@ -103,7 +202,7 @@ public final class ChemicalPlantRecipeGenerator {
         ChemicalPlantRecipeBuilder.chemicalPlantRecipe(40, 100)
             .withIconItem(new ItemStack(ModBlocks.DECO_RUSTY_STEEL.get()))
             .addItemInput(ModBlocks.DECO_STEEL.get().asItem(), 8)
-            .addFluidInput(ModFluids.WATER.getSource(), 1_000)
+            .addFluidInput(Fluids.WATER, 1_000)
             .addItemOutput(new ItemStack(ModBlocks.DECO_RUSTY_STEEL.get(), 8))
             .save(writer, "chemplant/chem_rustysteel");
     }
@@ -242,7 +341,7 @@ public final class ChemicalPlantRecipeGenerator {
         ChemicalPlantRecipeBuilder.chemicalPlantRecipe(200, 200)
             .withIconItem(ModItems.GLYPHID_MEAT.get())
             .addItemInput(ModItems.GLYPHID_MEAT.get(), 3)
-            .addFluidInput(ModFluids.WATER.getSource(), 1_000)
+            .addFluidInput(Fluids.WATER, 1_000)
             .addItemOutput(new ItemStack(ModItems.SULFUR.get(), 4))
             .addItemOutput(new ItemStack(ModItems.CRYSTAL_NITER.get(), 3))
             .addFluidOutput(ModFluids.SALIENT.getSource(), 250)
@@ -261,16 +360,32 @@ public final class ChemicalPlantRecipeGenerator {
             .addFluidInput(ModFluids.PEROXIDE.getSource(), 500)
             .addItemOutput(new ItemStack(ModItems.GEM_TANTALIUM.get(), 1))
             .addItemOutput(new ItemStack(ModItems.DUST.get(), 3))
-            .addFluidOutput(ModFluids.WATER.getSource(), 250)
+            .addFluidOutput(Fluids.WATER, 250)
             .save(writer, "chemplant/chem_coltancrystal");
     }
 
     private static void registerRegularFluids(Consumer<FinishedRecipe> writer) {
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(20, 100)
+            .withIconItem(ModItems.JETPACK_TANK.get())
+            .addItemInput(ForgeMaterialCompat.ingredient(ModItems.PLATE_STEEL.get()), 2)
+            .addItemInput(ModItems.BOLT_STEEL.get(), 2)
+            .addFluidInput(ModFluids.KEROSENE.getSource(), 1_000)
+            .addItemOutput(new ItemStack(ModItems.JETPACK_TANK.get()))
+            .save(writer, "chemplant/fill_jetpack_reserve");
+
+        // The original handheld tank used by Lunar armor holds one bucket, not a storage drum.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(20, 100)
+            .withIconItem(ModItems.TANK_XENON.get())
+            .addItemInput(ModItems.TANK_STEEL.get(), 1)
+            .addFluidInput(ModFluids.XENON.getSource(), 1_000)
+            .addItemOutput(new ItemStack(ModItems.TANK_XENON.get()))
+            .save(writer, "chemplant/fill_tank_xenon");
+
         ChemicalPlantRecipeBuilder.chemicalPlantRecipe(20, 400)
             .withIconItem(ModItems.FLUID_IDENTIFIER.get())
             .withIconFluid(ModFluids.HYDROGEN.getSource())
             .addItemInput(ModItems.getPowders(ModPowders.COAL).get(), 1)
-            .addFluidInput(ModFluids.WATER.getSource(), 8_000)
+            .addFluidInput(Fluids.WATER, 8_000)
             .addFluidOutput(ModFluids.HYDROGEN.getSource(), 500)
             .save(writer, "chemplant/chem_hydrogen");
 
@@ -372,7 +487,7 @@ public final class ChemicalPlantRecipeGenerator {
         ChemicalPlantRecipeBuilder.chemicalPlantRecipe(50, 100)
             .withIconItem(ModItems.FLUID_IDENTIFIER.get())
             .withIconFluid(ModFluids.PEROXIDE.getSource())
-            .addFluidInput(ModFluids.WATER.getSource(), 1_000)
+            .addFluidInput(Fluids.WATER, 1_000)
             .addFluidOutput(ModFluids.PEROXIDE.getSource(), 1_000)
             .save(writer, "chemplant/chem_peroxide");
 
@@ -381,7 +496,7 @@ public final class ChemicalPlantRecipeGenerator {
             .withIconFluid(ModFluids.SULFURIC_ACID.getSource())
             .addItemInput(ModItems.SULFUR.get(), 1)
             .addFluidInput(ModFluids.PEROXIDE.getSource(), 1_000)
-            .addFluidInput(ModFluids.WATER.getSource(), 1_000)
+            .addFluidInput(Fluids.WATER, 1_000)
             .addFluidOutput(ModFluids.SULFURIC_ACID.getSource(), 2_000)
             .save(writer, "chemplant/chem_sulfuricacid");
 
@@ -397,7 +512,7 @@ public final class ChemicalPlantRecipeGenerator {
             .withIconItem(ModItems.FLUID_IDENTIFIER.get())
             .withIconFluid(ModFluids.NITRIC_ACID.getSource())
             .addFluidInput(ModFluids.AIR.getSource(), 8_000)
-            .addFluidInput(ModFluids.WATER.getSource(), 2_000)
+            .addFluidInput(Fluids.WATER, 2_000)
             .addFluidOutput(ModFluids.NITRIC_ACID.getSource(), 1_000)
             .withBlueprintPool("alt.birkeland")
             .save(writer, "chemplant/chem_birkeland");
@@ -425,10 +540,13 @@ public final class ChemicalPlantRecipeGenerator {
     }
 
     private static void registerSteam(Consumer<FinishedRecipe> writer) {
-        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(10, 50)
+        // Modern electrical bridge, not an original chemical reaction:
+        // 10water→1000steam has2000TU/FE recoverable value. Pay the same
+        // conservative2FE/TU floor as the actual electrical boiler.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(10, 400)
             .withIconItem(ModItems.FLUID_IDENTIFIER.get())
             .withIconFluid(ModFluids.STEAM.getSource())
-            .addFluidInput(ModFluids.WATER.getSource(), 1_000)
+            .addFluidInput(Fluids.WATER, 10)
             .addFluidOutput(ModFluids.STEAM.getSource(), 1_000)
             .save(writer, "chemplant/chem_steam");
     }
@@ -453,12 +571,19 @@ public final class ChemicalPlantRecipeGenerator {
     }
 
     private static void registerUf6(Consumer<FinishedRecipe> writer) {
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(250, 500)
+            .withIconItem(ModItems.POWDER_YELLOWCAKE.get())
+            .addItemInput(ModItems.BILLET_URANIUM.get(), 2)
+            .addItemInput(ModItems.SULFUR.get(), 2)
+            .addFluidInput(ModFluids.PEROXIDE.getSource(), 500)
+            .addItemOutput(new ItemStack(ModItems.POWDER_YELLOWCAKE.get()))
+            .save(writer, "chemplant/chem_yellowcake");
         ChemicalPlantRecipeBuilder.chemicalPlantRecipe(100, 500)
             .withIconItem(ModItems.FLUID_IDENTIFIER.get())
             .withIconFluid(ModFluids.UF6.getSource())
-            .addItemInput(ModItems.getPowder(ModIngots.URANIUM).get(), 1)
+            .addItemInput(ModItems.POWDER_YELLOWCAKE.get(), 1)
             .addItemInput(ModItems.FLUORITE.get(), 4)
-            .addFluidInput(ModFluids.WATER.getSource(), 1_000)
+            .addFluidInput(Fluids.WATER, 1_000)
             .addItemOutput(new ItemStack(ModItems.SULFUR.get(), 2))
             .addFluidOutput(ModFluids.UF6.getSource(), 1_200)
             .save(writer, "chemplant/chem_uf6");
@@ -468,7 +593,7 @@ public final class ChemicalPlantRecipeGenerator {
             .withIconFluid(ModFluids.PUF6.getSource())
             .addItemInput(ModItems.getPowder(ModIngots.PLUTONIUM).get(), 1)
             .addItemInput(ModItems.FLUORITE.get(), 3)
-            .addFluidInput(ModFluids.WATER.getSource(), 1_000)
+            .addFluidInput(Fluids.WATER, 1_000)
             .addFluidOutput(ModFluids.PUF6.getSource(), 900)
             .save(writer, "chemplant/chem_puf6");
     }
@@ -485,6 +610,143 @@ public final class ChemicalPlantRecipeGenerator {
 
     }
 
+    /**
+     * Missing upstream stages needed by the eleven placeable bombs. These are
+     * intentionally deterministic datapack recipes so JEI and ProjectE see the
+     * same graph the server executes.
+     */
+    private static void registerBombMaterials(Consumer<FinishedRecipe> writer) {
+        // The dedicated crucible/rotary-furnace alloy systems are not yet
+        // active in the modern port. Preserve their legacy material ratios in
+        // the chemical plant so Mike cooling units, Little Boy igniters and
+        // other bomb parts do not terminate at unobtainable alloy ingots.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(600, 5_000)
+                .withIconItem(ModItems.getIngot(ModIngots.DURA_STEEL).get())
+                .addItemInput(Ingredient.of(forgeItemTag("ingots/steel")), 5)
+                .addItemInput(Ingredient.of(forgeItemTag("ingots/tungsten")), 3)
+                .addItemInput(Ingredient.of(forgeItemTag("ingots/cobalt")), 1)
+                .addItemOutput(new ItemStack(ModItems.getIngot(ModIngots.DURA_STEEL).get(), 9))
+                .save(writer, "chemplant/bomb_dura_steel_alloy");
+
+        // Legacy gunsteel used one steel ingot, two flux and 100 mB of coker
+        // gas. The coker processing recipe type is not ported yet, so this
+        // deterministic fallback consumes coal directly instead of depending
+        // on a creative-only fluid. It still runs through a powered machine and
+        // cannot form the old powder <-> ingot EMC loop.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(200, 4_000)
+                .withIconItem(ModItems.getIngot(ModIngots.GUNSTEEL).get())
+                .addItemInput(Ingredient.of(forgeItemTag("ingots/steel")), 1)
+                .addItemInput(ModItems.POWDER_FLUX.get(), 2)
+                .addItemInput(Ingredient.of(forgeItemTag("dusts/coal")), 1)
+                .addItemOutput(new ItemStack(ModItems.getIngot(ModIngots.GUNSTEEL).get()))
+                .save(writer, "chemplant/bomb_gunsteel_alloy");
+
+        // The refinery currently consumes the legacy heated/base oil variants,
+        // while the working derrick and fracking tower produce crude oil. Give
+        // the bomb chemistry a datapack-visible fractionation bridge using the
+        // refinery's original 15% light-oil and 10% petroleum fractions. The
+        // Recover naphtha too, for the restored xylene chain; discard heavy oil.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(300, 2_500)
+                .withIconItem(ModItems.FLUID_IDENTIFIER.get())
+                .withIconFluid(ModFluids.LIGHTOIL.getSource())
+                .addFluidInput(ModFluids.CRUDE_OIL.getSource(), 1_000)
+                .addFluidOutput(ModFluids.LIGHTOIL.getSource(), 150)
+                .addFluidOutput(ModFluids.PETROLEUM.getSource(), 100)
+                .addFluidOutput(ModFluids.NAPHTHA.getSource(), 250)
+                .save(writer, "chemplant/bomb_crude_oil_fractionation");
+
+        // Preserve the useful outputs and ratios of the legacy reformer. These
+        // two paths feed TNT/TATB, polymer and rubber/C4 instead of leaving the
+        // recipes dependent on an unported standalone reformer.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(200, 2_500)
+                .withIconItem(ModItems.FLUID_IDENTIFIER.get())
+                .withIconFluid(ModFluids.AROMATICS.getSource())
+                .addFluidInput(ModFluids.LIGHTOIL.getSource(), 1_000)
+                .addFluidOutput(ModFluids.AROMATICS.getSource(), 500)
+                .addFluidOutput(ModFluids.REFORMGAS.getSource(), 100)
+                .addFluidOutput(ModFluids.HYDROGEN.getSource(), 150)
+                .save(writer, "chemplant/bomb_light_oil_reforming");
+
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(200, 2_500)
+                .withIconItem(ModItems.FLUID_IDENTIFIER.get())
+                .withIconFluid(ModFluids.UNSATURATEDS.getSource())
+                .addFluidInput(ModFluids.PETROLEUM.getSource(), 1_000)
+                .addFluidOutput(ModFluids.UNSATURATEDS.getSource(), 850)
+                .addFluidOutput(ModFluids.REFORMGAS.getSource(), 100)
+                .addFluidOutput(ModFluids.HYDROGEN.getSource(), 50)
+                .save(writer, "chemplant/bomb_petroleum_reforming");
+
+        // Combination-oven mercury extraction is not populated in this port.
+        // This keeps the legacy cinnabar -> sulfur + 100 mB mercury conversion
+        // available to Desh without inventing a creative-only mercury source.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(100, 1_000)
+                .withIconItem(ModItems.FLUID_IDENTIFIER.get())
+                .withIconFluid(ModFluids.MERCURY.getSource())
+                .addItemInput(ModItems.CINNABAR.get(), 1)
+                .addItemOutput(new ItemStack(ModItems.SULFUR.get()))
+                .addFluidOutput(ModFluids.MERCURY.getSource(), 100)
+                .save(writer, "chemplant/bomb_mercury_extraction");
+
+        // Sour gas normally comes from the unported hydrotreating slice. A
+        // sulfur/hydrogen synthesis keeps TATB obtainable and provides a safe,
+        // deterministic ProjectE edge until that machinery is restored.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(100, 1_000)
+                .withIconItem(ModItems.FLUID_IDENTIFIER.get())
+                .withIconFluid(ModFluids.SOURGAS.getSource())
+                .addItemInput(ModItems.SULFUR.get(), 1)
+                .addFluidInput(ModFluids.HYDROGEN.getSource(), 1_000)
+                .addFluidOutput(ModFluids.SOURGAS.getSource(), 1_000)
+                .save(writer, "chemplant/bomb_sourgas_synthesis");
+
+        // The legacy deuterium extractor retained about 2% of ordinary water as
+        // heavy water. Keep that ratio while using the already-functional plant.
+        // Each input tank holds 24,000 mB: scale time and both fluids together.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(80, 2_000)
+                .withIconItem(ModItems.FLUID_IDENTIFIER.get())
+                .withIconFluid(ModFluids.HEAVYWATER.getSource())
+                .addFluidInput(Fluids.WATER, 20_000)
+                .addFluidOutput(ModFluids.HEAVYWATER.getSource(), 400)
+                .save(writer, "chemplant/bomb_heavy_water_extraction");
+
+        // Nether quartz was the legacy lithium-bearing feedstock. Using an
+        // eight-item batch avoids a free quartz/lithium by-product loop.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(200, 1_000)
+                .withIconItem(ModItems.getPowder(ModIngots.LITHIUM_INGOT).get())
+                .addItemInput(Items.QUARTZ, 8)
+                .addFluidInput(Fluids.WATER, 2_000)
+                .addItemOutput(new ItemStack(ModItems.getPowder(ModIngots.LITHIUM_INGOT).get()))
+                .save(writer, "chemplant/bomb_lithium_extraction");
+
+        // Modern fallback for the unported exposure chamber: cyclotron
+        // antimatter and ionized particles expose Pu-239 into euphemium.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(1_200, 100_000)
+                .withIconItem(ModItems.getIngot(ModIngots.EUPHEMIUM).get())
+                .addItemInput(Ingredient.of(forgeItemTag("nuggets/pu239")), 9)
+                .addItemInput(ModItems.PARTICLE_SPARKTICLE.get(), 4)
+                .addFluidInput(ModFluids.AMAT.getSource(), 1_000)
+                .addItemOutput(new ItemStack(ModItems.getIngot(ModIngots.EUPHEMIUM).get()))
+                .save(writer, "chemplant/bomb_euphemium_synthesis");
+
+        // Dineutronium is used by the Balefire power source. It remains an
+        // intentionally expensive post-euphemium material rather than a cheap
+        // crafting-table shortcut.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(2_400, 250_000)
+                .withIconItem(ModItems.getIngot(ModIngots.DINEUTRONIUM).get())
+                .addItemInput(Ingredient.of(forgeItemTag("ingots/euphemium")), 2)
+                .addItemInput(ModItems.PARTICLE_SPARKTICLE.get(), 8)
+                .addFluidInput(ModFluids.AMAT.getSource(), 4_000)
+                .addItemOutput(new ItemStack(ModItems.getIngot(ModIngots.DINEUTRONIUM).get()))
+                .save(writer, "chemplant/bomb_dineutronium_synthesis");
+
+        // Gives Custom Nuke's dirty module a real reactor-backed waste source.
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(400, 2_000)
+                .withIconItem(ModItems.NUCLEAR_WASTE.get())
+                .addItemInput(ModItems.ROD_ZIRNOX_URANIUM_FUEL_DEPLETED.get(), 1)
+                .addItemOutput(new ItemStack(ModItems.ROD_ZIRNOX_EMPTY.get()))
+                .addItemOutput(new ItemStack(ModItems.NUCLEAR_WASTE.get(), 6))
+                .save(writer, "chemplant/bomb_reprocess_zirnox_uranium");
+    }
+
     private static void registerKevlar(Consumer<FinishedRecipe> writer) {
         ChemicalPlantRecipeBuilder.chemicalPlantRecipe(60, 300)
             .withIconItem(ModItems.PLATE_KEVLAR.get())
@@ -499,7 +761,7 @@ public final class ChemicalPlantRecipeGenerator {
         // 1.7.10: chem.cobble
         ChemicalPlantRecipeBuilder.chemicalPlantRecipe(20, 100)
             .withIconItem(new ItemStack(Items.COBBLESTONE))
-            .addFluidInput(ModFluids.WATER.getSource(), 1_000)
+            .addFluidInput(Fluids.WATER, 1_000)
             .addFluidInput(ModFluids.LAVA.getSource(), 25)
             .addItemOutput(new ItemStack(Items.COBBLESTONE))
             .save(writer, "chemplant/chem_cobble");
@@ -507,7 +769,7 @@ public final class ChemicalPlantRecipeGenerator {
         // 1.7.10: chem.stone (discover pool)
         ChemicalPlantRecipeBuilder.chemicalPlantRecipe(60, 500)
             .withIconItem(new ItemStack(Items.STONE))
-            .addFluidInput(ModFluids.WATER.getSource(), 1_000)
+            .addFluidInput(Fluids.WATER, 1_000)
             .addFluidInput(ModFluids.LAVA.getSource(), 25)
             .addFluidInput(ModFluids.AIR.getSource(), 4_000)
             .addItemOutput(new ItemStack(Items.STONE))
@@ -546,9 +808,56 @@ public final class ChemicalPlantRecipeGenerator {
             .save(writer, "chemplant/chem_c4");
 
         // TODO: chem.cordite (нет sawdust/cordite items)
-        // TODO: chem.rocketfuel (нет solid_fuel/rocket_fuel items)
+        // chem.rocketfuel is generated above now that both propellant stages exist.
         // TODO: chem.dynamite (нет ball_dynamite)
         // TODO: chem.tatb (нет ball_tatb)
+    }
+
+    /**
+     * Fill the portable cells required by the placeable bombs and Custom Nuke.
+     * Keeping these as ordinary datapack recipes makes them visible to JEI and
+     * ensures the item stage is reachable from the already-ported fluid chains.
+     */
+    private static void registerBombCells(Consumer<FinishedRecipe> writer) {
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(100, 250)
+                .withIconItem(ModItems.CELL_DEUTERIUM.get())
+                .addItemInput(ModItems.CELL_EMPTY.get(), 1)
+                .addFluidInput(ModFluids.DEUTERIUM.getSource(), 1_000)
+                .addItemOutput(new ItemStack(ModItems.CELL_DEUTERIUM.get()))
+                .save(writer, "chemplant/bomb_cell_deuterium");
+
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(100, 500)
+                .withIconItem(ModItems.CELL_TRITIUM.get())
+                .addItemInput(ModItems.CELL_EMPTY.get(), 1)
+                .addFluidInput(ModFluids.TRITIUM.getSource(), 1_000)
+                .addItemOutput(new ItemStack(ModItems.CELL_TRITIUM.get()))
+                .save(writer, "chemplant/bomb_cell_tritium");
+
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(100, 1_000)
+                .withIconItem(ModItems.CELL_SAS3.get())
+                .addItemInput(ModItems.CELL_EMPTY.get(), 1)
+                .addFluidInput(ModFluids.SAS3.getSource(), 1_000)
+                .addItemOutput(new ItemStack(ModItems.CELL_SAS3.get()))
+                .save(writer, "chemplant/bomb_cell_sas3");
+
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(200, 10_000)
+                .withIconItem(ModItems.CELL_ANTIMATTER.get())
+                .addItemInput(ModItems.CELL_EMPTY.get(), 1)
+                .addFluidInput(ModFluids.AMAT.getSource(), 1_000)
+                .addItemOutput(new ItemStack(ModItems.CELL_ANTIMATTER.get()))
+                .save(writer, "chemplant/bomb_cell_antimatter");
+
+        ChemicalPlantRecipeBuilder.chemicalPlantRecipe(200, 500)
+                .withIconItem(ModItems.ROD_ZIRNOX_TRITIUM.get())
+                .addItemInput(ModItems.ROD_ZIRNOX_TRITIUM.get(), 1)
+                .addItemOutput(new ItemStack(ModItems.ROD_ZIRNOX_EMPTY.get()))
+                .addFluidOutput(ModFluids.TRITIUM.getSource(), 2_000)
+                .save(writer, "chemplant/extract_zirnox_tritium");
+    }
+
+    private static TagKey<Item> forgeItemTag(String path) {
+        return TagKey.create(Registries.ITEM,
+                ResourceLocation.fromNamespaceAndPath("forge", path));
     }
 
     // TODO: дальше в 1.7.10 идут большие блоки рецептов (бетон/взрывчатка/стекло/и т.д.) —

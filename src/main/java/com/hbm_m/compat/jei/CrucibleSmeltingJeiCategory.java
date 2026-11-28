@@ -43,7 +43,7 @@ public class CrucibleSmeltingJeiCategory implements IRecipeCategory<CrucibleSmel
     static final int MAX_OUTPUTS =   6; // 3-wide × 2-tall
 
     private static final int BG_WIDTH  = 156;
-    private static final int BG_HEIGHT =  60;
+    private static final int BG_HEIGHT = 110;
 
     private final IDrawable background;
     private final IDrawable icon;
@@ -72,17 +72,25 @@ public class CrucibleSmeltingJeiCategory implements IRecipeCategory<CrucibleSmel
     @Override
     public IDrawable getIcon() { return icon; }
 
+    @Override public void draw(CrucibleSmeltingJeiRecipe recipe,mezz.jei.api.gui.ingredient.IRecipeSlotsView slots,net.minecraft.client.gui.GuiGraphics graphics,double mouseX,double mouseY){
+        var font=net.minecraft.client.Minecraft.getInstance().font;graphics.drawString(font,"→",77,26,0x404040,false);
+        if(recipe.getMolten()==null)return;int y=65;
+        for(var note:java.util.List.of(Component.translatable("jei.hbm_m.crucible_smelting.batch",recipe.getInput().getCount(),recipe.getMolten().amount()),Component.translatable("jei.hbm_m.crucible_smelting.fractions")))for(var line:font.split(note,BG_WIDTH-6)){graphics.drawString(font,line,3,y,0x404040,false);y+=12;}
+        if(Boolean.getBoolean("hbm_m.clientSmoke")&&y-3>BG_HEIGHT)throw new AssertionError("Exact crucible batch notes exceed category bounds");
+    }
+
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, CrucibleSmeltingJeiRecipe recipe, IFocusGroup focuses) {
         // Single input
         builder.addSlot(RecipeIngredientRole.INPUT, INPUT_X, INPUT_Y)
-                .addItemStack(recipe.getInput());
+                .addItemStacks(recipe.getInputs());
 
         // Crucible catalyst
         builder.addSlot(RecipeIngredientRole.CATALYST, CRUCIBLE_X, CRUCIBLE_Y)
                 .addItemStack(new ItemStack(ModBlocks.CRUCIBLE.get()));
 
-        // Outputs — 3×2 grid
+        if(recipe.getMolten()!=null){builder.addSlot(RecipeIngredientRole.OUTPUT,OUTPUT_X0,24).addIngredient(MoltenMaterialJeiIngredient.TYPE,recipe.getMolten());return;}
+        // Compatibility-only item previews; all live crucible rows use exact molten material.
         List<ItemStack> outputs = recipe.getOutputs();
         for (int i = 0; i < Math.min(outputs.size(), MAX_OUTPUTS); i++) {
             int col = i % 3;

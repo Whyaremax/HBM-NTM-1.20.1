@@ -1,0 +1,30 @@
+{
+  "type": "hbm_m:silex",
+  "item_inputs": [
+    {
+      "item": "hbm_m:schraranium_ingot",
+      "count": 1
+    }
+  ],
+  "dissolved_amount": 900,
+  "consumed_amount": 100,
+  "wavelength": "VISIBLE",
+  "outputs": [
+    {
+      "item": "hbm_m:nugget_schrabidium",
+      "count": 1,
+      "weight": 4
+    },
+    {
+      "item": "hbm_m:nugget_uranium",
+      "count": 1,
+      "weight": 3
+    },
+    {
+      "item": "hbm_m:nugget_neptunium",
+      "count": 1,
+      "weight": 2
+    }
+  ]
+}
+

@@ -2,31 +2,10 @@
 	"textures": {
 		"particle": "hbm_m:block/machine/condenser_powered"
 	},
-	"loader": "forge:composite",
-	"children": {
-		"condenser_powered_model": {
-			"loader": "forge:obj",
-			"model": "hbm_m:models/block/machines/condenser_powered.obj",
-			"flip_v": true,
-			"render_type": "minecraft:cutout",
-			"textures": {
-				"default": "hbm_m:block/machine/condenser_powered"
-			}
-		}
-	},
-	"transform": {
-		"translation": [
-			0.5,
-			0,
-			0.5
-		],
-		"rotation": [
-			0,
-			0,
-			0
-		],
-		"scale": 1.0
-	},
+	"loader": "hbm_m:steam_facility_loader",
+	"parts": ["Condenser", "Fan1", "Fan2"],
+	"model": "hbm_m:models/block/machines/condenser_powered.obj",
+	"flip_v": true,
 	"display": {
 		"thirdperson_righthand": {
 			"rotation": [
@@ -104,7 +83,7 @@
 			],
 			"translation": [
 				0.0,
-				-4.75,
+				-2.85,
 				0.0
 			],
 			"scale": [

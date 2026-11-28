@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.material.Fluids;
 
 /**
  * Chemical Plant recipe registry - adapted from 1.7.10 HBM.
@@ -255,7 +256,7 @@ public class ChemicalPlantRecipes {
         /// REGULAR FLUIDS ///
         register("chem.hydrogen", "Hydrogen Production",
                 List.of(new ItemInput(ModItems.getPowders(ModPowders.COAL).get(), 1)),
-                List.of(FluidStack.create(ModFluids.WATER.getSource(), 8000L)),
+                List.of(FluidStack.create(Fluids.WATER, 8000L)),
                 List.of(),
                 List.of(FluidStack.create(ModFluids.HYDROGEN.getSource(), 500L)),
                 20, 400);
@@ -285,7 +286,7 @@ public class ChemicalPlantRecipes {
                 List.of(new ItemInput(Items.GRAVEL, 8),
                         new ItemInput(Items.SAND, 8),
                         new ItemInput(ModItems.getPowders(ModPowders.CEMENT).get(), 1)),
-                List.of(FluidStack.create(ModFluids.WATER.getSource(), 2000L)),
+                List.of(FluidStack.create(Fluids.WATER, 2000L)),
                 List.of(new ItemStack(ModBlocks.CONCRETE.get(), 16)),
                 List.of(),
                 80, 200);
@@ -337,7 +338,7 @@ public class ChemicalPlantRecipes {
         /// ACIDS ///
         register("chem.peroxide", "Peroxide Production",
                 List.of(),
-                List.of(FluidStack.create(ModFluids.WATER.getSource(), 1000L)),
+                List.of(FluidStack.create(Fluids.WATER, 1000L)),
                 List.of(),
                 List.of(FluidStack.create(ModFluids.PEROXIDE.getSource(), 1000L)),
                 50, 100);
@@ -345,7 +346,7 @@ public class ChemicalPlantRecipes {
         register("chem.sulfuricacid", "Sulfuric Acid Production",
                 List.of(new ItemInput(ModItems.SULFUR.get(), 1)),
                 List.of(FluidStack.create(ModFluids.PEROXIDE.getSource(), 1000L),
-                        FluidStack.create(ModFluids.WATER.getSource(), 1000L)),
+                        FluidStack.create(Fluids.WATER, 1000L)),
                 List.of(),
                 List.of(FluidStack.create(ModFluids.SULFURIC_ACID.getSource(), 2000L)),
                 50, 100);
@@ -360,7 +361,7 @@ public class ChemicalPlantRecipes {
         register("chem.birkeland", "Birkeland-Eyde Process",
                 List.of(),
                 List.of(FluidStack.create(ModFluids.AIR.getSource(), 8000L),
-                        FluidStack.create(ModFluids.WATER.getSource(), 2000L)),
+                        FluidStack.create(Fluids.WATER, 2000L)),
                 List.of(),
                 List.of(FluidStack.create(ModFluids.NITRIC_ACID.getSource(), 1000L)),
                 200, 5000);
@@ -377,10 +378,10 @@ public class ChemicalPlantRecipes {
         /// STEAM ///
         register("chem.steam", "Steam Production",
                 List.of(),
-                List.of(FluidStack.create(ModFluids.WATER.getSource(), 1000L)),
+                List.of(FluidStack.create(Fluids.WATER, 10L)),
                 List.of(),
                 List.of(FluidStack.create(ModFluids.STEAM.getSource(), 1000L)),
-                10, 50);
+                10, 400);
         
         /// OXYHYDROGEN ///
         register("chem.oxyhydrogen", "Oxyhydrogen Production",
@@ -403,7 +404,7 @@ public class ChemicalPlantRecipes {
         register("chem.uf6", "Uranium Hexafluoride Production",
                 List.of(new ItemInput(ModItems.getPowder(ModIngots.URANIUM).get(), 1),
                         new ItemInput(ModItems.FLUORITE.get(), 4)),
-                List.of(FluidStack.create(ModFluids.WATER.getSource(), 1000L)),
+                List.of(FluidStack.create(Fluids.WATER, 1000L)),
                 List.of(new ItemStack(ModItems.SULFUR.get(), 2)),
                 List.of(FluidStack.create(ModFluids.UF6.getSource(), 1200L)),
                 100, 500);
@@ -411,7 +412,7 @@ public class ChemicalPlantRecipes {
         register("chem.puf6", "Plutonium Hexafluoride Production",
                 List.of(new ItemInput(ModItems.getPowder(ModIngots.PLUTONIUM).get(), 1),
                         new ItemInput(ModItems.FLUORITE.get(), 3)),
-                List.of(FluidStack.create(ModFluids.WATER.getSource(), 1000L)),
+                List.of(FluidStack.create(Fluids.WATER, 1000L)),
                 List.of(),
                 List.of(FluidStack.create(ModFluids.PUF6.getSource(), 900L)),
                 200, 500);
@@ -466,4 +467,3 @@ public class ChemicalPlantRecipes {
                 400, 500);
     }
 }
-

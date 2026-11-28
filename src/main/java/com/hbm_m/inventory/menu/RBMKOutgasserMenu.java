@@ -24,19 +24,12 @@ public class RBMKOutgasserMenu extends AbstractContainerMenu {
         super(ModMenuTypes.RBMK_OUTGASSER_MENU.get(), id);
         this.blockEntity = be;
 
-        SimpleContainer container = new SimpleContainer(1) {
+        addSlot(new Slot(be.inventory, 0, 44, 48) {
             @Override
-            public void setChanged() {
-                super.setChanged();
-                be.rodSlot = getItem(0).copy();
-                be.setChanged();
-            }
-        };
-        container.setItem(0, be.rodSlot.copy());
-
-        addSlot(new Slot(container, 0, 80, 35) {
-            @Override
-            public boolean mayPlace(ItemStack stack) { return stack.getItem() instanceof RBMKRodItem; }
+            public boolean mayPlace(ItemStack stack) { return be.recipeFor(stack) != null; }
+        });
+        addSlot(new Slot(be.inventory, 1, 116, 48) {
+            @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
 
         for (int row = 0; row < 3; row++)
@@ -57,7 +50,7 @@ public class RBMKOutgasserMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return blockEntity.getLevel() == player.level()
+        return !blockEntity.isRemoved() && blockEntity.getLevel() == player.level()
             && player.distanceToSqr(blockEntity.getBlockPos().getCenter()) <= 64;
     }
 
@@ -68,8 +61,8 @@ public class RBMKOutgasserMenu extends AbstractContainerMenu {
         if (slot != null && slot.hasItem()) {
             ItemStack stack = slot.getItem();
             result = stack.copy();
-            if (index == 0) {
-                if (!moveItemStackTo(stack, 1, slots.size(), true)) return ItemStack.EMPTY;
+            if (index < 2) {
+                if (!moveItemStackTo(stack, 2, slots.size(), true)) return ItemStack.EMPTY;
             } else {
                 if (!moveItemStackTo(stack, 0, 1, false)) return ItemStack.EMPTY;
             }

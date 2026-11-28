@@ -54,7 +54,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
  * Реализует хранение энергии, инвентарь и синхронизацию.
  */
 @SuppressWarnings("UnstableApiUsage")
-public abstract class BaseMachineBlockEntity extends BlockEntity implements MenuProvider, IEnergyProvider, IEnergyReceiver {
+public abstract class BaseMachineBlockEntity extends ExternalMachineBlockEntity implements MenuProvider, IEnergyProvider, IEnergyReceiver {
 
     // Инвентарь
     protected final ModItemStackHandler inventory;
@@ -392,7 +392,7 @@ public abstract class BaseMachineBlockEntity extends BlockEntity implements Menu
 
     //? if forge {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+    public @NotNull <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ModCapabilities.HBM_ENERGY_PROVIDER)  return hbmProvider.cast();
         if (cap == ModCapabilities.HBM_ENERGY_RECEIVER)  return hbmReceiver.cast();
         if (cap == ModCapabilities.HBM_ENERGY_CONNECTOR) return hbmConnector.cast();
@@ -401,12 +401,13 @@ public abstract class BaseMachineBlockEntity extends BlockEntity implements Menu
         LazyOptional<T> feCap = feCapabilityProvider.getCapability(cap, side);
         if (feCap.isPresent()) return feCap;
 
-        return super.getCapability(cap, side);
+        return super.getMachineCapability(cap, side);
     }
 
     @Override
     public void onLoad() {
         super.onLoad();
+        feCapabilityProvider.revive();
         itemHandler = LazyOptional.of(() -> inventory);
         setupFluidCapability();
     }

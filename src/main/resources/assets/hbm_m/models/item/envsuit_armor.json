@@ -1,0 +1,44 @@
+{
+  "loader": "hbm_m:envsuit_armor_parts",
+  "model": "hbm_m:models/armor/envsuit.obj",
+  "textures": {
+    "default": "hbm_m:block/armor/envsuit_chest",
+    "particle": "hbm_m:block/armor/envsuit_chest",
+    "helmet": "hbm_m:block/armor/envsuit_helmet",
+    "lamps": "hbm_m:block/armor/envsuit_lamps",
+    "chest": "hbm_m:block/armor/envsuit_chest",
+    "leftarm": "hbm_m:block/armor/envsuit_arm",
+    "rightarm": "hbm_m:block/armor/envsuit_arm",
+    "leftleg": "hbm_m:block/armor/envsuit_leg",
+    "rightleg": "hbm_m:block/armor/envsuit_leg",
+    "leftboot": "hbm_m:block/armor/envsuit_leg",
+    "rightboot": "hbm_m:block/armor/envsuit_leg"
+  },
+  "display": {
+    "gui": {
+      "rotation": [ 0, 180, 180 ],
+      "translation": [ 0, 4.5, 0 ],
+      "scale": [ 0.06, 0.06, 0.06 ]
+    },
+    "fixed": {
+      "rotation": [ 0, 180, 180 ],
+      "translation": [ 0, 4.5, 0 ],
+      "scale": [ 0.06, 0.06, 0.06 ]
+    },
+    "ground": {
+      "rotation": [ 30, 225, -180 ],
+      "translation": [ 0, 4.8, 0 ],
+      "scale": [ 0.03, 0.03, 0.03 ]
+    },
+    "firstperson_righthand": {
+      "rotation": [ 30, 225, -180 ],
+      "translation": [ 2, 2.8, 0 ],
+      "scale": [ 0.03, 0.03, 0.03 ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [ 30, 225, -180 ],
+      "translation": [ 0, 4.3, 0 ],
+      "scale": [ 0.025, 0.025, 0.025 ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "format_version": 1,
+  "type": "fuselage",
+  "top": "15",
+  "bottom": "15",
+  "health": 250.0,
+  "rarity": "legendary",
+  "legacy_field": "mp_fuselage_15_solid_faust",
+  "fuel": "solid",
+  "capacity": 15000.0,
+  "title": "Mighty Lauren",
+  "author": "Dr.Nostalgia",
+  "witty": "Welcome to Subway, may I take your order?"
+}

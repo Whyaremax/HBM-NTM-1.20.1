@@ -141,12 +141,20 @@ public class MachineFelBlock extends BaseEntityBlock implements IMultiblockContr
 
     @Override
     public boolean canSurvive(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
-        return super.canSurvive(state, level, pos) && canSurviveMultiblockPlacement(state, level, pos);
+        if(!super.canSurvive(state,level,pos))return false;
+        Direction facing=state.getValue(FACING),right=facing.getClockWise();
+        for(var local:structureHelper.getStructureMap().keySet()){
+            if(local.equals(BlockPos.ZERO))continue;var part=pos.offset(right.getStepX()*local.getX()-facing.getStepX()*local.getZ(),local.getY(),right.getStepZ()*local.getX()-facing.getStepZ()*local.getZ());
+            if(level.isOutsideBuildHeight(part)||!level.hasChunkAt(part))return false;
+            if(level.getBlockEntity(part) instanceof com.hbm_m.blockentity.machines.UniversalMachinePartBlockEntity existing&&pos.equals(existing.getControllerPos()))continue;
+            if(!level.getBlockState(part).canBeReplaced())return false;
+        }return true;
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock()) && !level.isClientSide()) {
+            if(level.getBlockEntity(pos) instanceof MachineFelBlockEntity be)be.dropInventoryContents();
             structureHelper.destroyStructure(level, pos, state.getValue(FACING));
         }
         super.onRemove(state, level, pos, newState, isMoving);
@@ -183,7 +191,7 @@ public class MachineFelBlock extends BaseEntityBlock implements IMultiblockContr
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Nullable

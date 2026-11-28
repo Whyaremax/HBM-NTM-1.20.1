@@ -1,6 +1,7 @@
 package com.hbm_m.inventory.fluid.tank;
 
 import com.hbm_m.armormod.util.ArmorModificationHelper;
+import com.hbm_m.powerarmor.FluidFueledArmor;
 
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -40,6 +41,20 @@ public class FluidLoaderFillableItem implements FluidTank.LoadingHandler {
 
     @Override
     public boolean fillItem(ItemStack[] slots, int in, int out, FluidTank tank) {
+        // Like the legacy fluid-fed armor, top up in place at the item's fill
+        // rate; the standard loader is intentionally all-or-nothing for drums.
+        //? if forge {
+        ItemStack stack = slots[in];
+        if (stack != null && stack.getItem() instanceof FluidFueledArmor) {
+            if (tank.getPressure() != 0 || tank.getFill() <= 0
+                    || !FluidTank.isFluidTypeExplicitlySet(tank.getTankType())) return false;
+            var handler = stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
+            if (handler == null) return false;
+            int filled = handler.fill(new FluidStack(tank.getTankType(), tank.getFill()), IFluidHandlerItem.FluidAction.EXECUTE);
+            if (filled > 0) tank.fill(tank.getFill() - filled);
+            return filled > 0;
+        }
+        //?}
         return fillOrEmptyArmor(slots[in], tank, false);
     }
 

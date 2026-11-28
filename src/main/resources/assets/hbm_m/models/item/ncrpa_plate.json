@@ -1,0 +1,104 @@
+{
+  "loader": "hbm_m:ncrpa_armor_parts",
+  "model": "hbm_m:models/armor/ncrpa.obj",
+  "textures": {
+    "default": "hbm_m:block/armor/ncrpa_chest",
+    "particle": "hbm_m:block/armor/ncrpa_chest",
+    "helmet": "hbm_m:block/armor/ncrpa_helmet",
+    "chest": "hbm_m:block/armor/ncrpa_chest",
+    "leftarm": "hbm_m:block/armor/ncrpa_arm",
+    "rightarm": "hbm_m:block/armor/ncrpa_arm",
+    "leftleg": "hbm_m:block/armor/ncrpa_leg",
+    "rightleg": "hbm_m:block/armor/ncrpa_leg",
+    "leftboot": "hbm_m:block/armor/ncrpa_leg",
+    "rightboot": "hbm_m:block/armor/ncrpa_leg",
+    "eyes": "hbm_m:block/armor/ncrpa_helmet"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        0,
+        180,
+        180
+      ],
+      "translation": [
+        0,
+        3.64,
+        0
+      ],
+      "scale": [
+        0.0415,
+        0.0415,
+        0.0415
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        180
+      ],
+      "translation": [
+        0,
+        3.64,
+        0
+      ],
+      "scale": [
+        0.0415,
+        0.0415,
+        0.0415
+      ]
+    },
+    "ground": {
+      "rotation": [
+        30,
+        225,
+        -180
+      ],
+      "translation": [
+        0,
+        4.8,
+        0
+      ],
+      "scale": [
+        0.03,
+        0.03,
+        0.03
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        30,
+        225,
+        -180
+      ],
+      "translation": [
+        0,
+        2.8,
+        0
+      ],
+      "scale": [
+        0.03,
+        0.03,
+        0.03
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        30,
+        225,
+        -180
+      ],
+      "translation": [
+        0,
+        4.3,
+        0
+      ],
+      "scale": [
+        0.025,
+        0.025,
+        0.025
+      ]
+    }
+  }
+}

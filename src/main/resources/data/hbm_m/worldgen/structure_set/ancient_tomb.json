@@ -1,0 +1,4 @@
+{
+  "structures": [{"structure": "hbm_m:ancient_tomb", "weight": 1}],
+  "placement": {"type": "minecraft:random_spread", "spacing": 64, "separation": 24, "salt": 182534541}
+}

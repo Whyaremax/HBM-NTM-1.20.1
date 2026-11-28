@@ -1,0 +1,20 @@
+{
+  "loader": "forge:obj",
+  "model": "hbm_m:models/block/tesla_coil.obj",
+  "flip_v": true,
+  "detect_cullable_faces": false,
+  "emissive_ambient": false,
+  "render_type": "minecraft:cutout",
+  "transform": { "origin": "corner", "translation": [0.5, 0, 0.5], "rotation": {"y": 180} },
+  "textures": {
+    "skin": "hbm_m:block/tesla_coil",
+    "particle": "hbm_m:block/tesla"
+  },
+  "display": {
+    "gui": { "rotation": [25, 135, 0], "translation": [0, -3, 0], "scale": [0.46, 0.46, 0.46] },
+    "ground": { "translation": [0, 2, 0], "scale": [0.27, 0.27, 0.27] },
+    "fixed": { "translation": [0, -2, -2], "scale": [0.46, 0.46, 0.46] },
+    "thirdperson_righthand": { "rotation": [70, 45, 0], "translation": [0, 2, 0], "scale": [0.32, 0.32, 0.32] },
+    "firstperson_righthand": { "rotation": [0, 45, 0], "translation": [0, 0, 0], "scale": [0.34, 0.34, 0.34] }
+  }
+}

@@ -36,6 +36,23 @@ public abstract class RBMKColumnBlock extends BaseEntityBlock {
         super(props);
     }
 
+    @Override
+    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
+        for (int i = 1; i <= 3; i++) {
+            BlockPos p = context.getClickedPos().above(i);
+            if (context.getLevel().isOutsideBuildHeight(p) || !context.getLevel().getBlockState(p).canBeReplaced(context)) return null;
+        }
+        return defaultBlockState();
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide) for (int i = 1; i <= 3; i++)
+            level.setBlock(pos.above(i), com.hbm_m.block.ModBlocks.RBMK_COLUMN_PART.get().defaultBlockState()
+                    .setValue(RBMKColumnPartBlock.OFFSET, i), 3);
+    }
+
     // ─── Block visuals ────────────────────────────────────────────────────────
 
     @Override
@@ -51,9 +68,6 @@ public abstract class RBMKColumnBlock extends BaseEntityBlock {
 
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        BlockEntity be = level.getBlockEntity(pos);
-        if (be instanceof RBMKColumnBlockEntity col && col.hasLid())
-            return Shapes.box(0, 0, 0, 1, 1.25, 1);
         return Shapes.block();
     }
 
@@ -68,6 +82,20 @@ public abstract class RBMKColumnBlock extends BaseEntityBlock {
         if (!(be instanceof RBMKColumnBlockEntity col)) return InteractionResult.PASS;
 
         ItemStack held = player.getItemInHand(hand);
+        if (held.getItem() instanceof com.hbm_m.item.rbmk.RBMKToolItem) {
+            com.hbm_m.item.rbmk.RBMKToolItem.mark(held, level, pos);
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("gui.hbm_m.rbmk_crane.center", pos.toShortString()), true);
+            return InteractionResult.CONSUME;
+        }
+
+        if (player.isShiftKeyDown() && held.getItem() instanceof ScrewdriverItem) {
+            held.getOrCreateTag().putLong("hbm_m:rbmk_origin", pos.asLong());
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal("RBMK grid origin selected: " + pos.toShortString() + ". Use this screwdriver on the console."), true);
+            return InteractionResult.SUCCESS;
+        }
+
+        if (net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection()))
+            return InteractionResult.SUCCESS;
 
         // Screwdriver removes lid
         if (held.getItem() instanceof ScrewdriverItem && col.hasLid() && col.isLidRemovable()) {
@@ -103,9 +131,22 @@ public abstract class RBMKColumnBlock extends BaseEntityBlock {
             }
         }
         super.onRemove(state, level, pos, newState, isMoving);
+        if (!state.is(newState.getBlock()) && !level.isClientSide) {
+            for (int i = 1; i <= 3; i++) {
+                BlockState part = level.getBlockState(pos.above(i));
+                if (part.is(com.hbm_m.block.ModBlocks.RBMK_COLUMN_PART.get()) && part.getValue(RBMKColumnPartBlock.OFFSET) == i)
+                    level.removeBlock(pos.above(i), false);
+            }
+        }
     }
 
     protected void onColumnRemoved(RBMKColumnBlockEntity col, Level level, BlockPos pos) {
+        if (!level.isClientSide && col instanceof com.hbm_m.blockentity.machines.rbmk.RBMKHeaterBlockEntity heater)
+            net.minecraft.world.Containers.dropContents(level, pos, heater.inventory);
+        if (!level.isClientSide && col instanceof com.hbm_m.blockentity.machines.rbmk.RBMKOutgasserBlockEntity irradiation)
+            net.minecraft.world.Containers.dropContents(level, pos, irradiation.inventory);
+        if (!level.isClientSide && col instanceof com.hbm_m.blockentity.machines.rbmk.RBMKStorageBlockEntity storage)
+            net.minecraft.world.Containers.dropContents(level, pos, storage.inventory);
         if (!level.isClientSide && dropLids && col.hasLid() && col.isLidRemovable()) {
             dropLid(col, level, pos);
         }

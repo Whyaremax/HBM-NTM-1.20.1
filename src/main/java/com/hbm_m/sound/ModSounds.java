@@ -20,8 +20,37 @@ public class ModSounds {
     public static final RegistrySupplier<SoundEvent> GEIGER_4 = registerSoundEvents("item.geiger4");
     public static final RegistrySupplier<SoundEvent> GEIGER_5 = registerSoundEvents("item.geiger5");
     public static final RegistrySupplier<SoundEvent> GEIGER_6 = registerSoundEvents("item.geiger6");
+    public static final RegistrySupplier<SoundEvent> SUIT_BATTERY = registerSoundEvents("item.battery");
+    public static final RegistrySupplier<SoundEvent> LUNAR_THRUST = registerSoundEvents("item.lunar_thrust");
+    public static final RegistrySupplier<SoundEvent> JETPACK_THRUST = registerSoundEvents("item.jetpack_thrust");
+    public static final RegistrySupplier<SoundEvent> JETPACK_TANK = registerSoundEvents("item.jetpack_tank");
+    public static final RegistrySupplier<SoundEvent> DNT_THRUST = registerSoundEvents("item.dnt_thrust");
+    public static final RegistrySupplier<SoundEvent> MASK_MAN_BURST = registerSoundEvents("mob.mask_man_burst");
+    public static final RegistrySupplier<SoundEvent> MASK_MAN_ORB = registerSoundEvents("mob.mask_man_orb");
+    public static final RegistrySupplier<SoundEvent> MASK_MAN_ROCKET = registerSoundEvents("mob.mask_man_rocket");
+    public static final RegistrySupplier<SoundEvent> WORM_LASER = registerSoundEvents("mob.worm_laser");
+    public static final RegistrySupplier<SoundEvent> CYBER_CRAB = registerSoundEvents("mob.cyber_crab");
+    public static final RegistrySupplier<SoundEvent> CYBER_CRAB_SHOT = registerSoundEvents("mob.cyber_crab_shot");
+    public static final RegistrySupplier<SoundEvent> TESLA_DISCHARGE = registerSoundEvents("weapon.tesla");
+    public static final RegistrySupplier<SoundEvent> FILTER_SCREW = registerSoundEvents("item.gasmask_screw");
+    public static final RegistrySupplier<SoundEvent> REMNANT_PUNCH = registerSoundEvents("weapon.remnant_punch");
+    public static final RegistrySupplier<SoundEvent> REMNANT_BLADE = registerSoundEvents("weapon.remnant_blade");
+    public static final RegistrySupplier<SoundEvent> NCR_ROCKET_LAUNCH = registerSoundEvents("weapon.ncr_launch");
+    public static final RegistrySupplier<SoundEvent> NCR_ROCKET_DRY = registerSoundEvents("weapon.ncr_dry");
+    public static final RegistrySupplier<SoundEvent> SUIT_DASH = registerSoundEvents("item.suit_dash");
+    public static final RegistrySupplier<SoundEvent> PWR_REACTOR_LOOP = registerSoundEvents("reactor.geiger_loop");
+    public static final RegistrySupplier<SoundEvent> FEL_LOOP = registerSoundEvents("block.fel");
+    public static final RegistrySupplier<SoundEvent> PYRO_OVEN_LOOP = registerSoundEvents("block.pyro_operate");
+    public static final RegistrySupplier<SoundEvent> COMBINATION_OPERATE = registerSoundEvents("block.combination_operate");
+    public static final RegistrySupplier<SoundEvent> ELECTRIC_HUM_LOOP = registerSoundEvents("block.electric_hum");
+    public static final RegistrySupplier<SoundEvent> COMPRESSOR_STROKE = registerSoundEvents("item.boltgun");
+    public static final RegistrySupplier<SoundEvent> FUSION_REACTOR_LOOP = registerSoundEvents("block.fusion_reactor");
+    public static final RegistrySupplier<SoundEvent> BOILER_GROAN = registerSoundEvents("block.boiler_groan");
+    public static final RegistrySupplier<SoundEvent> VACUUM_BOILER_LOOP = registerSoundEvents("block.boiler");
+    public static final RegistrySupplier<SoundEvent> RBMK_EXPLOSION = registerSoundEvents("block.rbmk_explosion");
 
     public static final RegistrySupplier<SoundEvent> SOYUZ_ALARM = registerSoundEvents("soyuz.alarm");
+    public static final RegistrySupplier<SoundEvent> SOYUZ_COUNTDOWN = registerSoundEvents("soyuz.countdown");
     public static final RegistrySupplier<SoundEvent> SOYUZ_READY = registerSoundEvents("soyuz.ready");
     public static final RegistrySupplier<SoundEvent> SOYUZ_TAKEOFF = registerSoundEvents("soyuz.takeoff");
     public static final RegistrySupplier<SoundEvent> SOYUZ_CHIME = registerSoundEvents("soyuz.chime");
@@ -39,6 +68,9 @@ public class ModSounds {
     public static final RegistrySupplier<SoundEvent> EXPLOSION_LARGE_FAR = registerSoundEvents("explosionlargefar");
     public static final RegistrySupplier<SoundEvent> EXPLOSION_TINY = registerSoundEvents("explosiontiny");
     public static final RegistrySupplier<SoundEvent> OLD_EXPLOSION = registerSoundEvents("oldexplosion");
+    public static final RegistrySupplier<SoundEvent> NATURAL_METEOR_FALL = registerSoundEvents("weather.meteor_falling");
+    public static final RegistrySupplier<SoundEvent> CORRUPTED_BROADCAST = registerSoundEvents("block.corrupted_broadcast");
+    public static final RegistrySupplier<SoundEvent> CREEPER_PIN_PULL = registerSoundEvents("tool.creeper_pin_pull");
     public static final RegistrySupplier<SoundEvent> EXPLOSION_SMALL_NEAR1 = registerSoundEvents("explosionsmallnear1");
     public static final RegistrySupplier<SoundEvent> EXPLOSION_SMALL_NEAR2 = registerSoundEvents("explosionsmallnear2");
     public static final RegistrySupplier<SoundEvent> EXPLOSION_SMALL_NEAR3 = registerSoundEvents("explosionsmallnear3");
@@ -54,6 +86,7 @@ public class ModSounds {
 
     public static final RegistrySupplier<SoundEvent> RADAWAY_USE = registerSoundEvents("radaway_use");
     public static final RegistrySupplier<SoundEvent> PLAYER_VOMIT = registerSoundEvents("player.vomit");
+    public static final RegistrySupplier<SoundEvent> PLAYER_COUGH = registerSoundEvents("player.cough");
     public static final RegistrySupplier<SoundEvent> CRATEBREAK5 = registerSoundEvents("block.cratebreak5");
     public static final RegistrySupplier<SoundEvent> DEBRIS = registerSoundEvents("block.debris");
     public static final RegistrySupplier<SoundEvent> CRATEBREAK4 = registerSoundEvents("block.cratebreak4");
@@ -62,6 +95,7 @@ public class ModSounds {
     public static final RegistrySupplier<SoundEvent> CRATEBREAK1 = registerSoundEvents("block.cratebreak1");
     public static final RegistrySupplier<SoundEvent> TOOL_TECH_BLEEP = registerSoundEvents("techbleep");
     public static final RegistrySupplier<SoundEvent> TOOL_TECH_BOOP = registerSoundEvents("techboop");
+    public static final RegistrySupplier<SoundEvent> GAS_SENSOR_ALERT = registerSoundEvents("gas_sensor_alert");
 
     // Звуки силовой брони
     public static final RegistrySupplier<SoundEvent> STEP_POWERED = registerSoundEvents("step.powered");
@@ -99,11 +133,13 @@ public class ModSounds {
     public static final RegistrySupplier<SoundEvent> MOTOR = registerSoundEvents("block.motor");
     public static final RegistrySupplier<SoundEvent> LARGE_TURBINE = registerSoundEvents("block.large_turbine");
     public static final RegistrySupplier<SoundEvent> CHUNGUS_TURBINE = registerSoundEvents("block.chungus_turbine");
+    public static final RegistrySupplier<SoundEvent> CHUNGUS_LEVER = registerSoundEvents("block.chungus_lever");
     public static final RegistrySupplier<SoundEvent> METAL_BOX_OPEN = registerSoundEvents("block.metal_box_open");
     public static final RegistrySupplier<SoundEvent> METAL_BOX_CLOSE = registerSoundEvents("block.metal_box_close");
     public static final RegistrySupplier<SoundEvent> PRESS_OPERATE = registerSoundEvents("block.press_operate");
     public static final RegistrySupplier<SoundEvent> SHREDDER = registerSoundEvents("block.shredder");
     public static final RegistrySupplier<SoundEvent> CHEMICAL_PLANT = registerSoundEvents("block.chemical_plant");
+    public static final RegistrySupplier<SoundEvent> SIREN = registerSoundEvents("block.siren");
 
     // Doors
     public static final RegistrySupplier<SoundEvent> GARAGE_MOVE = registerSoundEvents("block.garage_move");
@@ -111,6 +147,11 @@ public class ModSounds {
     public static final RegistrySupplier<SoundEvent> ALARM_6 = registerSoundEvents("block.alarm_6");
     public static final RegistrySupplier<SoundEvent> DOOR_WGH_BIG_START = registerSoundEvents("block.door_wgh_big_start");
     public static final RegistrySupplier<SoundEvent> DOOR_WGH_BIG_STOP = registerSoundEvents("block.door_wgh_big_stop");
+    public static final RegistrySupplier<SoundEvent> SILO_HATCH_OPEN = registerSoundEvents("block.silo_hatch_open");
+    public static final RegistrySupplier<SoundEvent> RBMK_LEVER_START = registerSoundEvents("block.rbmk_lever_start");
+    public static final RegistrySupplier<SoundEvent> RBMK_LEVER_STOP = registerSoundEvents("block.rbmk_lever_stop");
+    public static final RegistrySupplier<SoundEvent> RBMK_LEVER_SPARK = registerSoundEvents("block.rbmk_lever_spark");
+    public static final RegistrySupplier<SoundEvent> SILO_HATCH_CLOSE = registerSoundEvents("block.silo_hatch_close");
     public static final RegistrySupplier<SoundEvent> DOOR_MOVE_2 = registerSoundEvents("block.door_move_2");
     public static final RegistrySupplier<SoundEvent> DOOR_SHUT_1 = registerSoundEvents("block.door_shut_1");
     public static final RegistrySupplier<SoundEvent> DOOR_SLIDE_OPENED_1 = registerSoundEvents("block.door_slide_opened_1");

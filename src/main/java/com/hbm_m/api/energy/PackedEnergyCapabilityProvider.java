@@ -1,65 +1,56 @@
 //? if forge {
 package com.hbm_m.api.energy;
 
+import com.hbm_m.interfaces.IEnergyConnector;
+import java.util.EnumMap;
+import java.util.Map;
 import net.minecraft.core.Direction;
-import net.minecraftforge.common.capabilities.*;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
-import com.hbm_m.interfaces.IEnergyConnector;
-
 /**
- * Провайдер Forge Energy для BlockEntity с упаковкой long в два int.
+ * Forge Energy capability provider for a long-backed HBM connector.
  *
- * ФИШКА: Позволяет работать с long энергией через стандартный Forge Energy API!
- * - Direction.DOWN = старшие биты (HIGH) - для значений выше 2 млрд
- * - Остальные стороны = младшие биты (LOW) - для обычных значений
- *
- * Таким образом другие моды могут взаимодействовать с огромными значениями энергии!
+ * <p>The historical class name is retained for source/save compatibility. It
+ * no longer packs high and low bits into different faces.</p>
  */
 public final class PackedEnergyCapabilityProvider {
-    private final LazyOptional<IEnergyStorage> feLow;
-    private final LazyOptional<IEnergyStorage> feHigh;
+    private final IEnergyConnector handler;
+    private final Map<Direction, LazyOptional<IEnergyStorage>> sided = new EnumMap<>(Direction.class);
+    private LazyOptional<IEnergyStorage> unsided = LazyOptional.empty();
+    private boolean valid;
 
     public PackedEnergyCapabilityProvider(IEnergyConnector handler) {
-        // LOW биты (0 - 2,147,483,647) - для большинства модов
-        this.feLow = LazyOptional.of(() -> new LongEnergyWrapper(handler, LongEnergyWrapper.BitMode.LOW));
-
-        // HIGH биты (множитель 2^32) - для огромных значений
-        this.feHigh = LazyOptional.of(() -> new LongEnergyWrapper(handler, LongEnergyWrapper.BitMode.HIGH));
+        this.handler = handler;
+        revive();
     }
 
-    /**
-     * Раздаёт capability в зависимости от стороны:
-     * - DOWN = HIGH биты (для работы с большими значениями)
-     * - Остальные = LOW биты (стандартная совместимость)
-     */
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ENERGY) {
-            // DOWN сторона = HIGH биты, остальные = LOW биты
-            return (side == Direction.DOWN ? feHigh : feLow).cast();
+    public void revive() {
+        if (valid) return;
+        sided.clear();
+        for (Direction direction : Direction.values()) {
+            sided.put(direction, LazyOptional.of(() -> new LongEnergyWrapper(handler, direction)));
         }
-        return LazyOptional.empty();
+        unsided = LazyOptional.of(() -> new LongEnergyWrapper(handler, null));
+        valid = true;
     }
 
-    /**
-     * Получить LOW биты напрямую (для особых случаев)
-     */
-    public LazyOptional<IEnergyStorage> getLowBitsCapability() {
-        return feLow;
-    }
-
-    /**
-     * Получить HIGH биты напрямую (для особых случаев)
-     */
-    public LazyOptional<IEnergyStorage> getHighBitsCapability() {
-        return feHigh;
+    public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
+        if (!valid || capability != ForgeCapabilities.ENERGY) return LazyOptional.empty();
+        if (side == null) return unsided.cast();
+        if (!handler.canConnectEnergy(side)) return LazyOptional.empty();
+        return sided.get(side).cast();
     }
 
     public void invalidate() {
-        feLow.invalidate();
-        feHigh.invalidate();
+        if (!valid) return;
+        unsided.invalidate();
+        sided.values().forEach(LazyOptional::invalidate);
+        sided.clear();
+        valid = false;
     }
 }
 //?}
@@ -67,19 +58,11 @@ public final class PackedEnergyCapabilityProvider {
 //? if fabric {
 /*package com.hbm_m.api.energy;
 
-import org.jetbrains.annotations.Nullable;
-
 import com.hbm_m.interfaces.IEnergyConnector;
 
-/^*
- * Fabric stub: Forge Energy capability отсутствует, но общий код ожидает провайдер.
- * Реальная интеграция энергии для Fabric делается через TR Energy API в FabricEntrypoint.
- ^/
 public final class PackedEnergyCapabilityProvider {
-    public PackedEnergyCapabilityProvider(IEnergyConnector handler) {
-    }
-
-    public void invalidate() {
-    }
+    public PackedEnergyCapabilityProvider(IEnergyConnector handler) {}
+    public void revive() {}
+    public void invalidate() {}
 }
 *///?}

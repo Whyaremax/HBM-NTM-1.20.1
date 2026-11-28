@@ -1,0 +1,30 @@
+{
+  "type": "hbm_m:silex",
+  "item_inputs": [
+    {
+      "tag": "forge:dusts/plutonium",
+      "count": 1
+    }
+  ],
+  "dissolved_amount": 900,
+  "consumed_amount": 100,
+  "wavelength": "VISIBLE",
+  "outputs": [
+    {
+      "item": "hbm_m:nugget_pu238",
+      "count": 1,
+      "weight": 3
+    },
+    {
+      "item": "hbm_m:nugget_pu239",
+      "count": 1,
+      "weight": 4
+    },
+    {
+      "item": "hbm_m:nugget_pu240",
+      "count": 1,
+      "weight": 2
+    }
+  ]
+}
+

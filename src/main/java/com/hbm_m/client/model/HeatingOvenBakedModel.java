@@ -1,237 +1,36 @@
 package com.hbm_m.client.model;
 
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.*;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.*;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.block.state.BlockState;
-//? if forge {
 import net.minecraftforge.client.model.data.ModelData;
-//?}
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-
-/**
- * Baked model for HeatingOven with animated door and inner burning state.
- * Parts: Main (static), Door (animated), Inner (when not burning), InnerBurning (when burning)
- */
+/** Published model shared by the two source heaters; raw pivots and closed Main+Door item view are retained. */
 public class HeatingOvenBakedModel extends AbstractMultipartBakedModel implements AbstractMultipartBakedModel.PartNamesProvider {
-
-    public static final String MAIN = "Main";
-    public static final String DOOR = "Door";
-    public static final String INNER = "Inner";
-    public static final String INNER_BURNING = "InnerBurning";
-
-    private final String[] partNames;
-    private List<BakedQuad> cachedItemQuads;
-    private boolean itemQuadsCached = false;
-
-    public HeatingOvenBakedModel(Map<String, BakedModel> parts, ItemTransforms transforms) {
-        super(parts, transforms);
-        this.partNames = parts.keySet().toArray(new String[0]);
+    public static final String MAIN="Main", DOOR="Door", INNER="Inner", INNER_BURNING="InnerBurning";
+    private final Map<String,List<BakedQuad>> geometry=new HashMap<>();
+    private List<BakedQuad> item;
+    public HeatingOvenBakedModel(Map<String,BakedModel> parts,ItemTransforms transforms){super(parts,transforms);}
+    @Override public String[] getPartNames(){return parts.keySet().stream().filter(name->!name.equals("Base")).sorted().toArray(String[]::new);}
+    public BakedModel getMainPart(){return getPart(MAIN);}
+    public BakedModel getDoorPart(){return getPart(DOOR);}
+    public BakedModel getInnerPart(){return getPart(INNER);}
+    public BakedModel getInnerBurningPart(){return getPart(INNER_BURNING);}
+    public String emptyPartName(){return INNER;}
+    public List<BakedQuad> geometry(String name){return geometry.computeIfAbsent(name,key->{var result=new ArrayList<BakedQuad>();var model=getPart(key);if(model!=null)for(int side=-1;side<6;side++)result.addAll(model.getQuads(null,side<0?null:Direction.values()[side],RandomSource.create(42),ModelData.EMPTY,null));return List.copyOf(result);});}
+    @Override protected boolean shouldSkipWorldRendering(@Nullable BlockState state){return state!=null;}
+    @Override public List<BakedQuad> getQuads(@Nullable BlockState state,@Nullable Direction side,RandomSource random){return getQuads(state,side,random,ModelData.EMPTY,null);}
+    @Override public List<BakedQuad> getQuads(@Nullable BlockState state,@Nullable Direction side,RandomSource random,ModelData data,@Nullable RenderType type){
+        if(state!=null||side!=null)return List.of();
+        if(item==null){var all=new ArrayList<BakedQuad>();all.addAll(geometry(MAIN));all.addAll(geometry(DOOR));item=List.copyOf(all);}return item;
     }
-
-    @Override
-    public String[] getPartNames() {
-        return partNames;
-    }
-
-    public BakedModel getMainPart() {
-        return parts.get(MAIN);
-    }
-
-    public BakedModel getDoorPart() {
-        return parts.get(DOOR);
-    }
-
-    public BakedModel getInnerPart() {
-        return parts.get(INNER);
-    }
-
-    public BakedModel getInnerBurningPart() {
-        return parts.get(INNER_BURNING);
-    }
-
-    @Override
-    protected boolean shouldSkipWorldRendering(@Nullable BlockState state) {
-        // Main is baked into chunk, BER renders Door and Inner parts
-        return false;
-    }
-
-    @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand) {
-        //? if forge {
-        return getQuads(state, side, rand, ModelData.EMPTY, null);
-        //?}
-
-        //? if fabric {
-        /*// ITEM RENDER (Inventory/Hand)
-        if (state == null) {
-            return getItemQuads(side, rand);
-        }
-
-        // WORLD RENDER: Main is baked into chunk
-        BakedModel mainPart = parts.get(MAIN);
-        if (mainPart != null) {
-            List<BakedQuad> partQuads = new ArrayList<>();
-            for (Direction d : Direction.values()) {
-                partQuads.addAll(mainPart.getQuads(state, d, rand));
-            }
-            partQuads.addAll(mainPart.getQuads(state, null, rand));
-            if (!partQuads.isEmpty()) {
-                List<BakedQuad> translated = ModelHelper.translateQuads(partQuads, 0.5f, 0f, 0.5f);
-                if (side != null) {
-                    return translated.stream().filter(q -> q.getDirection() == side).toList();
-                }
-                return translated;
-            }
-        }
-        return Collections.emptyList();
-        *///?}
-    }
-
-    //? if forge {
-    @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side,
-                                    RandomSource rand, ModelData modelData,
-                                    @Nullable net.minecraft.client.renderer.RenderType renderType) {
-        // ITEM RENDER (Inventory/Hand)
-        if (state == null) {
-            return getItemQuads(side, rand, modelData, renderType);
-        }
-
-        // WORLD RENDER: Main is baked into chunk (Embeddium/Sodium compatible)
-        BakedModel mainPart = parts.get(MAIN);
-        if (mainPart != null) {
-            List<BakedQuad> partQuads = new ArrayList<>();
-            for (Direction d : Direction.values()) {
-                partQuads.addAll(mainPart.getQuads(state, d, rand, modelData, renderType));
-            }
-            partQuads.addAll(mainPart.getQuads(state, null, rand, modelData, renderType));
-            if (!partQuads.isEmpty()) {
-                List<BakedQuad> translated = ModelHelper.translateQuads(partQuads, 0.5f, 0f, 0.5f);
-                if (side != null) {
-                    return translated.stream().filter(q -> q.getDirection() == side).toList();
-                }
-                return translated;
-            }
-        }
-        return Collections.emptyList();
-    }
-
-    private List<BakedQuad> getItemQuads(@Nullable Direction side, RandomSource rand,
-                                         ModelData modelData, @Nullable net.minecraft.client.renderer.RenderType renderType) {
-        if (!itemQuadsCached) {
-            cachedItemQuads = buildItemQuads(rand, modelData, renderType);
-            itemQuadsCached = true;
-        }
-
-        if (side != null) {
-            return cachedItemQuads.stream()
-                .filter(quad -> quad.getDirection() == side)
-                .toList();
-        }
-        return cachedItemQuads;
-    }
-
-    private List<BakedQuad> buildItemQuads(RandomSource rand, ModelData modelData,
-                                           @Nullable net.minecraft.client.renderer.RenderType renderType) {
-        List<BakedQuad> quads = new ArrayList<>();
-
-        // Render Main and Door for item display
-        BakedModel mainPart = parts.get(MAIN);
-        BakedModel doorPart = parts.get(DOOR);
-
-        if (mainPart != null) {
-            for (Direction d : Direction.values()) {
-                quads.addAll(mainPart.getQuads(null, d, rand, modelData, renderType));
-            }
-            quads.addAll(mainPart.getQuads(null, null, rand, modelData, renderType));
-        }
-
-        if (doorPart != null) {
-            for (Direction d : Direction.values()) {
-                quads.addAll(doorPart.getQuads(null, d, rand, modelData, renderType));
-            }
-            quads.addAll(doorPart.getQuads(null, null, rand, modelData, renderType));
-        }
-
-        return quads;
-    }
-    //?}
-
-    //? if fabric {
-    /*private List<BakedQuad> getItemQuads(@Nullable Direction side, RandomSource rand) {
-        if (!itemQuadsCached) {
-            cachedItemQuads = buildItemQuads(rand);
-            itemQuadsCached = true;
-        }
-
-        if (side != null) {
-            return cachedItemQuads.stream()
-                .filter(quad -> quad.getDirection() == side)
-                .toList();
-        }
-        return cachedItemQuads;
-    }
-
-    private List<BakedQuad> buildItemQuads(RandomSource rand) {
-        List<BakedQuad> quads = new ArrayList<>();
-
-        // Render Main and Door for item display
-        BakedModel mainPart = parts.get(MAIN);
-        BakedModel doorPart = parts.get(DOOR);
-
-        if (mainPart != null) {
-            for (Direction d : Direction.values()) {
-                quads.addAll(mainPart.getQuads(null, d, rand));
-            }
-            quads.addAll(mainPart.getQuads(null, null, rand));
-        }
-
-        if (doorPart != null) {
-            for (Direction d : Direction.values()) {
-                quads.addAll(doorPart.getQuads(null, d, rand));
-            }
-            quads.addAll(doorPart.getQuads(null, null, rand));
-        }
-
-        return quads;
-    }
-    *///?}
-
-    @Override
-    public boolean useAmbientOcclusion() {
-        return true;
-    }
-
-    @Override
-    public boolean isGui3d() {
-        return true;
-    }
-
-    @Override
-    public boolean usesBlockLight() {
-        return true;
-    }
-
-    @Override
-    public boolean isCustomRenderer() {
-        return false;
-    }
-
-    @Override
-    public TextureAtlasSprite getParticleIcon() {
-        BakedModel mainPart = parts.get(MAIN);
-        if (mainPart != null) {
-            return mainPart.getParticleIcon();
-        }
-        return super.getParticleIcon();
-    }
+    @Override public BakedModel applyTransform(ItemDisplayContext context,PoseStack pose,boolean left){getTransforms().getTransform(context).apply(left,pose);pose.translate(.5,0,.5);return this;}
+    @Override public void clearCaches(){super.clearCaches();geometry.clear();item=null;}
 }

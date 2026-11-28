@@ -1,11 +1,13 @@
 package com.hbm_m.inventory.fluid.tank;
 
+import com.hbm_m.advancement.ReactorPowerCredit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import com.hbm_m.api.fluids.VanillaFluidEquivalence;
 import com.hbm_m.inventory.fluid.ModFluids;
@@ -72,6 +74,22 @@ public class FluidTank implements Cloneable {
     protected final SingleVariantStorage<FluidVariant> fabricStorage;
     *///?}
 
+    private @Nullable ReactorPowerCredit.Buffer powerCredits;
+
+    public @Nullable ReactorPowerCredit reactorPowerCredit() {
+        return powerCredits == null ? null : powerCredits.source(getFluidAmountMb());
+    }
+
+    public void clearReactorPowerCredit() {
+        powerCredits = null;
+    }
+
+    private void creditFill(int before, int filled) {
+        var incoming = ReactorPowerCredit.currentTransfer();
+        if (incoming != null && powerCredits == null) powerCredits = new ReactorPowerCredit.Buffer();
+        if (powerCredits != null) powerCredits.added(before, filled, incoming);
+    }
+
     public FluidTank(int capacity) {
         this.capacity = capacity;
 
@@ -88,7 +106,17 @@ public class FluidTank implements Cloneable {
                     return 0;
                 }
                 FluidStack coerced = FluidTank.this.harmonizeForgeFillResource(getFluid(), resource);
-                return super.fill(coerced, action);
+                int before = getFluidAmount();
+                int filled = super.fill(coerced, action);
+                if (action.execute() && filled > 0) creditFill(before, filled);
+                return filled;
+            }
+
+            @Override
+            public FluidStack getFluidInTank(int tank) {
+                // Forge has no pressure coordinate. Never advertise compressed
+                // native contents as an ordinary pressure-zero fluid stack.
+                return pressure == 0 ? super.getFluidInTank(tank) : FluidStack.EMPTY;
             }
 
             @Override
@@ -103,21 +131,31 @@ public class FluidTank implements Cloneable {
              */
             @Override
             public FluidStack drain(FluidStack resource, IFluidHandler.FluidAction action) {
+                if (pressure != 0 || resource.isEmpty()) return FluidStack.EMPTY;
+                FluidStack stored = getFluid();
+                // Forge's typed drain compares registry identity before we
+                // normalize the result. A filter/old save can store legacy
+                // HBM water while a pipe correctly asks for Minecraft water.
+                if (!stored.isEmpty() && stored.getFluid() != resource.getFluid()
+                        && VanillaFluidEquivalence.sameSubstance(stored.getFluid(), resource.getFluid())) {
+                    resource = new FluidStack(stored.getFluid(), resource.getAmount(), resource.getTag());
+                }
                 FluidStack drained = super.drain(resource, action);
                 if (drained.isEmpty()) return drained;
                 Fluid normalized = VanillaFluidEquivalence.forVanillaContainerFill(drained.getFluid());
                 return normalized != drained.getFluid()
-                        ? new FluidStack(normalized, drained.getAmount())
+                        ? new FluidStack(normalized, drained.getAmount(), drained.getTag())
                         : drained;
             }
 
             @Override
             public FluidStack drain(int maxDrain, IFluidHandler.FluidAction action) {
+                if (pressure != 0) return FluidStack.EMPTY;
                 FluidStack drained = super.drain(maxDrain, action);
                 if (drained.isEmpty()) return drained;
                 Fluid normalized = VanillaFluidEquivalence.forVanillaContainerFill(drained.getFluid());
                 return normalized != drained.getFluid()
-                        ? new FluidStack(normalized, drained.getAmount())
+                        ? new FluidStack(normalized, drained.getAmount(), drained.getTag())
                         : drained;
             }
         };
@@ -241,6 +279,7 @@ public class FluidTank implements Cloneable {
 
     public int fillMb(Fluid fluid, int amountMb) {
         if (amountMb <= 0 || fluid == Fluids.EMPTY || fluid == null) return 0;
+        fluid = VanillaFluidEquivalence.forVanillaContainerFill(fluid);
         // Если бак был "без типа" (NONE) и пустой, но в него начали заливать жидкость,
         // фиксируем тип, чтобы после опустошения он не терял "коммит" для труб/визуала/сети.
         if (getFluidAmountMb() <= 0 && !isFluidTypeExplicitlySet(conformedFluid) && fluid != ModFluids.NONE.getSource()) {
@@ -262,6 +301,13 @@ public class FluidTank implements Cloneable {
     public int drainMb(int amountMb) {
         if (amountMb <= 0) return 0;
         //? if forge {
+        if (pressure != 0) {
+            if (pressure < 0 || pressure > com.hbm_m.api.fluids.IFluidUserMK2.HIGHEST_VALID_PRESSURE) return 0;
+            int drained = Math.min(amountMb, getFluidAmountMb());
+            if (drained <= 0) return 0;
+            var remaining = forgeStorage.getFluid().copy(); remaining.shrink(drained);
+            forgeStorage.setFluid(remaining); onContentsChanged(); return drained;
+        }
         return forgeStorage.drain(amountMb, IFluidHandler.FluidAction.EXECUTE).getAmount();
         //?}
         //? if fabric {
@@ -275,6 +321,7 @@ public class FluidTank implements Cloneable {
 
     public int fillInternal(Fluid fluid, int amountMb) {
         if (amountMb <= 0 || fluid == Fluids.EMPTY || fluid == null) return 0;
+        if (pressure != 0) return fillNativeMb(fluid, pressure, amountMb);
         //? if forge {
         return forgeStorage.fill(new FluidStack(fluid, amountMb), IFluidHandler.FluidAction.EXECUTE);
         //?}
@@ -287,11 +334,39 @@ public class FluidTank implements Cloneable {
         *///?}
     }
 
+    /**
+     * Native MK2 insertion has an explicit pressure coordinate, unlike Forge.
+     * This never retags a tank or changes its pressure to make an input fit.
+     */
+    public int fillNativeMb(Fluid fluid, int expectedPressure, int amountMb) {
+        if (amountMb <= 0 || fluid == null || fluid == Fluids.EMPTY || fluid == ModFluids.NONE.getSource()
+                || expectedPressure < 0 || expectedPressure > com.hbm_m.api.fluids.IFluidUserMK2.HIGHEST_VALID_PRESSURE
+                || pressure != expectedPressure) return 0;
+        if (pressure == 0) return fillMb(fluid, amountMb);
+        fluid = VanillaFluidEquivalence.forVanillaContainerFill(fluid);
+        if (isFluidTypeExplicitlySet(conformedFluid) && !VanillaFluidEquivalence.sameSubstance(conformedFluid, fluid)) return 0;
+        if (!isEmpty() && !VanillaFluidEquivalence.sameSubstance(getStoredFluid(), fluid)) return 0;
+        int accepted = Math.min(amountMb, Math.max(0, getSpaceMb()));
+        if (accepted <= 0) return 0;
+        //? if forge {
+        var contents = forgeStorage.getFluid().copy();
+        if (contents.isEmpty()) contents = new FluidStack(fluid, accepted); else contents.grow(accepted);
+        if (!isFluidTypeExplicitlySet(conformedFluid)) conformedFluid = fluid;
+        creditFill(getFill(), accepted);
+        forgeStorage.setFluid(contents); onContentsChanged(); return accepted;
+        //?}
+        //? if fabric {
+        /*throw new UnsupportedOperationException("Native pressure storage is only supported on the active Forge target");
+        *///?}
+    }
+
     public int drainInternal(int amountMb) {
         return drainMb(amountMb);
     }
 
     public void setFluid(Fluid fluid, int amountMb) {
+        powerCredits = null;
+        fluid = VanillaFluidEquivalence.forVanillaContainerFill(fluid);
         //? if forge {
         forgeStorage.setFluid(fluid == Fluids.EMPTY || fluid == null ? FluidStack.EMPTY : new FluidStack(fluid, amountMb));
         //?}
@@ -324,7 +399,8 @@ public class FluidTank implements Cloneable {
         if (!isEmpty()) {
             drainMb(getFluidAmountMb());
         }
-        this.conformedFluid = newType == null ? Fluids.EMPTY : newType;
+        this.conformedFluid = VanillaFluidEquivalence.forVanillaContainerFill(
+                newType == null ? Fluids.EMPTY : newType);
     }
 
     public FluidTank withPressure(int pressure) {
@@ -336,6 +412,7 @@ public class FluidTank implements Cloneable {
 
     public FluidTank conform(Fluid type) {
         if (type == null) type = Fluids.EMPTY;
+        type = VanillaFluidEquivalence.forVanillaContainerFill(type);
         if (!isEmpty() && !VanillaFluidEquivalence.sameSubstance(getStoredFluid(), type)) {
             // Важно: ванильные жидкости могут отличаться инстансом (source vs flowing),
             // но при этом быть одной и той же "субстанцией". Такие переключения не должны дренить бак.
@@ -472,7 +549,7 @@ public class FluidTank implements Cloneable {
         String typeIdStr = nbt.getString(prefix + "_type");
         //? if forge {
         Fluid f = BuiltInRegistries.FLUID.get(ResourceLocation.tryParse(typeIdStr));
-        Fluid resolved = (f != null) ? f : Fluids.EMPTY;
+        Fluid resolved = VanillaFluidEquivalence.forVanillaContainerFill((f != null) ? f : Fluids.EMPTY);
         this.conformedFluid = resolved;
         setFluid(resolved, amt);
         //?}
@@ -512,6 +589,10 @@ public class FluidTank implements Cloneable {
     public void readNBT(CompoundTag tag) {
         //? if forge {
         forgeStorage.readFromNBT(tag);
+        FluidStack loaded = forgeStorage.getFluid();
+        if (!loaded.isEmpty()) {
+            setFluid(loaded.getFluid(), loaded.getAmount());
+        }
         //?}
         //? if fabric {
         /*try (Transaction tx = Transaction.openOuter()) {
@@ -538,7 +619,7 @@ public class FluidTank implements Cloneable {
             //? if fabric {
             /*Fluid f = BuiltInRegistries.FLUID.get(ResourceLocation.tryParse(tag.getString("ConformedFluid")));
              *///?}
-            conformedFluid = f != null ? f : Fluids.EMPTY;
+            conformedFluid = VanillaFluidEquivalence.forVanillaContainerFill(f != null ? f : Fluids.EMPTY);
         } else {
             conformedFluid = Fluids.EMPTY;
         }
@@ -569,13 +650,14 @@ public class FluidTank implements Cloneable {
         //? if forge {
         forgeStorage.setCapacity(this.capacity);
         Fluid f = BuiltInRegistries.FLUID.get(buf.readResourceLocation());
-        this.conformedFluid = BuiltInRegistries.FLUID.get(buf.readResourceLocation());
+        this.conformedFluid = VanillaFluidEquivalence.forVanillaContainerFill(
+                BuiltInRegistries.FLUID.get(buf.readResourceLocation()));
         //?}
         //? if fabric {
         /*Fluid f = BuiltInRegistries.FLUID.get(buf.readResourceLocation());
         this.conformedFluid = BuiltInRegistries.FLUID.get(buf.readResourceLocation());
          *///?}
-        Fluid resolved = (f != null) ? f : Fluids.EMPTY;
+        Fluid resolved = VanillaFluidEquivalence.forVanillaContainerFill((f != null) ? f : Fluids.EMPTY);
         setFluid(resolved, amt);
         pressure = buf.readShort();
     }
@@ -640,46 +722,17 @@ public class FluidTank implements Cloneable {
     /*@net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
      *///?}
     public void renderTank(net.minecraft.client.gui.GuiGraphics guiGraphics, int x, int y, int width, int height, int orientation) {
-        Fluid drawType = getConfiguredFluid();
-        int fluidAmt = getFluidAmountMb();
-
-        if (fluidAmt <= 0 || drawType == null || drawType == Fluids.EMPTY || drawType == ModFluids.NONE.getSource()) return;
-
-        int fluidColor = com.hbm_m.api.fluids.HbmFluidRegistry.getTintColor(drawType) & 0xFFFFFF;
-        float r = (fluidColor >> 16 & 255) / 255.0F;
-        float g = (fluidColor >> 8 & 255) / 255.0F;
-        float b = (fluidColor & 255) / 255.0F;
-
-        //? if forge {
-        dev.architectury.fluid.FluidStack fStack = dev.architectury.fluid.FluidStack.create(drawType, fluidAmt);
-        //?}
-        //? if fabric {
-        /*dev.architectury.fluid.FluidStack fStack = dev.architectury.fluid.FluidStack.create(drawType, fluidAmt);
-         *///?}
-
-        ResourceLocation fluidPng = com.hbm_m.client.gui.FluidGuiRendering.guiTexturePngForFluid(drawType, fStack);
-        if (fluidPng == null) return;
-
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(r, g, b, 1.0F);
+        // Draw the real stack (including NBT), even at pressures the Forge capability can't expose.
+        FluidStack contents = forgeStorage.getFluid();
+        if (contents.isEmpty() || capacity <= 0 || width <= 0 || height <= 0) return;
 
         if (orientation == 0) {
-            int pixelHeight = (int) ((long) fluidAmt * height / capacity);
-            if (pixelHeight == 0 && fluidAmt > 0) pixelHeight = 1;
-            if (pixelHeight > height) pixelHeight = height;
-
-            com.hbm_m.client.gui.FluidGuiRendering.renderTiledFluid(guiGraphics, fluidPng, x, y + height - pixelHeight, width, pixelHeight);
+            int pixelHeight = (int) Math.min(height, Math.max(1, (long) contents.getAmount() * height / capacity));
+            com.hbm_m.client.gui.FluidGuiRendering.renderFluid(guiGraphics, contents, x, y + height - pixelHeight, width, pixelHeight);
         } else if (orientation == 1) {
-            int pixelWidth = (int) ((long) fluidAmt * width / capacity);
-            if (pixelWidth == 0 && fluidAmt > 0) pixelWidth = 1;
-            if (pixelWidth > width) pixelWidth = width;
-
-            com.hbm_m.client.gui.FluidGuiRendering.renderTiledFluid(guiGraphics, fluidPng, x, y, pixelWidth, height);
+            int pixelWidth = (int) Math.min(width, Math.max(1, (long) contents.getAmount() * width / capacity));
+            com.hbm_m.client.gui.FluidGuiRendering.renderFluid(guiGraphics, contents, x, y, pixelWidth, height);
         }
-
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
     }
 
     //? if forge {

@@ -208,7 +208,7 @@ public class DoorBlock extends BaseEntityBlock implements IMultiblockController 
         BlockEntity be = level.getBlockEntity(pos);
         boolean isOpen;
         if (be instanceof DoorBlockEntity doorBE) {
-            isOpen = doorBE.getState() != 0; 
+            isOpen = doorBE.isCollisionOpen();
         } else {
             isOpen = state.getValue(OPEN);
         }
@@ -253,7 +253,7 @@ public class DoorBlock extends BaseEntityBlock implements IMultiblockController 
         if (decl == null || decl.getStructureDefinition() == null) return Shapes.empty();
     
         VoxelShape combined = Shapes.empty();
-        boolean isOpen = doorBE.getState() != 0;
+        boolean isOpen = doorBE.isCollisionOpen();
         Map<BlockPos, VoxelShape> currentMap = isOpen ? decl.getStructureDefinition().getOpenShapes() : decl.getStructureDefinition().getClosedShapes();
     
         for (Map.Entry<BlockPos, VoxelShape> entry : currentMap.entrySet()) {

@@ -44,7 +44,8 @@ public class MissileModelLoader extends AbstractObjPartModelLoader<MissileBakedM
             return null;
         }
         if (RefStrings.MODID.equals(texture.getNamespace())
-                && texture.getPath().startsWith("models/missile/")) {
+                && (texture.getPath().startsWith("models/missile/")
+                || texture.getPath().startsWith("models/missile_parts/"))) {
             return TextureAtlas.LOCATION_BLOCKS;
         }
         return null;

@@ -1,0 +1,19 @@
+{
+  "type": "hbm_m:assembler",
+  "duration": 200,
+  "power": 500,
+  "ingredients": [
+    {
+      "tag": "forge:ingots/advanced_alloy",
+      "count": 8
+    },
+    {
+      "item": "hbm_m:plate_cast_copper",
+      "count": 4
+    }
+  ],
+  "output": {
+    "item": "hbm_m:pwr_heatsink",
+    "count": 4
+  }
+}

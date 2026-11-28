@@ -117,20 +117,6 @@ public class ArmorTableMenu extends AbstractContainerMenu {
         }
     }
 
-    /** Как в 1.7.10 onPickupFromSlot центральной брони: убрать предметы модов из стола, NBT брони не трогаем. */
-    private void absorbModItemsFromTable(ItemStack armorStack) {
-        if (armorStack.isEmpty()) {
-            return;
-        }
-        for (int i = 0; i < MOD_SLOTS; i++) {
-            ItemStack mod = this.modsInventory.getItem(i);
-            if (!mod.isEmpty() && ArmorModificationHelper.isApplicable(armorStack, mod)) {
-                this.modsInventory.setItem(i, ItemStack.EMPTY);
-            }
-        }
-        this.broadcastChanges();
-    }
-
     @Override
     public ItemStack quickMoveStack(Player pPlayer, int pIndex) {
         ItemStack itemstack = ItemStack.EMPTY;
@@ -290,16 +276,20 @@ public class ArmorTableMenu extends AbstractContainerMenu {
             // Как 1.7.10 putStack: сначала загрузить моды в стол, потом положить броню
             if (!pStack.isEmpty()) {
                 ArmorModificationHelper.loadModsIntoTable(pStack, ArmorTableMenu.this.modsInventory);
+            } else if (!ArmorTableMenu.this.player.level().isClientSide) {
+                ArmorTableMenu.this.clearModSlots();
             }
             super.set(pStack);
         }
 
         @Override
-        public void onTake(Player pPlayer, ItemStack pStack) {
-            super.onTake(pPlayer, pStack);
-            if (!pPlayer.level().isClientSide && !pStack.isEmpty()) {
-                ArmorTableMenu.this.absorbModItemsFromTable(pStack);
+        public ItemStack remove(int amount) {
+            if (!ArmorTableMenu.this.player.level().isClientSide && !getItem().isEmpty()) {
+                ArmorModificationHelper.flushTableToArmor(getItem(), ArmorTableMenu.this.modsInventory, ArmorTableMenu.this.player);
             }
+            ItemStack result = super.remove(amount);
+            if (getItem().isEmpty() && !ArmorTableMenu.this.player.level().isClientSide) ArmorTableMenu.this.clearModSlots();
+            return result;
         }
     }
 
@@ -370,7 +360,8 @@ public class ArmorTableMenu extends AbstractContainerMenu {
             pPlayer.level().playSound(null, pPlayer.getX(), pPlayer.getY(), pPlayer.getZ(),
                     ModSounds.EXTRACT_RANDOM.get(), SoundSource.PLAYERS, 0.4F, 1.0F);
             ItemStack armor = ArmorTableMenu.this.armorInventory.getItem(0);
-            if (!armor.isEmpty() && !pPlayer.level().isClientSide) {
+            // Number-key swap installs its replacement before onTake is called for the old stack.
+            if (!armor.isEmpty() && getItem().isEmpty() && !pPlayer.level().isClientSide) {
                 ArmorModificationHelper.removeMod(armor, this.modType);
                 ArmorTableMenu.this.syncCenterArmorStack(armor);
             }

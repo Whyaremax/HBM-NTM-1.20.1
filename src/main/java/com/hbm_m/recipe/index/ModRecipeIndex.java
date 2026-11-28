@@ -39,6 +39,18 @@ public final class ModRecipeIndex {
     private ModRecipeIndex() {}
 
     private static final WeakHashMap<RecipeManager, PerManagerCache> CACHES = new WeakHashMap<>();
+    private static long generation;
+
+    /** Monotonic generation used by active machines to notice datapack recipe reloads. */
+    public static synchronized long generation() {
+        return generation;
+    }
+
+    /** Called after server recipe resources have been replaced. */
+    public static synchronized void invalidateAll() {
+        CACHES.clear();
+        generation++;
+    }
 
     public static ModRecipeIndexView of(RecipeManager manager) {
         return new ModRecipeIndexView(manager);
@@ -189,4 +201,3 @@ public final class ModRecipeIndex {
         }
     }
 }
-

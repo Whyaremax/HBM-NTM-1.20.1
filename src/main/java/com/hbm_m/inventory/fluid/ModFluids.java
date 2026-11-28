@@ -55,13 +55,9 @@ public class ModFluids {
         // Holder для cross-reference между source и flowing
         final RegistrySupplier<?>[] sourceRef   = new RegistrySupplier[1];
         final RegistrySupplier<?>[] flowingRef  = new RegistrySupplier[1];
-        //? if fabric && < 1.21.1 {
-        /*ResourceLocation stillTex   = new ResourceLocation(MainRegistry.MOD_ID, "gui/fluids/" + name);
-        ResourceLocation flowingTex = new ResourceLocation(MainRegistry.MOD_ID, "gui/fluids/" + name);
-         *///?} else {
-        ResourceLocation stillTex   = ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "gui/fluids/" + name);
-        ResourceLocation flowingTex = ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "gui/fluids/" + name);
-        //?}
+        // Bromide has no legacy swatch of its own. Tint the shared opaque liquid texture.
+        String textureName = name.equals("bromide") ? "water_opaque_base" : name;
+        ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "gui/fluids/" + textureName);
         // Атрибуты жидкости — единые для обеих платформ через Architectury API
         // source/flowing передаём через supplier, чтобы избежать circular init
         SimpleArchitecturyFluidAttributes attributes = SimpleArchitecturyFluidAttributes
@@ -69,13 +65,22 @@ public class ModFluids {
                         () -> (Supplier<? extends Fluid>) flowingRef[0],
                         () -> (Supplier<? extends Fluid>) sourceRef[0]
                 )
-                .sourceTexture(stillTex)
-                .flowingTexture(flowingTex)
-                .color(tintColor)
+                .sourceTexture(texture)
+                .flowingTexture(texture)
+                // The legacy palette is RGB; Forge's fluid tint is ARGB.
+                .color(0xFF000000 | tintColor)
                 .density(density)
                 .viscosity(viscosity)
                 .fillSound(SoundEvents.BUCKET_FILL)
                 .emptySound(SoundEvents.BUCKET_EMPTY);
+
+        if (name.equals("watz")) {
+            attributes.sourceTexture(ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID,"block/watz_mud_still"))
+                    .flowingTexture(ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID,"block/watz_mud_flowing"))
+                    .color(0xffffffff).density(1500).viscosity(3000).dropOff(2).slopeFindDistance(2).tickDelay(15).convertToSource(false)
+                    .block(()->java.util.Optional.of((net.minecraft.world.level.block.LiquidBlock)com.hbm_m.block.ModBlocks.WATZ_MUD.get()))
+                    .bucketItem(()->java.util.Optional.of(com.hbm_m.item.ModItems.WATZ_MUD_BUCKET.get()));
+        }
 
         // Регистрируем source
         RegistrySupplier<Fluid> source = FLUIDS.register(
@@ -84,7 +89,7 @@ public class ModFluids {
                 *///?} else {
                 ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, name),
                 //?}
-                () -> new ArchitecturyFlowingFluid.Source(attributes)
+                () -> name.equals("watz") ? new WatzMudFluid.Source(attributes) : new ArchitecturyFlowingFluid.Source(attributes)
         );
 
         // Регистрируем flowing
@@ -94,7 +99,7 @@ public class ModFluids {
                  *///?} else {
                 ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, name + "_flowing"),
                 //?}
-                () -> new ArchitecturyFlowingFluid.Flowing(attributes)
+                () -> name.equals("watz") ? new WatzMudFluid.Flowing(attributes) : new ArchitecturyFlowingFluid.Flowing(attributes)
         );
 
         sourceRef[0]  = source;

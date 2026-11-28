@@ -20,16 +20,22 @@ import net.minecraft.world.level.Level;
  * Generic satellite payload chip (e.g. {@code sat_gerald}): carries a "freq" tag so it can be
  * matched to an {@link com.hbm_m.item.designator.ItemSatDesignator} remote after launch.
  * <p>
- * The legacy mod set frequency via a dedicated GUI keypad ({@code GUIScreenSatCoord}); that
- * screen isn't ported (out of scope - see Satellite Manager plan), so frequency is set with a
- * simple sneak + right-click cycle instead.
+ * Frequencies can be assigned and copied in the Satellite ID Manager. Sneak +
+ * right-click remains a convenient one-step manual fallback.
  */
 public class ItemSatChip extends Item implements ISatChip {
 
-    private static final int MAX_FREQ = 1000;
+    public static final int MAX_FREQ = 100_000;
+
+    private final String useTooltip;
 
     public ItemSatChip(Properties properties) {
+        this(properties, null);
+    }
+
+    public ItemSatChip(Properties properties, String useTooltip) {
         super(properties.stacksTo(1));
+        this.useTooltip = useTooltip;
     }
 
     @Override
@@ -54,5 +60,6 @@ public class ItemSatChip extends Item implements ISatChip {
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.hbm_m.satchip.freq", getFreq(stack)).withStyle(ChatFormatting.GRAY));
+        if (useTooltip != null) tooltip.add(Component.translatable(useTooltip).withStyle(ChatFormatting.GRAY));
     }
 }

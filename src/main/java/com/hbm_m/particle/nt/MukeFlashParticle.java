@@ -28,6 +28,7 @@ public class MukeFlashParticle extends ParticleNT {
         this.balefire = balefire;
         this.lifetime = 20;
         this.noClip = true;
+        com.hbm_m.powerarmor.ModEventHandlerClient.triggerNuclearFlash();
     }
 
     @Override
@@ -79,6 +80,7 @@ public class MukeFlashParticle extends ParticleNT {
 
     @Override
     public void render(VertexConsumer ignored, Camera camera, float partialTicks, PoseStack levelPoseStack) {
+        if (!com.hbm_m.config.ModClothConfig.get().enableNuclearFlashes) return;
         FogRenderer.setupNoFog();
 
         RandomSource rand = RandomSource.create();

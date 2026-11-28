@@ -6,7 +6,6 @@ import java.util.Map;
 
 import com.hbm_m.interfaces.IArmorModelConfig;
 import com.hbm_m.powerarmor.BismuthArmor;
-import com.hbm_m.powerarmor.ModPowerArmorItem;
 
 import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.resources.model.BakedModel;
@@ -68,7 +67,7 @@ public class BismuthArmorBakedModel extends AbstractArmorBakedModel {
         }
 
         @Override
-        public Class<? extends ModPowerArmorItem> getArmorItemClass() {
+        public Class<? extends ArmorItem> getArmorItemClass() {
             return BismuthArmor.class;
         }
 

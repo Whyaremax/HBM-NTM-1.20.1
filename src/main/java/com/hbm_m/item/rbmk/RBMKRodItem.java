@@ -240,22 +240,23 @@ public class RBMKRodItem extends Item {
 
     //? if < 1.21.1 {
     private static CompoundTag getOrCreateTag(ItemStack stack) {
-        if (!PlatformHooks.hasItemTag(stack)) {
-            CompoundTag tag = new CompoundTag();
-            if (stack.getItem() instanceof RBMKRodItem rod) tag.putDouble("yield", rod.yield);
-            tag.putDouble("core", 20.0);
-            tag.putDouble("hull", 20.0);
-            PlatformHooks.setItemTag(stack, tag);
-        }
-        return stack.getOrCreateTag();
+        CompoundTag tag = stack.getOrCreateTag();
+        if (!tag.contains("yield") && stack.getItem() instanceof RBMKRodItem rod) tag.putDouble("yield", rod.yield);
+        if (!tag.contains("core")) tag.putDouble("core", 20.0);
+        if (!tag.contains("hull")) tag.putDouble("hull", 20.0);
+        return tag;
     }
-    public static double getYield(ItemStack s)           { return getOrCreateTag(s).getDouble("yield"); }
+    private static double readNumber(ItemStack stack, String key, double fallback) {
+        CompoundTag tag = stack.getTag();
+        return tag == null || !tag.contains(key) ? fallback : tag.getDouble(key);
+    }
+    public static double getYield(ItemStack s)           { return readNumber(s, "yield", s.getItem() instanceof RBMKRodItem rod ? rod.yield : 0); }
     public static void   setYield(ItemStack s, double v) { getOrCreateTag(s).putDouble("yield", v); }
-    public static double getPoison(ItemStack s)          { return getOrCreateTag(s).getDouble("xenon"); }
+    public static double getPoison(ItemStack s)          { return readNumber(s, "xenon", 0); }
     public static void   setPoison(ItemStack s, double v){ getOrCreateTag(s).putDouble("xenon", v); }
-    public static double getCoreHeat(ItemStack s)        { return getOrCreateTag(s).getDouble("core"); }
+    public static double getCoreHeat(ItemStack s)        { return readNumber(s, "core", 20); }
     public static void   setCoreHeat(ItemStack s, double v){ getOrCreateTag(s).putDouble("core", v); }
-    public static double getHullHeat(ItemStack s)        { return getOrCreateTag(s).getDouble("hull"); }
+    public static double getHullHeat(ItemStack s)        { return readNumber(s, "hull", 20); }
     public static void   setHullHeat(ItemStack s, double v){ getOrCreateTag(s).putDouble("hull", v); }
     //?} else {
     /*private static CompoundTag readTag(ItemStack stack) {
@@ -331,9 +332,9 @@ public class RBMKRodItem extends Item {
             heat + "°C").withStyle(ChatFormatting.GOLD));
         list.add(Component.translatable("trait.rbmk.diffusion",
             diffusion + "¹/²").withStyle(ChatFormatting.GOLD));
-        list.add(Component.literal(ChatFormatting.RED + "Skin: " + String.format("%.1f°C", hull)));
-        list.add(Component.literal(ChatFormatting.RED + "Core: " + String.format("%.1f°C", core)));
-        list.add(Component.literal(ChatFormatting.DARK_RED + "Melt: " + meltingPoint + "°C"));
+        list.add(Component.translatable("trait.rbmk.skinTemp", String.format("%.1f°C", hull)).withStyle(ChatFormatting.RED));
+        list.add(Component.translatable("trait.rbmk.coreTemp", String.format("%.1f°C", core)).withStyle(ChatFormatting.RED));
+        list.add(Component.translatable("trait.rbmk.melt", meltingPoint + "°C").withStyle(ChatFormatting.DARK_RED));
     }
 
     // ─── Durability bar (depletion) ───────────────────────────────────────────

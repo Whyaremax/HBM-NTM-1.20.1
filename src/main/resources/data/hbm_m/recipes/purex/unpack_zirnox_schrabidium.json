@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "hbm_m:nuclear_fuel_mixing",
+  "ingredients": [
+    {
+      "item": "hbm_m:rod_zirnox_les_fuel_depleted"
+    }
+  ],
+  "result": {
+    "item": "hbm_m:waste_schrabidium",
+    "count": 2
+  }
+}
+

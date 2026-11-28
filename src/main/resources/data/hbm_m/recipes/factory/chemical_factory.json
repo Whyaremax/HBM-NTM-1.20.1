@@ -1,0 +1,15 @@
+{
+  "type": "hbm_m:assembler",
+  "duration": 400,
+  "power": 1000,
+  "ingredients": [
+    {"item": "hbm_m:chemical_plant", "count": 4},
+    {"tag": "forge:plates/steel", "count": 16},
+    {"tag": "forge:plates/advanced_alloy", "count": 8},
+    {"tag": "forge:ingots/rubber", "count": 16},
+    {"item": "hbm_m:pipe_copper", "count": 8},
+    {"item": "hbm_m:motor", "count": 4},
+    {"tag": "forge:circuits/advanced", "count": 4}
+  ],
+  "output": {"item": "hbm_m:chemical_factory"}
+}

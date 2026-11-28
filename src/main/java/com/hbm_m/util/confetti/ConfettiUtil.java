@@ -67,5 +67,18 @@ public final class ConfettiUtil {
                 2.0F, 0.9F + entity.getRandom().nextFloat() * 0.2F);
     }
 
+    /**
+     * Near-field nuclear vaporization: the body becomes an ash cloud without
+     * leaving the charred skeleton used by the lower-temperature cremation effect.
+     */
+    public static void vaporize(LivingEntity entity) {
+        int amount = Mth.clamp((int) (entity.getBbWidth() * entity.getBbHeight()
+                * entity.getBbWidth() * 35), 10, 60);
+        AshesCreator.composeEffect(entity.level(), entity, amount, 0.16F);
+        entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(),
+                ModSounds.DISINTEGRATION.get(), SoundSource.HOSTILE,
+                2.5F, 1.05F + entity.getRandom().nextFloat() * 0.15F);
+    }
+
     // TODO: портировать gib() и giblets при необходимости
 }

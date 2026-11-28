@@ -1,0 +1,30 @@
+{
+  "type": "hbm_m:assembler",
+  "ingredients": [
+    {
+      "tag": "forge:plates/steel",
+      "count": 16
+    },
+    {
+      "tag": "forge:plates/lead",
+      "count": 8
+    },
+    {
+      "tag": "forge:ingots/boron",
+      "count": 4
+    },
+    {
+      "item": "hbm_m:concrete",
+      "count": 8
+    },
+    {
+      "tag": "forge:circuits/basic",
+      "count": 2
+    }
+  ],
+  "output": {
+    "item": "hbm_m:reactor_small"
+  },
+  "duration": 240,
+  "power": 1000
+}

@@ -3,6 +3,7 @@ package com.hbm_m.client.render.implementations;
 import com.hbm_m.blockentity.machines.LaunchPadBaseBlockEntity;
 import com.hbm_m.client.render.missile.MissileRenderData;
 import com.hbm_m.client.render.missile.MissileRenderRegistry;
+import com.hbm_m.client.render.missile.CustomMissileRenderer;
 import com.hbm_m.client.render.shader.IrisRenderBatch;
 import com.hbm_m.client.render.shader.ShaderCompatibilityDetector;
 import com.hbm_m.item.missile.MissileItem;
@@ -38,16 +39,16 @@ public class LaunchPadMissileRenderer implements BlockEntityRenderer<LaunchPadBa
         //? if forge {
         if (ShaderCompatibilityDetector.isExternalShaderActive()) {
             try (IrisRenderBatch batch = IrisRenderBatch.begin(shadowPass, RenderSystem.getProjectionMatrix())) {
-                drawMissileOnPad(be, renderData, poseStack, buffer, packedLight);
+                drawMissileOnPad(be, missileStack, renderData, poseStack, buffer, packedLight);
             }
             return;
         }
         //?}
 
-        drawMissileOnPad(be, renderData, poseStack, buffer, packedLight);
+        drawMissileOnPad(be, missileStack, renderData, poseStack, buffer, packedLight);
     }
 
-    private static void drawMissileOnPad(LaunchPadBaseBlockEntity be, MissileRenderData renderData,
+    private static void drawMissileOnPad(LaunchPadBaseBlockEntity be, ItemStack missileStack, MissileRenderData renderData,
                                          PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
         poseStack.translate(0.5D, 0.0D, 0.5D);
@@ -65,7 +66,9 @@ public class LaunchPadMissileRenderer implements BlockEntityRenderer<LaunchPadBa
 
         poseStack.translate(0.0F, 1.0F, 0.0F);
 
-        renderData.render(poseStack, packedLight, be.getBlockPos(), buffer, be);
+        if (!CustomMissileRenderer.renderWorld(missileStack, poseStack, buffer, packedLight)) {
+            renderData.render(poseStack, packedLight, be.getBlockPos(), buffer, be);
+        }
         poseStack.popPose();
     }
 }

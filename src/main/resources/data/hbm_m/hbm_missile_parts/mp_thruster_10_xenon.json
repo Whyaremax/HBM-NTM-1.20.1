@@ -1,0 +1,12 @@
+{
+  "format_version": 1,
+  "type": "thruster",
+  "top": "10",
+  "bottom": "none",
+  "health": 5.0,
+  "rarity": "common",
+  "legacy_field": "mp_thruster_10_xenon",
+  "fuel": "xenon",
+  "consumption": 1.0,
+  "lift": 1.5
+}

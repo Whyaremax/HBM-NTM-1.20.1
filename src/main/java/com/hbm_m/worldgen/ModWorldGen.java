@@ -11,6 +11,9 @@ import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 
 public class ModWorldGen {
@@ -25,9 +28,32 @@ public class ModWorldGen {
     public static final DeferredRegister<Feature<?>> FEATURES =
             DeferredRegister.create(RefStrings.MODID, Registries.FEATURE);
 
+    private static final DeferredRegister<PlacementModifierType<?>> PLACEMENTS =
+            DeferredRegister.create(RefStrings.MODID, Registries.PLACEMENT_MODIFIER_TYPE);
+    public static final RegistrySupplier<PlacementModifierType<AustraliumDepositFilter>> AUSTRALIUM_DEPOSIT =
+            PLACEMENTS.register("australium_deposit", () -> () -> AustraliumDepositFilter.CODEC);
+
 
     public static final DeferredRegister<StructureProcessorType<?>> PROCESSORS =
             DeferredRegister.create(RefStrings.MODID, Registries.STRUCTURE_PROCESSOR);
+
+    private static final DeferredRegister<StructureType<?>> STRUCTURES =
+            DeferredRegister.create(RefStrings.MODID, Registries.STRUCTURE_TYPE);
+    private static final DeferredRegister<StructurePieceType> STRUCTURE_PIECES =
+            DeferredRegister.create(RefStrings.MODID, Registries.STRUCTURE_PIECE);
+
+    static final RegistrySupplier<StructureType<AncientTombStructure>> ANCIENT_TOMB =
+            STRUCTURES.register("ancient_tomb", () -> () -> AncientTombStructure.CODEC);
+    static final RegistrySupplier<StructurePieceType> ANCIENT_TOMB_PIECE =
+            STRUCTURE_PIECES.register("ancient_tomb", () -> (context, tag) -> new AncientTombStructure.TombPiece(tag));
+    static final RegistrySupplier<StructureType<MeteorVaultStructure>> METEOR_VAULT =
+            STRUCTURES.register("meteor_vault", () -> () -> MeteorVaultStructure.CODEC);
+    static final RegistrySupplier<StructurePieceType> METEOR_VAULT_PIECE =
+            STRUCTURE_PIECES.register("meteor_vault", () -> (context, tag) -> new MeteorVaultStructure.VaultPiece(tag));
+    static final RegistrySupplier<StructureType<ExpeditionSiteStructure>> EXPEDITION_SITE =
+            STRUCTURES.register("expedition_site", () -> () -> ExpeditionSiteStructure.CODEC);
+    static final RegistrySupplier<StructurePieceType> EXPEDITION_SITE_PIECE =
+            STRUCTURE_PIECES.register("expedition_site", () -> (context, tag) -> new ExpeditionSiteStructure.SitePiece(tag));
 
     public static final ResourceKey<ConfiguredFeature<?, ?>> URANIUM_ORE_CONFIGURED_KEY =
             ResourceKey.create(Registries.CONFIGURED_FEATURE, RefStrings.resourceLocation("ore_uranium"));
@@ -53,6 +79,9 @@ public class ModWorldGen {
 
     public static final RegistrySupplier<Feature<NoneFeatureConfiguration>> BEDROCK_ORE =
             FEATURES.register("ore_bedrock_mineral", () -> new BedrockOreFeature(NoneFeatureConfiguration.CODEC));
+
+    public static final RegistrySupplier<Feature<DepthDepositConfiguration>> DEPTH_DEPOSIT =
+            FEATURES.register("depth_deposit", DepthDepositFeature::new);
 
     public static final ResourceKey<ConfiguredFeature<?, ?>> BEDROCK_ORE_CONFIGURED_KEY =
             ResourceKey.create(Registries.CONFIGURED_FEATURE, RefStrings.resourceLocation("ore_bedrock_mineral"));
@@ -81,7 +110,10 @@ public class ModWorldGen {
     /** Регистрация worldgen DeferredRegister на всех лоадерах. */
     public static void register() {
         FEATURES.register();
+        PLACEMENTS.register();
         PROCESSORS.register();
+        STRUCTURES.register();
+        STRUCTURE_PIECES.register();
     }
 
     //? if forge {

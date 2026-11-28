@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SAS", "SGS", "SAS"],
+  "key": {
+    "S": { "tag": "forge:plates/steel" },
+    "A": { "tag": "forge:plates/aluminum" },
+    "G": { "tag": "forge:glass_panes" }
+  },
+  "result": { "item": "hbm_m:fluid_barrel", "count": 2 }
+}

@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "QUQ",
+    "UEU",
+    "QUQ"
+  ],
+  "key": {
+    "Q": {
+      "item": "hbm_m:glass_quartz",
+      "count": 1
+    },
+    "U": {
+      "item": "hbm_m:undefined",
+      "count": 1
+    },
+    "E": {
+      "tag": "forge:ingots/electronium",
+      "count": 1
+    }
+  },
+  "result": {
+    "item": "hbm_m:laser_crystal_digamma",
+    "count": 1
+  }
+}
+

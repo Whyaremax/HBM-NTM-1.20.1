@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "type": "fuselage",
+  "top": "15",
+  "bottom": "15",
+  "health": 60.0,
+  "rarity": "uncommon",
+  "legacy_field": "mp_fuselage_15_solid_silvermoonlight",
+  "fuel": "solid",
+  "capacity": 15000.0,
+  "title": "Silver Moonlight",
+  "author": "The Master"
+}

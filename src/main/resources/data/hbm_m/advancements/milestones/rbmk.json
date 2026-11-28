@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:rbmk_boiler"
+    },
+    "title": {
+      "text": "Beyond the Rated Output"
+    },
+    "description": {
+      "text": "Generate more than 500,000 FE from RBMK-fed turbines over any 20 consecutive game ticks."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

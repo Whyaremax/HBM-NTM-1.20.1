@@ -14,7 +14,6 @@ import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 
 /** Recipe for Adding all the ArcWelder Machine
@@ -43,6 +42,7 @@ public class ArcWelderRecipes {
     // ─── Recipe registration ────────────────────────────────────────────────── Fuchs
 
     public static void registerDefaults() {
+        recipes.clear();
 
         // ── Machine Parts ──────────────────────────────────────────────────────
         recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.MOTOR.get(), 2), 100, 400L,
@@ -72,6 +72,10 @@ public class ArcWelderRecipes {
                 item(new ItemStack(ModItems.SAT_HEAD_RESONATOR.get())),
                 item(new ItemStack(ModItems.SAT_BASE.get()))));
 
+        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.SAT_DEPTH_SCANNER.get()), 200, 10_000L,
+                item(new ItemStack(ModItems.SAT_HEAD_SCANNER.get())),
+                item(new ItemStack(ModItems.SAT_BASE.get()))));
+
         // ── Machine Parts ─────────────────────────────────────────────────────
         recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.LOW_DENSITY_ELEMENT.get()), 200, 5_000L,
                 tag("ingots/plastic"),
@@ -83,11 +87,6 @@ public class ArcWelderRecipes {
                 item(new ItemStack(ModBlocks.DECO_STEEL_SCAFFOLD.get().asItem(), 4)),
                 item(new ItemStack(ModItems.PLATE_COPPER.get(), 4)),
                 item(new ItemStack(ModItems.PLATE_ALUMINUM.get(), 6))));
-
-        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.FUEL_TANK_SMALL.get()), 100, 1_000L,
-                item(new ItemStack(ModItems.PLATE_COPPER.get(), 4)),
-                item(new ItemStack(ModItems.WIRE_ALUMINIUM.get(), 4)),
-                item(new ItemStack(ModItems.PLATE_STEEL.get(), 4))));
 
         recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.FUEL_TANK_MEDIUM.get()), 100, 2_000L,
                 item(new ItemStack(ModBlocks.DECO_STEEL_SCAFFOLD.get().asItem(), 12)),
@@ -135,7 +134,7 @@ public class ArcWelderRecipes {
 
         recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.THRUSTER_SMALL.get()), 100, 1_000L,
                 item(new ItemStack(ModItems.PLATE_COPPER.get(), 4)),
-                item(new ItemStack(ModItems.WIRE_ALUMINIUM.get(), 4)),
+                tag("wires/aluminum", 4),
                 item(new ItemStack(ModItems.PLATE_STEEL.get(), 4))));
 
         recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.MISSILE_NUCLEAR_CLUSTER.get()), 200, 50_000L,
@@ -204,17 +203,17 @@ public class ArcWelderRecipes {
         //         tag("ingots/tungsten_carbide", 2), tag("plates/dura_steel")));
 
         // ── Dense Wires ────────────────────────────────────────────────────────
-        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_IRON.get()),           100,  1_000L, item(new ItemStack(ModItems.WIRE_IRON.get(),           8))));
-        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_ALUMINIUM.get()),      100,  1_000L, item(new ItemStack(ModItems.WIRE_ALUMINIUM.get(),      8))));
-        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_TITANIUM.get()),       200, 10_000L, item(new ItemStack(ModItems.WIRE_TITANIUM.get(),       8))));
+        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_IRON.get()),           100,  1_000L, tag("wires/iron",           8)));
+        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_ALUMINIUM.get()),      100,  1_000L, tag("wires/aluminum",       8)));
+        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_TITANIUM.get()),       200, 10_000L, tag("wires/titanium",       8)));
         recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_LEAD.get()),           100,    500L, tag("wires_fine/lead",           8)));
-        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_COPPER.get()),         100,  1_000L, item(new ItemStack(ModItems.WIRE_COPPER.get(),         8))));
-        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_STEEL.get()),          100,  2_000L, item(new ItemStack(ModItems.WIRE_STEEL.get(),          8))));
-        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_GOLD.get()),           100,  1_000L, item(new ItemStack(ModItems.WIRE_GOLD.get(),           8))));
-        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_ADVANCED_ALLOY.get()), 200, 20_000L, item(new ItemStack(ModItems.WIRE_ADVANCED_ALLOY.get(), 8))));
-        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_SCHRABIDIUM.get()),    400, 50_000L, item(new ItemStack(ModItems.WIRE_SCHRABIDIUM.get(),    8))));
-        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_SATURNITE.get()),      200, 20_000L, item(new ItemStack(ModItems.WIRE_SATURNITE.get(),      8))));
-        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_COMBINE_STEEL.get()),  200, 10_000L, item(new ItemStack(ModItems.WIRE_COMBINE_STEEL.get(),  8))));
+        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_COPPER.get()),         100,  1_000L, tag("wires/copper",         8)));
+        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_STEEL.get()),          100,  2_000L, tag("wires/steel",          8)));
+        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_GOLD.get()),           100,  1_000L, tag("wires/gold",           8)));
+        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_ADVANCED_ALLOY.get()), 200, 20_000L, tag("wires/advanced_alloy", 8)));
+        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_SCHRABIDIUM.get()),    400, 50_000L, tag("wires/schrabidium",    8)));
+        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_SATURNITE.get()),      200, 20_000L, tag("wires/saturnite",      8)));
+        recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.WIRE_DENSE_COMBINE_STEEL.get()),  200, 10_000L, tag("wires/combine_steel",  8)));
 
         // ── Welded Plates ──────────────────────────────────────────────────────
         recipes.add(new ArcWelderRecipe(new ItemStack(ModItems.PLATE_WELDED_IRON.get()),       100,    100L, item(new ItemStack(ModItems.PLATE_CAST_IRON.get(),       2))));
@@ -267,22 +266,31 @@ public class ArcWelderRecipes {
     @Nullable
     public static ArcWelderRecipe getRecipe(ItemStack slot0, ItemStack slot1, ItemStack slot2) {
         ItemStack[] inputs = { slot0, slot1, slot2 };
-        outer:
         for (ArcWelderRecipe recipe : recipes) {
-            List<ArcIngredient> remaining = new ArrayList<>(List.of(recipe.ingredients));
-            for (ItemStack input : inputs) {
-                if (input.isEmpty()) continue;
-                boolean matched = false;
-                Iterator<ArcIngredient> it = remaining.iterator();
-                while (it.hasNext()) {
-                    ArcIngredient ing = it.next();
-                    if (ing.matches(input)) { it.remove(); matched = true; break; }
-                }
-                if (!matched) continue outer;
-            }
-            if (remaining.isEmpty()) return recipe;
+            if (matchSlots(recipe, inputs) != null) return recipe;
         }
         return null;
+    }
+
+    /** One distinct slot per requirement; backtrack so overlapping tags cannot steal an exact-item input. */
+    @Nullable
+    public static int[] matchSlots(ArcWelderRecipe recipe, ItemStack[] inputs) {
+        if (recipe.ingredients.length > inputs.length) return null;
+        if (java.util.Arrays.stream(inputs).filter(stack -> !stack.isEmpty()).count() != recipe.ingredients.length) return null;
+        int[] slots = new int[recipe.ingredients.length];
+        return assign(recipe, inputs, slots, new boolean[inputs.length], 0) ? slots : null;
+    }
+
+    private static boolean assign(ArcWelderRecipe recipe, ItemStack[] inputs, int[] slots, boolean[] used, int index) {
+        if (index == slots.length) return true;
+        for (int slot = 0; slot < inputs.length; slot++) {
+            if (used[slot] || !recipe.ingredients[index].matches(inputs[slot])) continue;
+            slots[index] = slot;
+            used[slot] = true;
+            if (assign(recipe, inputs, slots, used, index + 1)) return true;
+            used[slot] = false;
+        }
+        return false;
     }
 
     // ─── Data classes -────────────────────────────────────────────────────────────── Fuchs

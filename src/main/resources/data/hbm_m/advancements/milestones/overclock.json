@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:pwr_controller"
+    },
+    "title": {
+      "text": "Overclock!"
+    },
+    "description": {
+      "text": "Generate at least 1,000,000 FE from fission-fed turbines in a single tick."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

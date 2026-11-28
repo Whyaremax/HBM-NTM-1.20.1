@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PSP",
+    "SDS",
+    "PSP"
+  ],
+  "key": {
+    "P": {
+      "item": "hbm_m:magic_powder"
+    },
+    "S": {
+      "tag": "forge:ingots/starmetal"
+    },
+    "D": {
+      "item": "hbm_m:bismoid_circuit"
+    }
+  },
+  "result": {
+    "item": "hbm_m:rune_blank"
+  }
+}

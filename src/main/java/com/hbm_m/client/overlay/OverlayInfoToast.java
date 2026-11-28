@@ -6,6 +6,7 @@ import java.util.List;
 
 import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.lib.RefStrings;
+import com.hbm_m.powerarmor.PowerArmorClientState;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import dev.architectury.utils.Env;
@@ -39,6 +40,9 @@ import net.minecraftforge.fml.common.Mod;
 public class OverlayInfoToast {
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
+    private static final Component THERMAL_STATUS = Component.translatable("hud.hbm_m.thermal.on");
+    private static final boolean SMOKE = Boolean.getBoolean("hbm_m.clientSmoke");
+    public static int smokeStackedOpticFrames;
 
     // Разные ID -> обновление строки вместо спама.
     public static final int ID_DASH    = 2001;
@@ -130,16 +134,18 @@ public class OverlayInfoToast {
     //?}
 
     public static void render(GuiGraphics gfx, float partialTick, int screenWidth, int screenHeight) {
-        if (ENTRIES.isEmpty()) return;
-
         Minecraft mc = Minecraft.getInstance();
+        boolean showThermal = !mc.options.hideGui && PowerArmorClientState.isThermalActive()
+                && PowerArmorClientState.canUseThermal(mc.player);
+        int rows = ENTRIES.size() + (showThermal ? 1 : 0);
+        if (rows == 0) return;
         Font font = mc.font;
 
         ModClothConfig cfg = ModClothConfig.get();
         int pX = cfg.infoToastOffsetX;
         int pZ = cfg.infoToastOffsetY; // 15 by default
 
-        int longest = 0;
+        int longest = showThermal ? font.width(THERMAL_STATUS) : 0;
         for (Entry e : ENTRIES) {
             int w = font.width(e.text);
             if (w > longest) longest = w;
@@ -151,13 +157,14 @@ public class OverlayInfoToast {
         int top = pZ - padY;
         int right = pX + 5 + longest;
 
-        int bottom = pZ + ((ENTRIES.size() - 1) * LINE_STEP) + (font.lineHeight - 1) + padY;
+        int bottom = pZ + ((rows - 1) * LINE_STEP) + (font.lineHeight - 1) + padY;
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         gfx.fill(left, top, right, bottom, BG_COLOR);
 
         int off = 0;
+        boolean drewVatsNotice = false;
         for (Entry e : ENTRIES) {
             float remaining = e.ticksLeft - partialTick;
             if (remaining < 0) remaining = 0;
@@ -171,7 +178,12 @@ public class OverlayInfoToast {
 
             // Оригинал: без тени.
             gfx.drawString(font, e.text, pX, pZ + off, argb, false);
+            drewVatsNotice |= e.id == ID_VATS;
             off += LINE_STEP;
+        }
+        if (showThermal) {
+            gfx.drawString(font, THERMAL_STATUS, pX, pZ + off, 0xFF00FF00, false);
+            if (SMOKE && drewVatsNotice && off >= LINE_STEP) smokeStackedOpticFrames++;
         }
 
         RenderSystem.disableBlend();

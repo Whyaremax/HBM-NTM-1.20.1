@@ -1,7 +1,9 @@
 package com.hbm_m.entity.projectile;
 
-import com.hbm_m.entity.ModEntities;
 import com.hbm_m.entity.logic.EntityExplosionChunkloading;
+import com.hbm_m.bomb.BombEffectProfile;
+import com.hbm_m.explosion.service.ExplosionService;
+import com.hbm_m.lib.RefStrings;
 import com.hbm_m.particle.explosions.nuclear.medium.MediumNuclearMushroomCloud;
 import com.hbm_m.sound.ModSounds;
 
@@ -10,6 +12,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -19,8 +22,8 @@ import net.minecraft.world.level.Level;
 /**
  * Gerald/Horizons meteor. Port of legacy {@code com.hbm.entity.projectile.EntityTom}: falls at
  * a fixed speed from orbit height, chimes periodically, and on hitting solid ground (or falling
- * below Y=10) detonates via {@link com.hbm_m.entity.logic.TomBlastEntity} (the authentic
- * tektite-ring/lava crater) plus a mushroom cloud.
+ * below Y=10) submits an authentic tektite-ring/lava crater to the shared,
+ * persistent explosion service and creates a mushroom cloud.
  */
 public class TomEntity extends EntityExplosionChunkloading {
 
@@ -87,9 +90,12 @@ public class TomEntity extends EntityExplosionChunkloading {
         }
         clearChunkTicket();
 
-        com.hbm_m.entity.logic.TomBlastEntity blast =
-                com.hbm_m.entity.logic.TomBlastEntity.create(server, getX(), getY(), getZ(), DESTRUCTION_RANGE);
-        server.addFreshEntity(blast);
+        ExplosionService.get(server.getServer()).enqueueScenarioWithId(
+                getUUID(), server,
+                ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "orbital_horizons"),
+                blockPosition(), DESTRUCTION_RANGE,
+                true, false, false, false, -1,
+                true, false, true, BombEffectProfile.HORIZONS);
         spawnMushroomCloud(server, getX(), getY(), getZ());
 
         this.discard();

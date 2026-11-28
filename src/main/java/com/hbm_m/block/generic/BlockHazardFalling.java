@@ -2,7 +2,7 @@ package com.hbm_m.block.generic;
 
 import com.hbm_m.hazard.HazardRegistry;
 import com.hbm_m.hazard.HazardSystem;
-import com.hbm_m.radiation.ChunkRadiationManager;
+import com.hbm_m.radiation.LocalRadiation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -47,7 +47,7 @@ public class BlockHazardFalling extends FallingBlock {
         float hazard = HazardSystem.getHazardLevelFromStack(new ItemStack(state.getBlock()), HazardRegistry.RADIATION);
         float rad = hazard * 0.1F;
         if (rad > 0F) {
-            ChunkRadiationManager.incrementRad(level, pos.getX(), pos.getY(), pos.getZ(), rad);
+            LocalRadiation.emit(level, pos, rad, RAD_TICK_INTERVAL + 5);
         }
     }
 }

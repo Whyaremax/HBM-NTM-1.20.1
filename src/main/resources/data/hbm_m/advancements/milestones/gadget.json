@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:nuke_gadget"
+    },
+    "title": {
+      "text": "Now I have become the death, the destroyer of the world"
+    },
+    "description": {
+      "text": "Detonate the Gadget and mark the moment your world enters the atomic age."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

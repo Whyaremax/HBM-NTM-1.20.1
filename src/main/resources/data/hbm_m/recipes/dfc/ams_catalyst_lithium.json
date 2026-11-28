@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "hbm_m:ams_catalyst_blank"
+    },
+    {
+      "item": "hbm_m:rune_isa"
+    },
+    {
+      "item": "hbm_m:rune_isa"
+    },
+    {
+      "item": "hbm_m:rune_jera"
+    },
+    {
+      "item": "hbm_m:rune_jera"
+    },
+    {
+      "item": "hbm_m:lithium_powder"
+    },
+    {
+      "item": "hbm_m:lithium_powder"
+    },
+    {
+      "item": "hbm_m:lithium_powder"
+    },
+    {
+      "item": "hbm_m:lithium_powder"
+    }
+  ],
+  "result": {
+    "item": "hbm_m:ams_catalyst_lithium"
+  }
+}

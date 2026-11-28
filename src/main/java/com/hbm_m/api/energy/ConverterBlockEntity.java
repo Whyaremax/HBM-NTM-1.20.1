@@ -1,7 +1,10 @@
 package com.hbm_m.api.energy;
 
+import com.hbm_m.blockentity.ExternalMachineBlockEntity;
+
 import com.hbm_m.interfaces.IEnergyProvider;
 import com.hbm_m.interfaces.IEnergyReceiver;
+import com.hbm_m.config.ModClothConfig;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,7 +30,7 @@ import team.reborn.energy.api.base.SimpleEnergyStorage;
 *///?}
 
 @SuppressWarnings("UnstableApiUsage")
-public class ConverterBlockEntity extends BlockEntity implements IEnergyReceiver, IEnergyProvider {
+public class ConverterBlockEntity extends ExternalMachineBlockEntity implements IEnergyReceiver, IEnergyProvider {
 
     private long energy = 0;
 
@@ -150,23 +153,29 @@ public class ConverterBlockEntity extends BlockEntity implements IEnergyReceiver
     // --- Логика ---
     public static void serverTick(Level level, BlockPos pos, BlockState state, ConverterBlockEntity be) {
         if (be.energy <= 0) return;
-        if (be.ioMode == 2) return; // Импорт онли
+        if (!be.canForgeExtract()) return;
+
+        long remainingBudget = Math.min(be.energy, be.currentLimit);
 
         for (Direction dir : Direction.values()) {
+            if (remainingBudget <= 0) break;
             BlockEntity neighbor = level.getBlockEntity(pos.relative(dir));
             if (neighbor != null) {
                 //? if forge {
-                neighbor.getCapability(ForgeCapabilities.ENERGY, dir.getOpposite()).ifPresent(storage -> {
+                final long offered = remainingBudget;
+                int accepted = neighbor.getCapability(ForgeCapabilities.ENERGY, dir.getOpposite()).map(storage -> {
                     if (storage.canReceive()) {
-                        long canExtract = Math.min(be.energy, be.currentLimit);
-                        int toPush = (int) Math.min(canExtract, Integer.MAX_VALUE);
-                        int accepted = storage.receiveEnergy(toPush, false);
-                        if (accepted > 0) {
-                            be.energy -= accepted;
-                            be.setChanged();
-                        }
+                        int toPush = (int) Math.min(offered, Integer.MAX_VALUE);
+                        return Math.max(0, Math.min(toPush, storage.receiveEnergy(toPush, false)));
                     }
-                });//?}
+                    return 0;
+                }).orElse(0);
+                if (accepted > 0) {
+                    be.energy -= accepted;
+                    remainingBudget -= accepted;
+                    be.setChanged();
+                    be.externalTransfer(dir);
+                }//?}
                 //? if fabric {
                 /*team.reborn.energy.api.EnergyStorage storage = team.reborn.energy.api.EnergyStorage.SIDED.find(level, pos.relative(dir), dir.getOpposite());
                 if (storage != null && storage.supportsInsertion()) {
@@ -183,6 +192,38 @@ public class ConverterBlockEntity extends BlockEntity implements IEnergyReceiver
                 *///?}
             }
         }
+    }
+
+    boolean canForgeExtract() {
+        return ModClothConfig.get().enableExternalEnergy && (ioMode == 0 || ioMode == 1) && energy > 0;
+    }
+
+    boolean canForgeReceive() {
+        return ModClothConfig.get().enableExternalEnergy && (ioMode == 0 || ioMode == 2) && energy < currentLimit;
+    }
+
+    int receiveForgeEnergy(int maxReceive, boolean simulate) {
+        if (maxReceive <= 0 || !canForgeReceive()) return 0;
+        long accepted = Math.min((long) maxReceive, currentLimit - energy);
+        accepted = Math.min(accepted, currentLimit);
+        accepted = Math.min(accepted, Math.max(1L, ModClothConfig.get().externalEnergyTransferLimit));
+        if (!simulate && accepted > 0) {
+            energy += accepted;
+            setChanged();
+        }
+        return (int) accepted;
+    }
+
+    int extractForgeEnergy(int maxExtract, boolean simulate) {
+        if (maxExtract <= 0 || !canForgeExtract()) return 0;
+        long extracted = Math.min((long) maxExtract, energy);
+        extracted = Math.min(extracted, currentLimit);
+        extracted = Math.min(extracted, Math.max(1L, ModClothConfig.get().externalEnergyTransferLimit));
+        if (!simulate && extracted > 0) {
+            energy -= extracted;
+            setChanged();
+        }
+        return (int) extracted;
     }
 
     // --- HBM ---
@@ -218,7 +259,7 @@ public class ConverterBlockEntity extends BlockEntity implements IEnergyReceiver
     }
 
     @Override public long getEnergyStored() { return energy; }
-    @Override public void setEnergyStored(long energy) { this.energy = Math.min(energy, currentLimit); setChanged(); }
+    @Override public void setEnergyStored(long energy) { this.energy = Math.max(0L, Math.min(energy, currentLimit)); setChanged(); }
     @Override public long getMaxEnergyStored() { return currentLimit; }
     @Override public long getProvideSpeed() { return currentLimit; }
     @Override public long getReceiveSpeed() { return currentLimit; }
@@ -227,12 +268,12 @@ public class ConverterBlockEntity extends BlockEntity implements IEnergyReceiver
 
     //? if forge {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+    public @NotNull <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.ENERGY) return forgeCap.cast();
         if (cap == ModCapabilities.HBM_ENERGY_PROVIDER) return hbmProviderCap.cast();
         if (cap == ModCapabilities.HBM_ENERGY_RECEIVER) return hbmReceiverCap.cast();
         if (cap == ModCapabilities.HBM_ENERGY_CONNECTOR) return hbmProviderCap.cast();
-        return super.getCapability(cap, side);
+        return super.getMachineCapability(cap, side);
     }//?}
 
     @Override

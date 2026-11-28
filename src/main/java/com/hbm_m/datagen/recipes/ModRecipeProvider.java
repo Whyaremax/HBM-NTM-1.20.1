@@ -42,6 +42,18 @@ public class ModRecipeProvider extends RecipeProvider {
         PressRecipeGenerator.generate(pWriter);
         AssemblerRecipeGenerator.generate(pWriter);
         ChemicalPlantRecipeGenerator.generate(pWriter);
+        StorageDrumRecipes.generate(pWriter);
+        SteamFacilityRecipes.generate(pWriter);
+        OilAcquisitionRecipes.generate(pWriter);
+        ReformerFoundationRecipes.generate(pWriter);
+        CokerFoundationRecipes.generate(pWriter);
+        OilTreatmentFoundationRecipes.generate(pWriter);
+        CokeFoundationRecipes.generate(pWriter);
+        CombinationCompletionRecipes.generate(pWriter);
+        ElectricHeaterConstructionRecipes.generate(pWriter);
+        SolidFuelHeaterConstructionRecipes.generate(pWriter);
+        WatzRecipes.generate(pWriter);
+        BedrockResourceRecipes.generate(pWriter);
         AnvilRecipeGenerator.generate(pWriter);
         ShredderRecipeGenerator.generate(pWriter, ModRecipeProvider::unlockedByItem);
         CentrifugeRecipeGenerator.generate(pWriter);

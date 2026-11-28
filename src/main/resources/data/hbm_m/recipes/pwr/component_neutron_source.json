@@ -1,0 +1,19 @@
+{
+  "type": "hbm_m:assembler",
+  "duration": 200,
+  "power": 500,
+  "ingredients": [
+    {
+      "item": "hbm_m:plate_welded_zirconium"
+    },
+    {
+      "tag": "forge:ingots/ra226"
+    },
+    {
+      "tag": "forge:ingots/beryllium"
+    }
+  ],
+  "output": {
+    "item": "hbm_m:pwr_neutron_source"
+  }
+}

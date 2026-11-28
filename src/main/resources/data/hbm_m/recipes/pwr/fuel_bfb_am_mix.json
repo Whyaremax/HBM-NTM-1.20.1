@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "hbm_m:pwr_fuel",
+  "pattern": [
+    "NFN",
+    "NPN",
+    "NBN"
+  ],
+  "key": {
+    "F": {
+      "item": "hbm_m:billet_am_mix"
+    },
+    "P": {
+      "item": "hbm_m:insulator"
+    },
+    "B": {
+      "item": "hbm_m:billet_bismuth"
+    },
+    "N": {
+      "item": "hbm_m:nugget_plutonium_fuel"
+    }
+  },
+  "result": {
+    "item": "hbm_m:pwr_fuel_bfb_am_mix"
+  }
+}

@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.hbm_m.blockentity.machines.LaunchPadBaseBlockEntity;
 import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.entity.missile.MissileBaseEntity;
+import com.hbm_m.entity.missile.CustomMissileEntity;
 import com.hbm_m.missile.track.MissileTrackPose;
 import com.hbm_m.network.missile.S2CMissileTrackPacket;
 import com.hbm_m.network.missile.S2CMissileTrackStopPacket;
@@ -252,6 +253,7 @@ public final class MissileTrackBroadcaster {
                 missile.getYRot(), missile.getXRot(),
                 missile.getLaunchFacing(),
                 entityTypeId, launchItemId,
+                missile instanceof CustomMissileEntity custom ? custom.getMissileData().orElse(null) : null,
                 missile.getContrailScaleForSync(),
                 level.getGameTime(),
                 0L);

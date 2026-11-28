@@ -4,6 +4,7 @@ import com.hbm_m.client.render.LightSampleCache;
 import com.hbm_m.client.render.SingleMeshVboRenderer;
 import com.hbm_m.client.render.missile.MissileRenderData;
 import com.hbm_m.client.render.missile.MissileRenderHelper;
+import com.hbm_m.client.render.missile.CustomMissileRenderer;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -139,7 +140,11 @@ public final class MissileTrackWorldRender {
         RenderSystem.setShaderFogStart(Math.min(prevFogStart, fogEnd * 0.85F));
         SingleMeshVboRenderer.setEntityMissileDepthBias(true);
         try {
-            data.render(poseStack, packedLight, lightPos, buffers);
+            if (pose.current().customMissile() != null) {
+                CustomMissileRenderer.renderWorld(pose.current().customMissile(), poseStack, buffers, packedLight);
+            } else {
+                data.render(poseStack, packedLight, lightPos, buffers);
+            }
             return true;
         } finally {
             SingleMeshVboRenderer.setEntityMissileDepthBias(false);

@@ -1,0 +1,25 @@
+{
+  "format_version": 1,
+  "translation_key": "block.hbm_m.nuke_solinium",
+  "gui_layout": "hbm_m:solinium",
+  "breaks_bedrock": true,
+  "radius_config": "soliniumRadius",
+  "fuse_ticks": 100,
+  "fallout": false,
+  "radiation": true,
+  "emp": false,
+  "entity_damage": false,
+  "mushroom_type": 2,
+  "effect_profile": "solinium",
+  "components": [
+    "hbm_m:solinium_igniter",
+    "hbm_m:solinium_propellant",
+    "hbm_m:solinium_propellant",
+    "hbm_m:solinium_igniter",
+    "hbm_m:solinium_core",
+    "hbm_m:solinium_igniter",
+    "hbm_m:solinium_propellant",
+    "hbm_m:solinium_propellant",
+    "hbm_m:solinium_igniter"
+  ]
+}

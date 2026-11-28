@@ -1,0 +1,19 @@
+{
+  "format_version": 1,
+  "translation_key": "block.hbm_m.nuke_boy",
+  "gui_layout": "hbm_m:little_boy",
+  "breaks_bedrock": true,
+  "radius_config": "boyRadius",
+  "fuse_ticks": 100,
+  "fallout": true,
+  "radiation": true,
+  "emp": false,
+  "mushroom_type": 0,
+  "components": [
+    "hbm_m:boy_shielding",
+    "hbm_m:boy_target",
+    "hbm_m:boy_bullet",
+    "hbm_m:boy_propellant",
+    "hbm_m:boy_igniter"
+  ]
+}

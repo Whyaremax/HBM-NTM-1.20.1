@@ -61,6 +61,8 @@ public class GUIMachineCombinationOven extends GuiInfoScreen<MachineCombinationO
         guiGraphics.blit(TEXTURE, x, y, 0, 0, imageWidth, imageHeight);
 
         renderProgress(guiGraphics, x, y);
+        int heatWidth=(int)Math.min(37,Math.max(0,37L*menu.getBlockEntity().getHeat()/menu.getBlockEntity().getMaxHeat()));
+        if(heatWidth>0)guiGraphics.blit(TEXTURE,x+45,y+46,176,5,heatWidth,5);
         renderTank(guiGraphics, x, y);
     }
 
@@ -92,6 +94,13 @@ public class GUIMachineCombinationOven extends GuiInfoScreen<MachineCombinationO
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         guiGraphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, 4210752, false);
         guiGraphics.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 4210752, false);
+        if(menu.getBlockEntity().isLegacyRecoveryMode())guiGraphics.drawString(font,"!",160,6,0xCC3300,false);
+    }
+
+    public boolean fitsViewport(){
+        if(leftPos<0||topPos<0||leftPos+imageWidth>width||topPos+imageHeight>height)return false;
+        for(var slot:menu.slots)if(slot.x<0||slot.y<0||slot.x+16>imageWidth||slot.y+16>imageHeight)return false;
+        return true;
     }
 
     private void renderCustomTooltips(GuiGraphics guiGraphics, int mouseX, int mouseY) {
@@ -100,7 +109,20 @@ public class GUIMachineCombinationOven extends GuiInfoScreen<MachineCombinationO
         int y = (height - imageHeight) / 2;
 
         if (isPointInRect(TANK_X, TANK_Y, TANK_WIDTH, TANK_HEIGHT, mouseX, mouseY)) {
-            be.getTank().renderTankInfo(guiGraphics, this.font, mouseX, mouseY, x + TANK_X, y + TANK_Y, TANK_WIDTH, TANK_HEIGHT);
+            var recipe=be.getCurrentRecipe();var tank=be.getTank();
+            guiGraphics.renderComponentTooltip(font,java.util.List.of(
+                    Component.translatable(recipe==null||recipe.isPyrolysis()?"gui.hbm_m.combination.fluid_output":"gui.hbm_m.combination.fluid_compat"),
+                    com.hbm_m.inventory.fluid.FluidType.forFluid(tank.getTankType()).getLocalizedName(),
+                    Component.literal(tank.getFill()+" / "+tank.getMaxFill()+" mB")),mouseX,mouseY);
         }
+        if(isPointInRect(44,36,39,7,mouseX,mouseY)){
+            var recipe=be.getCurrentRecipe();
+            guiGraphics.renderComponentTooltip(font,java.util.List.of(Component.translatable(
+                    recipe!=null&&recipe.isPyrolysis()?"gui.hbm_m.combination.work_heat":"gui.hbm_m.combination.work_ticks",be.getProgress(),be.getMaxProgress())),mouseX,mouseY);
+        }
+        if(isPointInRect(44,45,39,7,mouseX,mouseY))guiGraphics.renderComponentTooltip(font,java.util.List.of(
+                Component.translatable("gui.hbm_m.combination.heat",be.getHeat(),be.getMaxHeat()),
+                Component.translatable("gui.hbm_m.combination.heat_source")),mouseX,mouseY);
+        if(be.isLegacyRecoveryMode()&&isPointInRect(150,0,23,16,mouseX,mouseY))guiGraphics.renderComponentTooltip(font,java.util.List.of(Component.translatable("container.hbm_m.combination_oven.rebuild_hint")),mouseX,mouseY);
     }
 }

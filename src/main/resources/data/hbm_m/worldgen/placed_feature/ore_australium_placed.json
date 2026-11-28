@@ -1,0 +1,10 @@
+{
+  "feature": "hbm_m:ore_australium",
+  "placement": [
+    {"type": "minecraft:count", "count": {"type": "minecraft:uniform", "value": {"min_inclusive": 0, "max_inclusive": 3}}},
+    {"type": "minecraft:in_square"},
+    {"type": "hbm_m:australium_deposit"},
+    {"type": "minecraft:height_range", "height": {"type": "minecraft:uniform", "min_inclusive": {"absolute": 15}, "max_inclusive": {"absolute": 29}}},
+    {"type": "minecraft:biome"}
+  ]
+}

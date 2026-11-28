@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "hbm_m:nuclear_fuel_mixing",
+  "ingredients": [
+    {
+      "tag": "forge:nuggets/pu239"
+    },
+    {
+      "tag": "forge:nuggets/pu239"
+    },
+    {
+      "item": "hbm_m:nugget_uranium_fuel"
+    },
+    {
+      "item": "hbm_m:nugget_uranium_fuel"
+    },
+    {
+      "item": "hbm_m:nugget_uranium_fuel"
+    },
+    {
+      "item": "hbm_m:nugget_uranium_fuel"
+    }
+  ],
+  "result": {
+    "item": "hbm_m:billet_mox_fuel",
+    "count": 1
+  }
+}
+

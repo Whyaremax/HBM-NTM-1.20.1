@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:industry/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:gas_centrifuge"
+    },
+    "title": {
+      "text": "Lookout for B-2"
+    },
+    "description": {
+      "text": "Run a gas centrifuge on uranium or plutonium. Keep an eye on the sky."
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "hbm_m:enrichment_cycle"
+    }
+  }
+}

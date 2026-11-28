@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Datapack-facing centrifuge recipe shape ({@code hbm_m:centrifuge}).
- * Runtime machine logic still uses {@link CentrifugeRecipes}.
+ * Used by the machine, JEI, and ProjectE; datapacks override legacy defaults.
  */
 public class CentrifugeRecipe implements Recipe<Container> {
 
@@ -59,6 +59,11 @@ public class CentrifugeRecipe implements Recipe<Container> {
     }
 
     @Override
+    public boolean isSpecial() {
+        return true;
+    }
+
+    @Override
     public RecipeSerializer<?> getSerializer() {
         return Serializer.INSTANCE;
     }
@@ -70,6 +75,11 @@ public class CentrifugeRecipe implements Recipe<Container> {
 
     public Ingredient getInput() {
         return input;
+    }
+
+    @Override
+    public net.minecraft.core.NonNullList<Ingredient> getIngredients() {
+        return net.minecraft.core.NonNullList.of(Ingredient.EMPTY, input);
     }
 
     public ItemStack[] getOutputs() {
@@ -96,7 +106,12 @@ public class CentrifugeRecipe implements Recipe<Container> {
         @Override
         public CentrifugeRecipe fromJson(ResourceLocation recipeId, JsonObject json) {
             Ingredient input = Ingredient.fromJson(GsonHelper.getAsJsonObject(json, "ingredient"));
-            JsonArray results = GsonHelper.getAsJsonArray(json, "results");
+            // The two built-in original LBSM ore recipes explicitly opt in.
+            // A datapack replacing a recipe without this member keeps full
+            // control over its outputs; never infer profiles from Forge tags.
+            String outputKey = com.hbm_m.config.ModClothConfig.get().enableSimpleCentrifugeByproducts
+                    && json.has("simple_byproduct_results") ? "simple_byproduct_results" : "results";
+            JsonArray results = GsonHelper.getAsJsonArray(json, outputKey);
             ItemStack[] outputs = new ItemStack[4];
             for (int i = 0; i < Math.min(results.size(), 4); i++) {
                 JsonObject entry = results.get(i).getAsJsonObject();

@@ -1,0 +1,6 @@
+{
+  "type": "hbm_m:rbmk_irradiation",
+  "ingredient": { "tag": "forge:ingots/u235" },
+  "result": { "item": "hbm_m:neptunium_ingot" },
+  "neutrons": 30000
+}

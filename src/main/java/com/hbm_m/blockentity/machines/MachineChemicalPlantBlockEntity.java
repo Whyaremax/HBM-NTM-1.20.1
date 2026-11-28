@@ -67,7 +67,7 @@ import team.reborn.energy.api.EnergyStorage;
 /**
  * Chemical Plant BlockEntity - порт с 1.7.10.
  * 22 слота, 6 FluidTank (3 input, 3 output), энергия.
- * Логика крафтов - заглушка.
+ * Server-authoritative recipes are processed by MachineModuleChemplant.
  */
 @SuppressWarnings("UnstableApiUsage")
 public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
@@ -99,6 +99,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
     private final FluidTank[] inputTanks = new FluidTank[3];
     private final FluidTank[] outputTanks = new FluidTank[3];
     private boolean tanksDirty = false;
+    private boolean recoveryPaused;
 
     //? if forge {
     private final LazyOptional<IFluidHandler>[] inputTankHandlers = new LazyOptional[3];
@@ -120,19 +121,14 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
     protected final ContainerData data = new ContainerData() {
         @Override
         public int get(int index) {
-            return switch (index) {
-                case 0 -> module != null ? module.getProgressInt() : 0;
-                case 1 -> module != null ? module.getMaxProgress() : 100;
-                case 2 -> (int) (getEnergyStored() & 0xFFFFFFFFL);
-                case 3 -> (int) ((getEnergyStored() >> 32) & 0xFFFFFFFFL);
-                case 4 -> (int) (getMaxEnergyStored() & 0xFFFFFFFFL);
-                case 5 -> (int) ((getMaxEnergyStored() >> 32) & 0xFFFFFFFFL);
-                case 6 -> module != null && module.getDidProcess() ? 1 : 0;
-                default -> 0;
-            };
+            if (index >= 0 && index < 2) return com.hbm_m.inventory.menu.ContainerDataCodec.word(module != null ? module.getProgressInt() : 0, index);
+            if (index < 4 && index >= 2) return com.hbm_m.inventory.menu.ContainerDataCodec.word(module != null ? module.getMaxProgress() : 100, index - 2);
+            if (index < 8 && index >= 4) return com.hbm_m.inventory.menu.ContainerDataCodec.word(getEnergyStored(), index - 4);
+            if (index < 12 && index >= 8) return com.hbm_m.inventory.menu.ContainerDataCodec.word(getMaxEnergyStored(), index - 8);
+            return index == 12 && module != null && module.getDidProcess() ? 1 : 0;
         }
         @Override public void set(int index, int value) {}
-        @Override public int getCount() { return 7; }
+        @Override public int getCount() { return 13; }
     };
 
     @Override
@@ -250,7 +246,8 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
 
         entity.chargeFromBattery();
         entity.upgradeManager.checkSlots(entity.inventory, SLOT_UPGRADE_START, SLOT_UPGRADE_END, VALID_UPGRADES);
-        entity.transferFluidsFromItems();
+        entity.module.syncTankConfigurationToRecipe(level);
+        if (!entity.recoveryPaused) entity.transferFluidsFromItems();
         entity.transferFluidsToItems();
 
         if (level.getGameTime() % 10L == 0L) {
@@ -265,7 +262,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         double pow = 1.0 - 0.25 * p + s + (10.0 / 3.0) * o;
 
         ItemStack blueprint = entity.inventory.getStackInSlot(SLOT_SCHEMATIC);
-        boolean dirty = entity.module.updateAndGetDirty(speed, pow, true, blueprint);
+        boolean dirty = entity.module.updateAndGetDirty(speed, pow, !entity.recoveryPaused, blueprint);
 
         if (entity.module.getDidProcess()) {
             ItemStack maybeSword = entity.inventory.getStackInSlot(SLOT_BATTERY);
@@ -290,6 +287,8 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         return module;
     }
 
+    public ContainerData getMenuData() { return data; }
+
     // =====================================================================================
     // IFluidStandardTransceiverMK2 — нативное участие в MK2-сети.
     // Контроллер сам не подписывается на трубы (он живёт внутри мультиблока);
@@ -297,10 +296,12 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
     // =====================================================================================
 
     @Override
-    public FluidTank[] getReceivingTanks() { return inputTanks; }
+    public FluidTank[] getReceivingTanks() { return java.util.Arrays.copyOf(inputTanks, getActiveFluidInputSlotCount()); }
 
     @Override
-    public FluidTank[] getSendingTanks() { return outputTanks; }
+    public FluidTank[] getSendingTanks() {
+        return recoveryPaused ? new FluidTank[]{outputTanks[0], outputTanks[1], outputTanks[2], inputTanks[0], inputTanks[1], inputTanks[2]} : outputTanks;
+    }
 
     @Override
     public FluidTank[] getAllTanks() {
@@ -325,10 +326,19 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
      * становятся сетевыми стоками и размазывают воду между слотами). 0 если рецепт не выбран или не содержит жидкостей.
      */
     public int getActiveFluidInputSlotCount() {
-        if (level == null) return 0;
+        if (level == null || recoveryPaused) return 0;
         ChemicalPlantRecipe r = module.peekRecipe(level);
         if (r == null) return 0;
         return Math.min(3, r.getFluidInputs().size());
+    }
+    private boolean acceptsInputFluid(int index, Fluid fluid, int pressure) {
+        if (level == null || recoveryPaused || index < 0 || index >= 3) return false;
+        ChemicalPlantRecipe recipe = module.peekRecipe(level);
+        if (recipe == null || index >= recipe.getFluidInputs().size()) return false;
+        var required = recipe.getFluidInputs().get(index);
+        Fluid expected = BuiltInRegistries.FLUID.get(required.fluidId());
+        return required.acceptsPressure(pressure) && com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(expected, fluid)
+                && IFluidStandardReceiverMK2.receiverTankMatches(inputTanks[index], fluid, pressure);
     }
 
     @Override
@@ -337,7 +347,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         int n = getActiveFluidInputSlotCount();
         for (int i = 0; i < n; i++) {
             FluidTank t = inputTanks[i];
-            if (!IFluidStandardReceiverMK2.receiverTankMatches(t, fluid, pressure)) continue;
+            if (!acceptsInputFluid(i, fluid, pressure)) continue;
             amount += (long) Math.max(0, t.getMaxFill() - t.getFill());
         }
         return amount;
@@ -351,14 +361,14 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         int n = getActiveFluidInputSlotCount();
         int tanksMatching = 0;
         for (int i = 0; i < n; i++) {
-            if (IFluidStandardReceiverMK2.receiverTankMatches(inputTanks[i], fluid, pressure)) tanksMatching++;
+            if (acceptsInputFluid(i, fluid, pressure)) tanksMatching++;
         }
         long remain = amount;
         if (tanksMatching > 1 && remain > 0) {
             long share = (long) Math.floor((double) remain / tanksMatching);
             for (int i = 0; i < n; i++) {
                 FluidTank t = inputTanks[i];
-                if (!IFluidStandardReceiverMK2.receiverTankMatches(t, fluid, pressure)) continue;
+                if (!acceptsInputFluid(i, fluid, pressure)) continue;
                 long got = IFluidStandardReceiverMK2.receiverFillReceivingTankMb(t, fluid, Math.min(share, remain));
                 remain -= got;
                 if (remain <= 0) return 0L;
@@ -367,7 +377,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         if (remain > 0) {
             for (int i = 0; i < n; i++) {
                 FluidTank t = inputTanks[i];
-                if (!IFluidStandardReceiverMK2.receiverTankMatches(t, fluid, pressure)) continue;
+                if (!acceptsInputFluid(i, fluid, pressure)) continue;
                 long got = IFluidStandardReceiverMK2.receiverFillReceivingTankMb(t, fluid, remain);
                 remain -= got;
                 if (remain <= 0) break;
@@ -383,7 +393,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         int n = getActiveFluidInputSlotCount();
         for (int i = 0; i < n; i++) {
             FluidTank t = inputTanks[i];
-            if (!IFluidStandardReceiverMK2.receiverTankMatches(t, fluid, t.getPressure())) continue;
+            if (!acceptsInputFluid(i, fluid, t.getPressure())) continue;
             int pr = t.getPressure();
             if (pr < lowest) lowest = pr;
             if (pr > highest) highest = pr;
@@ -566,15 +576,24 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
     }
 
     public void setSelectedRecipe(@Nullable ResourceLocation recipeId) {
-        module.setSelectedRecipe(recipeId);
-        if (level != null && !level.isClientSide) {
-            module.syncTankConfigurationToRecipe(level);
-        }
-        setChanged();
-        if (level != null && !level.isClientSide) {
-            sendUpdateToClient();
-        }
+        trySetSelectedRecipe(recipeId);
     }
+    /** Keep the published void API while giving authenticated controls an exact acceptance result. */
+    public boolean trySetSelectedRecipe(@Nullable ResourceLocation recipeId) {
+        if (level == null || level.isClientSide) return false;
+        if (recipeId != null) {
+            var candidate = level.getRecipeManager().byKey(recipeId).orElse(null);
+            if (!(candidate instanceof ChemicalPlantRecipe chemical) || !module.canSetupTanks(chemical)) return false;
+        }
+        if (!java.util.Objects.equals(recipeId, getSelectedRecipeId()) || recoveryPaused != (recipeId == null)) module.setSelectedRecipe(recipeId);
+        recoveryPaused = recipeId == null;
+        module.setAutoDiscoveryEnabled(!recoveryPaused);
+        module.syncTankConfigurationToRecipe(level);
+        setChanged();
+        sendUpdateToClient();
+        return true;
+    }
+    public boolean isRecoveryPaused() { return recoveryPaused; }
 
     public int getProgress() {
         return module.getProgressInt();
@@ -606,6 +625,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
             tag.put("outputTank" + i, outputTanks[i].writeNBT(new CompoundTag()));
         }
         tag.putBoolean("didProcess", module.getDidProcess());
+        tag.putBoolean("chemicalRecoveryPaused", recoveryPaused);
         module.writeNBT(tag);
         // anim/prevAnim только на клиенте — не писать в NBT: иначе при каждом sync с сервера (0,0) сбрасывают интерполяцию.
     }
@@ -618,6 +638,8 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
             if (tag.contains("outputTank" + i)) outputTanks[i].readNBT(tag.getCompound("outputTank" + i));
         }
         module.readNBT(tag);
+        recoveryPaused = tag.getBoolean("chemicalRecoveryPaused");
+        module.setAutoDiscoveryEnabled(!recoveryPaused);
         // didProcess хранится отдельно от module.writeNBT(); нужен на клиенте для звука/анимации.
         module.didProcess = tag.getBoolean("didProcess");
     }
@@ -642,12 +664,12 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
     }
 
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+    public @NotNull <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.FLUID_HANDLER) {
             if (side == null || side.getAxis().isHorizontal()) return combinedFluidHandler.cast();
             return (LazyOptional<T>) EMPTY_CAP;
         }
-        return super.getCapability(cap, side);
+        return super.getMachineCapability(cap, side);
     }
 
     @Override
@@ -677,9 +699,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
 
         @Override
         public boolean isFluidValid(int tank, net.minecraftforge.fluids.FluidStack stack) {
-            if (tank >= 3) return false;
-            if (tank >= be.getActiveFluidInputSlotCount()) return false;
-            return true;
+            return !stack.isEmpty() && be.acceptsInputFluid(tank, stack.getFluid(), 0);
         }
 
         // Естественная фильтрация по рецепту:
@@ -691,6 +711,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
             int bound = be.getActiveFluidInputSlotCount();
             for (int i = 0; i < bound; i++) {
                 FluidTank tank = be.inputTanks[i];
+                if (!be.acceptsInputFluid(i, resource.getFluid(), 0)) continue;
                 Fluid configured = tank.getConfiguredFluid();
                 if (configured == Fluids.EMPTY || configured == ModFluids.NONE.getSource()) continue;
                 if (!com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(configured, resource.getFluid())) continue;
@@ -698,7 +719,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
                 if (space <= 0) continue;
                 int toFill = Math.min(resource.getAmount(), space);
                 if (action.execute()) {
-                    tank.fillMb(resource.getFluid(), toFill);
+                    toFill = tank.fillMb(resource.getFluid(), toFill);
                     be.setChanged();
                 }
                 return toFill;
@@ -709,18 +730,20 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         @Override
         public net.minecraftforge.fluids.FluidStack drain(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
             if (resource.isEmpty()) return net.minecraftforge.fluids.FluidStack.EMPTY;
-            for (int i = 0; i < 3; i++) {
-                FluidTank tank = be.outputTanks[i];
+            for (FluidTank tank : be.getSendingTanks()) {
                 if (tank.isEmpty()) continue;
                 if (!com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(tank.getStoredFluid(), resource.getFluid())) continue;
                 int available = tank.getFluidAmountMb();
                 int toDrain = Math.min(resource.getAmount(), available);
                 if (toDrain <= 0) continue;
+                // A complete drain empties the tank's stored type. Capture the
+                // exported substance before mutation so the final batch is
+                // returned rather than silently disappearing as EMPTY.
+                Fluid normalized = com.hbm_m.api.fluids.VanillaFluidEquivalence.forVanillaContainerFill(tank.getStoredFluid());
                 if (action.execute()) {
                     tank.drainMb(toDrain);
                     be.setChanged();
                 }
-                Fluid normalized = com.hbm_m.api.fluids.VanillaFluidEquivalence.forVanillaContainerFill(tank.getStoredFluid());
                 return new net.minecraftforge.fluids.FluidStack(normalized, toDrain);
             }
             return net.minecraftforge.fluids.FluidStack.EMPTY;
@@ -729,17 +752,16 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         @Override
         public net.minecraftforge.fluids.FluidStack drain(int maxDrain, FluidAction action) {
             if (maxDrain <= 0) return net.minecraftforge.fluids.FluidStack.EMPTY;
-            for (int i = 0; i < 3; i++) {
-                FluidTank tank = be.outputTanks[i];
+            for (FluidTank tank : be.getSendingTanks()) {
                 if (tank.isEmpty()) continue;
                 int available = tank.getFluidAmountMb();
                 int toDrain = Math.min(maxDrain, available);
                 if (toDrain <= 0) continue;
+                Fluid normalized = com.hbm_m.api.fluids.VanillaFluidEquivalence.forVanillaContainerFill(tank.getStoredFluid());
                 if (action.execute()) {
                     tank.drainMb(toDrain);
                     be.setChanged();
                 }
-                Fluid normalized = com.hbm_m.api.fluids.VanillaFluidEquivalence.forVanillaContainerFill(tank.getStoredFluid());
                 return new net.minecraftforge.fluids.FluidStack(normalized, toDrain);
             }
             return net.minecraftforge.fluids.FluidStack.EMPTY;

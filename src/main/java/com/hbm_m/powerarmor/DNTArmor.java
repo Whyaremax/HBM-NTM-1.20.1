@@ -1,67 +1,77 @@
 package com.hbm_m.powerarmor;
 
+import com.hbm_m.damagesource.ModDamageTypes;
+import com.hbm_m.item.tools_and_armor.ModArmorMaterials;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
-/**
- * Dineutronium (DNT) Power Armor.
- *
- * This is the 1.20.1 counterpart of the 1.7.10 {@code ArmorDNT} class:
- * - Uses power-armor energy pipeline (ModPowerArmorItem + PowerArmorSpecs)
- * - Protection values are based on the original DNS/DNT role: extreme late‑game set,
- *   with very strong general and explosion resistance.
- * - Active movement/jetpack behaviour is handled by the generic FSB/power‑armor systems;
- *   if/when a dedicated jetpack controller is ported, it should hook into this set via specs.
- */
-public class DNTArmor extends ModPowerArmorItem {
+/** Original powered Nano Suit, distinct from its passive material and radiation protection. */
+public final class DNTArmor extends SealedPowerArmorItem {
+    public static final float EXPLOSION_FRACTION = .001F;
+    private static final AttributeModifier SPRINT = new AttributeModifier(
+            UUID.fromString("6ab858ba-d712-485c-bae9-e5e765fc555a"), "HBM DNT sprint", .25,
+            AttributeModifier.Operation.ADDITION);
+    private static final PowerArmorSpecs SPECS = new PowerArmorSpecs(1_000_000_000, 1_000_000, 115, 100_000)
+            .setFeatures(true, true, true, true)
+            .setSounds("hbm_m:step.metal", "hbm_m:step.iron_jump", "hbm_m:step.iron_land")
+            .addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20, 9, true, false))
+            .addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 20, 7, true, false))
+            .addEffect(new MobEffectInstance(MobEffects.JUMP, 20, 2, true, false));
 
-    /**
-     * DNT power armor specifications.
-     *
-     * Energy numbers are taken directly from 1.7.10 ArmorDNT (DNS set):
-     *  - capacity   = 1_000_000_000
-     *  - maxReceive = 1_000_000
-     *  - drain      = 115
-     *  - consumption= 100_000
-     *
-     * Protection is intentionally stronger than T51/AJR, matching the original
-     * "endgame tank" design: very high explosion and "other" resistance.
-     */
-    public static final PowerArmorSpecs DNT_SPECS = new PowerArmorSpecs(
-            1_000_000_000L, // Capacity
-            1_000_000L,     // Max receive (charge rate)
-            115L,           // Passive drain per tick
-            100_000L        // Consumption per damage point
-    )
-            // Rough port of the original DNS/DNT role:
-            //  - excellent explosion + generic protection
-            //  - full fall damage immunity (with energy)
-            .setProtection(
-                    0F, 1.0F,     // Fall: DT=0,  DR=100%
-                    20F, 0.90F,   // Explosion: high DT/DR
-                    5F, 0.5F,     // Kinetic: strong physical
-                    5F, 0.5F,     // Projectile: same as kinetic
-                    5F, 0.75F,    // Fire: near‑immunity
-                    2F, 0.5F,     // Cold
-                    2F, 0.5F,     // Radiation
-                    10F, 0.75F    // Energy / "other"
-            )
-            // Full‑set mobility and utility:
-            //  - high dash count to emulate the original mobility focus
-            //  - step height slightly increased
-            .setMovement(0.5F, 4)
-            // Core FSB features: VATS, thermal, hard landing, Geiger HUD
-            .setFeatures(true, true, true, true, true)
-            // Passive Strength and Speed buffs (mirrors high‑tier feel)
-            .addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 100, 2, true, false))
-            .addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 1, true, false))
-            .setStepSound("hbm_m:step.metal")
-            .setJumpSound("hbm_m:step.iron_jump")
-            .setFallSound("hbm_m:step.iron_land");
+    public DNTArmor(Type type) { super(ModArmorMaterials.DNT, type, SPECS); }
 
-    public DNTArmor(ArmorMaterial material, Type type, Properties properties) {
-        super(material, type, properties, DNT_SPECS);
+    public static boolean hasPoweredDntSet(Player player) {
+        return player.isAlive() && !player.isSpectator() && player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof DNTArmor
+                && hasFSBArmor(player);
+    }
+
+    static boolean bypassesSuit(DamageSource source) {
+        // Modern administrative kills, void removal, and advanced digamma recovery stay meaningful.
+        return source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(ModDamageTypes.DIGAMMA);
+    }
+
+    static boolean isBlast(DamageSource source) {
+        return source.is(DamageTypeTags.IS_EXPLOSION) || source.is(ModDamageTypes.NUCLEAR_BLAST)
+                || source.is(ModDamageTypes.TAU_BLAST) || source.is(ModDamageTypes.BLAST);
+    }
+
+    static void payForBlast(Player player, float leakage) {
+        if (leakage <= 0) return;
+        // Original armor wear divided the already attenuated hit by four (at least one wear point).
+        double wear = Math.max(1, Math.floor(leakage / 4D));
+        for (var stack : player.getArmorSlots()) if (stack.getItem() instanceof DNTArmor armor)
+            armor.dischargeBattery(stack, (long) Math.min(Long.MAX_VALUE, wear * armor.consumption));
+    }
+
+    public static void updateSprint(Player player) {
+        var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) return;
+        boolean active = player.isSprinting() && hasPoweredDntSet(player);
+        boolean installed = speed.getModifier(SPRINT.getId()) != null;
+        if (active && !installed) speed.addTransientModifier(SPRINT);
+        else if (!active && installed) speed.removeModifier(SPRINT.getId());
+    }
+
+    @Override public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
+        tooltip.add(Component.translatable("tooltip.hbm_m.dnt.protection").withStyle(ChatFormatting.AQUA));
+        if (getEquipmentSlot() == EquipmentSlot.FEET)
+            tooltip.add(Component.translatable("tooltip.hbm_m.dnt.rocket_boots",
+                    Component.keybind("key.jump"), Component.keybind("key.sneak"), Component.keybind("key.hbm_m.lunar_jetpack"))
+                    .withStyle(ChatFormatting.GRAY));
     }
 }
-

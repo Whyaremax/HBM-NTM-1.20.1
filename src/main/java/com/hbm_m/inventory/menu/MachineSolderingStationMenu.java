@@ -7,6 +7,8 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -17,17 +19,22 @@ import net.minecraftforge.items.SlotItemHandler;
 public class MachineSolderingStationMenu extends AbstractContainerMenu {
 
     private final MachineSolderingStationBlockEntity blockEntity;
+    private final ContainerData data;
 
     /** First player-inventory slot index (after all machine slots). */
     private static final int MACHINE_SLOTS = MachineSolderingStationBlockEntity.SLOTS; // 11
 
     public MachineSolderingStationMenu(int id, Inventory inv, FriendlyByteBuf buf) {
-        this(id, inv, getBlockEntity(inv, buf));
+        this(id, inv, getBlockEntity(inv, buf),new SimpleContainerData(16));
     }
 
     public MachineSolderingStationMenu(int id, Inventory inv, MachineSolderingStationBlockEntity be) {
+        this(id,inv,be,be.getData());
+    }
+    private MachineSolderingStationMenu(int id, Inventory inv, MachineSolderingStationBlockEntity be,ContainerData data) {
         super(ModMenuTypes.SOLDERING_STATION_MENU.get(), id);
         this.blockEntity = be;
+        this.data=data;checkContainerDataCount(data,16);addDataSlots(data);
 
         //? if forge {
         var h = be.getItemHandler();
@@ -42,10 +49,11 @@ public class MachineSolderingStationMenu extends AbstractContainerMenu {
         addSlot(new SlotItemHandler(h, 6, 107, 27) {
             @Override public boolean mayPlace(ItemStack s) { return false; }
         });
-        addSlot(new SlotItemHandler(h, 7, 152, 72)); // Battery
-        addSlot(new SlotItemHandler(h, 8,  17, 63)); // Fluid-ID
-        addSlot(new SlotItemHandler(h, 9,  89, 63)); // Upgrade 1
-        addSlot(new SlotItemHandler(h, 10, 107, 63)); // Upgrade 2
+        addSlot(new SlotItemHandler(h, 7, 152, 72){@Override public int getMaxStackSize(){return 1;}@Override public boolean mayPlace(ItemStack stack){return com.hbm_m.api.energy.ItemEnergyAccess.getHbmProvider(stack).isPresent();}}); // Functional battery
+        addSlot(new SlotItemHandler(h, 8,  17, 63){@Override public int getMaxStackSize(){return 1;}@Override public boolean mayPlace(ItemStack stack){return stack.getItem() instanceof com.hbm_m.item.liquids.FluidIdentifierItem;}}); // Fluid-ID
+        // Original positions are retained, but upgrade effects are not ported. Legacy contents remain recoverable.
+        addSlot(new SlotItemHandler(h, 9,  89, 63){@Override public boolean mayPlace(ItemStack stack){return false;}});
+        addSlot(new SlotItemHandler(h, 10, 107, 63){@Override public boolean mayPlace(ItemStack stack){return false;}});
         //?}
 
         // ── Player inventory (11-37) ─────────────────────────────────────────
@@ -70,10 +78,17 @@ public class MachineSolderingStationMenu extends AbstractContainerMenu {
     }
 
     public MachineSolderingStationBlockEntity getBlockEntity() { return blockEntity; }
+    public long getEnergyStored(){return ContainerDataCodec.readLong(data,0);}
+    public long getMaxEnergyStored(){return ContainerDataCodec.readLong(data,4);}
+    public int getProgress(){return (data.get(8)&65535)|((data.get(9)&65535)<<16);}
+    public int getMaxProgress(){return (data.get(10)&65535)|((data.get(11)&65535)<<16);}
+    public boolean isCollisionPrevention(){return data.get(12)!=0;}
+    public boolean isActive(){return data.get(14)!=0;}
 
     @Override
     public boolean stillValid(Player player) {
-        return blockEntity.getLevel() == player.level()
+        var level=blockEntity.getLevel();var pos=blockEntity.getBlockPos();
+        return level == player.level()&&!player.isSpectator()&&!blockEntity.isRemoved()&&level.hasChunkAt(pos)&&level.getBlockEntity(pos)==blockEntity
             && player.distanceToSqr(blockEntity.getBlockPos().getCenter()) <= 64;
     }
 
@@ -82,8 +97,9 @@ public class MachineSolderingStationMenu extends AbstractContainerMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         ItemStack result = ItemStack.EMPTY;
+        if(index<0||index>=slots.size())return result;
         Slot slot = slots.get(index);
-        if (slot == null || !slot.hasItem()) return result;
+        if (!slot.hasItem()||!slot.mayPickup(player)) return result;
 
         ItemStack stack = slot.getItem();
         result = stack.copy();
@@ -103,6 +119,8 @@ public class MachineSolderingStationMenu extends AbstractContainerMenu {
 
         if (stack.isEmpty()) slot.set(ItemStack.EMPTY);
         else slot.setChanged();
+        if(stack.getCount()==result.getCount())return ItemStack.EMPTY;
+        slot.onTake(player,stack);
         return result;
     }
 }

@@ -75,6 +75,7 @@ public class AnvilMenu extends AbstractContainerMenu {
 
         if (index == 38) {
             // Выходной слот - переносим в инвентарь
+            if (!sourceSlot.mayPickup(player)) return ItemStack.EMPTY;
             if (!this.moveItemStackTo(sourceStack, 0, 36, true)) {
                 return ItemStack.EMPTY;
             }
@@ -212,6 +213,11 @@ public class AnvilMenu extends AbstractContainerMenu {
         @Override
         public boolean mayPlace(@NotNull ItemStack stack) {
             return false;
+        }
+
+        @Override
+        public boolean mayPickup(@NotNull Player player) {
+            return blockEntity.mayTakeCombineOutput(player);
         }
 
         @Override

@@ -1,0 +1,8 @@
+{
+  "parent":"hbm_m:item/dieselsuit_armor", "loader":"hbm_m:dieselsuit_armor_parts", "model":"hbm_m:models/armor/dieselsuit.obj",
+  "display": {
+    "gui":{"rotation":[0,180,180],"translation":[0,-5,0],"scale":[0.034,0.034,0.034]},
+    "fixed":{"rotation":[0,180,180],"translation":[0,-5,0],"scale":[0.034,0.034,0.034]},
+    "ground":{"rotation":[30,225,-180],"translation":[0,1,0],"scale":[0.03,0.03,0.03]}
+  }
+}

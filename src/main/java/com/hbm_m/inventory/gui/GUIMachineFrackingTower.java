@@ -5,9 +5,7 @@ import java.util.List;
 
 import org.jetbrains.annotations.NotNull;
 
-import com.hbm_m.api.fluids.HbmFluidRegistry;
 import com.hbm_m.blockentity.machines.MachineFrackingTowerBlockEntity;
-import com.hbm_m.client.gui.FluidGuiRendering;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
 import com.hbm_m.inventory.menu.MachineFrackingTowerMenu;
 import com.hbm_m.main.MainRegistry;
@@ -17,8 +15,6 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.level.material.Fluid;
-import dev.architectury.fluid.FluidStack;
 
 /**
  * GUI Screen для Fracking Tower (Гидроразрывная вышка).
@@ -141,7 +137,7 @@ public class GUIMachineFrackingTower extends AbstractContainerScreen<MachineFrac
         // Название машины
         Component name = this.blockEntity != null 
                 ? this.blockEntity.getDisplayName() 
-                : Component.translatable("container.frackingTower");
+                : Component.translatable("container.hbm_m.fracking_tower");
         
         graphics.drawString(this.font, name, 
                 this.imageWidth / 2 - this.font.width(name) / 2, 6, 0x404040, false);
@@ -276,30 +272,7 @@ public class GUIMachineFrackingTower extends AbstractContainerScreen<MachineFrac
      * Жидкость рендерится снизу вверх.
      */
     private void renderFluidTank(GuiGraphics graphics, int x, int y, int width, int height, FluidTank tank) {
-        Fluid fluid = tank.getStoredFluid();
-        int amountMb = tank.getFluidAmountMb();
-        int capacityMb = tank.getCapacityMb();
-        if (fluid == net.minecraft.world.level.material.Fluids.EMPTY || amountMb <= 0 || capacityMb <= 0) return;
-
-        int fillHeight = (int) (height * (float) amountMb / (float) capacityMb);
-        if (fillHeight <= 0) return;
-
-        int tintColor = HbmFluidRegistry.getTintColor(fluid) & 0xFFFFFF;
-        float r = ((tintColor >> 16) & 0xFF) / 255.0f;
-        float g = ((tintColor >> 8) & 0xFF) / 255.0f;
-        float b = (tintColor & 0xFF) / 255.0f;
-
-        ResourceLocation texture = FluidGuiRendering.guiTexturePngForFluid(fluid, FluidStack.create(fluid, (long) amountMb));
-        if (texture == null) return;
-
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(r, g, b, 1.0f);
-
-        FluidGuiRendering.renderTiledFluid(graphics, texture, x, y - fillHeight, width, fillHeight);
-
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        tank.renderTank(graphics, x, y - height, width, height);
     }
 
     /**

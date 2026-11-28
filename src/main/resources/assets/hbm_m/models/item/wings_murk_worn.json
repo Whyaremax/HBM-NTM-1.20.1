@@ -1,0 +1,11 @@
+{
+  "loader": "hbm_m:steam_facility_loader",
+  "parts": ["LeftBase", "LeftTip", "RightBase", "RightTip"],
+  "model": "hbm_m:models/armor/murk_wings.obj",
+  "flip_v": true,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "hbm_m:block/armor/wings_murk",
+    "default": "hbm_m:block/armor/wings_murk"
+  }
+}

@@ -4,6 +4,19 @@
 /.gradle/
 /run/
 /run-data/
+/run-gametest*/
+/run-client-smoke/
+/run-client-smoke-dark-fusion/
+/run-client-smoke-fluid-appearance/
+/run-client-smoke-template-folder/
+/run-client-smoke-rbmk-polish/
+/run-client-smoke-respirator/
+/run-client-smoke-ppe-transplant/
+/run-client-smoke-turbine-pipe/
+/run-client-smoke-turbine-pipe-shader/
+/run-restart-smoke/
+/run-restart-smoke-dfc/
+/run-release-jar-smoke/
 
 # ================= IDE Specific =================
 # Файлы настроек для разных сред разработки.
@@ -103,5 +116,7 @@ forge*changelog.txt
 desktop.ini
 HBM-Modernized.code-workspace
 java_pid*
+__pycache__/
+*.py[cod]
 AGENTS.md
 libs/

@@ -458,6 +458,11 @@ public class DoorRenderer extends AbstractPartBasedRenderer<DoorBlockEntity, Bak
         }
     }
 
+    private static final boolean SMOKE_SILO = Boolean.getBoolean("hbm_m.extendedSiloOnly");
+    public static float smokeSiloAngle;
+    public static BlockPos smokeSiloPosition;
+    private static final float[] smokeSiloRotation = new float[3];
+
     private void renderHierarchyVbo(String partName, boolean child, DoorBlockEntity be, 
                                     DoorBakedModel model, DoorDecl doorDecl,
                                     float openTicks, PoseStack poseStack, int packedLight, 
@@ -477,6 +482,11 @@ public class DoorRenderer extends AbstractPartBasedRenderer<DoorBlockEntity, Bak
             String doorType = getDoorTypeKey(doorDecl);
             String geomCacheKey = "geom_" + doorType + "_" + getSelectionCacheKey(selection) + "_" + partName;
             if (partModel != null && partHasGeometry(partModel, partName, geomCacheKey)) {
+                if (SMOKE_SILO && doorDecl.isSiloHatch() && "Hatch".equals(partName)) {
+                    doorDecl.getRotation(partName, openTicks, smokeSiloRotation, selection);
+                    smokeSiloAngle = smokeSiloRotation[0];
+                    smokeSiloPosition = blockPos;
+                }
                 String partCacheKey = getPartCacheKey(doorType, partName, selection);
 
                 boolean useBatching = ModClothConfig.useInstancedBatching();

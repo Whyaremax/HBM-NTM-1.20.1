@@ -1,0 +1,4 @@
+{
+  "structures": [{ "structure": "hbm_m:meteor_vault", "weight": 1 }],
+  "placement": { "type": "minecraft:random_spread", "spacing": 40, "separation": 14, "salt": 56491327 }
+}

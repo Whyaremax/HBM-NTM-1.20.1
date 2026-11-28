@@ -1,0 +1,11 @@
+{
+  "loader": "forge:obj",
+  "model": "hbm_m:models/entity/back_tesla.obj",
+  "flip_v": true,
+  "detect_cullable_faces": false,
+  "emissive_ambient": false,
+  "textures": {
+    "skin": "hbm_m:block/back_tesla_model",
+    "particle": "hbm_m:block/back_tesla_model"
+  }
+}

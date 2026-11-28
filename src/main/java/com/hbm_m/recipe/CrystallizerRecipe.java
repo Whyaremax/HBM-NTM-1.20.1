@@ -64,7 +64,9 @@ public class CrystallizerRecipe {
      * хватит ли его на крафт.
      */
     public boolean matchesInput(ItemStack stack) {
-        return input.test(stack);
+        // Forge represents unresolved tags with a named Barrier stack for JEI.
+        // It is diagnostic metadata, never a processable material.
+        return !stack.is(net.minecraft.world.item.Items.BARRIER) && input.test(stack);
     }
 
     /**

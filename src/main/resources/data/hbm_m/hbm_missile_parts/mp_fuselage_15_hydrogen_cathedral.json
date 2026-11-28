@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "type": "fuselage",
+  "top": "15",
+  "bottom": "15",
+  "health": 50.0,
+  "rarity": "uncommon",
+  "legacy_field": "mp_fuselage_15_hydrogen_cathedral",
+  "fuel": "hydrogen",
+  "capacity": 15000.0,
+  "title": "Unholy Cathedral",
+  "author": "Satan"
+}

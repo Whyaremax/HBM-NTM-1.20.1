@@ -1,0 +1,10 @@
+{
+  "format_version": 1,
+  "type": "fins",
+  "top": "15",
+  "bottom": "15",
+  "health": 10.0,
+  "rarity": "common",
+  "legacy_field": "mp_stability_15_flat",
+  "inaccuracy": 0.5
+}

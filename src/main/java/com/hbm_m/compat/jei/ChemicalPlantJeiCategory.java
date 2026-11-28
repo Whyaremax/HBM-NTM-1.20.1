@@ -117,7 +117,12 @@ public class ChemicalPlantJeiCategory extends JeiGenericRecipeCategory<ChemicalP
                     positions[slotIndex][0] + inputXOffset, positions[slotIndex][1])
                     .setFluidRenderer(FLUID_RENDERER_CAPACITY, false, 16, 16)
                     .setCustomRenderer(ForgeTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 16))
-                    .addIngredient(ForgeTypes.FLUID_STACK, FluidStackHooksForge.toForge(fluid));
+                    .addIngredient(ForgeTypes.FLUID_STACK, FluidStackHooksForge.toForge(fluid))
+                    .addTooltipCallback((slot, tooltip) -> {
+                        if (fluidInput.pressure() >= 0) tooltip.add(net.minecraft.network.chat.Component.translatable(
+                                "tooltip.hbm_m.recipe_pressure", fluidInput.pressure()));
+                        com.hbm_m.inventory.gui.ChemicalPlantRecipeTooltips.appendElectricalHeating(tooltip, recipe);
+                    });
             slotIndex++;
         }
     }
@@ -146,7 +151,8 @@ public class ChemicalPlantJeiCategory extends JeiGenericRecipeCategory<ChemicalP
                     positions[slotIndex][0] + outputXOffset, positions[slotIndex][1])
                     .setFluidRenderer(FLUID_RENDERER_CAPACITY, false, 16, 16)
                     .setCustomRenderer(ForgeTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 16))
-                    .addIngredient(ForgeTypes.FLUID_STACK, FluidStackHooksForge.toForge(fluid));
+                    .addIngredient(ForgeTypes.FLUID_STACK, FluidStackHooksForge.toForge(fluid))
+                    .addTooltipCallback((slot, tooltip) -> com.hbm_m.inventory.gui.ChemicalPlantRecipeTooltips.appendElectricalHeating(tooltip, recipe));
             slotIndex++;
         }
     }

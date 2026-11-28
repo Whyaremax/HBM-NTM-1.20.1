@@ -740,6 +740,8 @@ public class InstancedStaticPartRenderer extends AbstractGpuMesh
         return instanceCount;
     }
 
+    public int capacity() { return maxInstances; }
+
     public void setMdiTraceTag(@Nullable String tag) {
         this.mdiTraceTag = tag;
     }

@@ -39,7 +39,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.fluids.FluidUtil;
+import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
 
@@ -91,9 +91,10 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
     private static final int SLOT_COUNT = 8;
     private static final long MAX_POWER = 1_000_000;
     private static final long MAX_RECEIVE = 1_000;
-    private static final int TANK_CAPACITY = 8_000;
+    public static final int TANK_CAPACITY = 8_000;
     private static final int DEFAULT_DURATION = 600;
     private static final int BASE_POWER_PER_TICK = 1_000;
+    private static final int ENERGY_SYNC_INTERVAL = 10;
 
     private final FluidTank tank = new FluidTank(TANK_CAPACITY) {
         @Override
@@ -105,13 +106,18 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         }
     };
     //? if forge {
-    // FluidTank itself is NOT an IFluidHandler; it exposes Forge handler via getCapability().
-    private final LazyOptional<IFluidHandler> tankHandler = tank.getCapability();
+    // Keep the internal store alive while rebuilding only the exposed port.
+    private final IFluidHandler tankHandler = tank.getCapability().orElseThrow(IllegalStateException::new);
+    private int fluidPortEpoch;
+    private LazyOptional<IFluidHandler> fluidPort = newFluidPort();
+    private LazyOptional<IEnergyStorage> inspectionEnergy = LazyOptional.of(InspectionEnergy::new);
     //?}
 
     private int progress = 0;
     private int duration = DEFAULT_DURATION;
+    private final com.hbm_m.inventory.UpgradeManager effectUpgrades=new com.hbm_m.inventory.UpgradeManager();
     private boolean isOn = false;
+    private long lastSyncedEnergy;
 
     // Client-side visual state for the rotating center part.
     public float angle = 0.0F;
@@ -178,7 +184,6 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
                     entity.processItem(recipe);
                 }
                 entity.setChanged();
-                entity.sendUpdateToClient();
             } else {
                 if (entity.progress != 0) {
                     entity.progress = 0;
@@ -192,8 +197,13 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
             }
         }
 
-        // Обновим клиента, если поменялся статус "вкл/выкл" (для рендера и индикаторов).
-        if (wasOn != entity.isOn) {
+        // Idle charging needs a client update even without a recipe or an open menu.
+        long stored = entity.getEnergyStored();
+        boolean energyChanged = stored != entity.lastSyncedEnergy
+                && (stored == 0 || entity.lastSyncedEnergy == 0 || stored == entity.getMaxEnergyStored()
+                || level.getGameTime() % ENERGY_SYNC_INTERVAL == 0);
+        if (entity.isOn || wasOn != entity.isOn || energyChanged) {
+            entity.lastSyncedEnergy = stored;
             entity.sendUpdateToClient();
         }
     }
@@ -287,9 +297,9 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
             tank.drainMb(recipe.getAcidAmount());
         }
 
-        // Productivity: шанс не тратить вход. С апгрейдом EFFECT шанс растёт
-        // (пока без апгрейдов — берём базовое значение из рецепта).
-        float freeChance = recipe.getProductivity();
+        // Original TileEntityMachineCrystallizer270: productivity is a
+        // per-EFFECT-level coefficient, NEVER free baseline processing.
+        float freeChance = getFreeChance(recipe);
         if (freeChance <= 0f || level.random.nextFloat() >= freeChance) {
             inventory.getStackInSlot(SLOT_INPUT).shrink(recipe.getInputCount());
         }
@@ -297,12 +307,20 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         setChanged();
     }
 
+    public float getFreeChance(CrystallizerRecipe recipe){
+        effectUpgrades.checkSlots(inventory,SLOT_UPGRADE_1,SLOT_UPGRADE_2,
+                java.util.Map.of(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.EFFECT,3));
+        int efficiency=effectUpgrades.getLevel(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.EFFECT);
+        float coefficient=recipe.getProductivity();
+        return efficiency<=0||!Float.isFinite(coefficient)?0:Math.min(efficiency*coefficient,.99F);
+    }
+
     /**
      * Применяет жидкостный идентификатор из слота 7 к баку.
      *
      * <p>Если в слоте лежит {@link IItemFluidIdentifier} (или {@link FluidIdentifierItem}),
-     * берётся первичный тип жидкости и сравнивается с текущим типом бака. Если они различаются —
-     * бак переключается на новый тип, имеющаяся жидкость сливается.</p>
+     * берётся первичный тип жидкости и сравнивается с текущим типом бака. Новый тип
+     * выбирается только для пустого бака с нулевым давлением; остатки не удаляются.</p>
      *
      * <p>Вызывается каждый тик, поэтому достаточно положить идентификатор в слот один раз
      * (даже на 1 тик): машина переключится мгновенно, после чего идентификатор можно забрать
@@ -322,8 +340,11 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
             return;
         }
 
-        // Переключаем тип бака. Если в нём есть «старая» жидкость — она сливается.
-        tank.assignTypeAndZeroFluid(resolved);
+        // Selection is not disposal. Retained input must be consumed or
+        // explicitly drained before an identifier may retarget an empty P0 tank.
+        if (!tank.isEmpty() || tank.getPressure() != 0 || resolved == Fluids.EMPTY
+                || resolved == ModFluids.NONE.getSource()) return;
+        tank.conform(resolved);
         setChanged();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
@@ -364,8 +385,7 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         if (fillStack.isEmpty()) return;
 
         //? if forge {
-        IFluidHandler tankH = tankHandler.orElse(null);
-        if (tankH == null) return;
+        IFluidHandler tankH = tankHandler;
 
         // Без жидкостного идентификатора бак не принимает ничего — как в оригинале 1.7.10.
         // Если тип бака не задан (Fluids.EMPTY или ModFluids.NONE) — выходим, пусть игрок
@@ -384,38 +404,32 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         var itemHandler = itemCapOpt.orElse(null);
         if (itemHandler == null) return;
 
-        // Сосём из контейнера столько, сколько влезает в бак.
-        net.minecraftforge.fluids.FluidStack drained = itemHandler.drain(
-                tankH.getTankCapacity(0), IFluidHandler.FluidAction.SIMULATE);
-        if (drained.isEmpty()) {
-            // Контейнер уже пуст — пробуем переместить его в выходной слот (со стэкованием).
-            tryMoveContainerToOutput(itemHandler.getContainer(), fillStack);
+        var offer = itemHandler.drain(tankH.getTankCapacity(0), IFluidHandler.FluidAction.SIMULATE);
+        if (offer.isEmpty()) {
+            if (!hasFluid(itemHandler) && canReturnContainer(itemHandler.getContainer())) {
+                returnContainer(itemHandler.getContainer(), fillStack);
+            }
             return;
         }
 
-        int filled = tankH.fill(drained, IFluidHandler.FluidAction.SIMULATE);
-        if (filled <= 0) return; // бак не принимает (другая жидкость / нет места).
-
-        // Реально переливаем filled mB.
-        net.minecraftforge.fluids.FluidStack actuallyDrained = itemHandler.drain(filled, IFluidHandler.FluidAction.EXECUTE);
-        tankH.fill(actuallyDrained, IFluidHandler.FluidAction.EXECUTE);
-
-        // Контейнер мог обновиться (новый NBT, например).
+        int accepted = tankH.fill(offer, IFluidHandler.FluidAction.SIMULATE);
+        if (accepted <= 0) return;
+        // Mutate only the detached, single-item copy until the updated
+        // container has somewhere to go. A failed return must not fill the
+        // tank while leaving the original full item available for another tick.
+        var moved = itemHandler.drain(accepted, IFluidHandler.FluidAction.EXECUTE);
+        if (moved.isEmpty() || moved.getAmount() > accepted || !moved.isFluidEqual(offer)) return;
         ItemStack updatedContainer = itemHandler.getContainer();
-
-        // Если после слива контейнер пуст — выгоняем его в выходной слот.
-        var afterCapOpt = updatedContainer.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER_ITEM);
-        var afterHandler = afterCapOpt.orElse(null);
-        boolean nowEmpty = afterHandler == null
-                || afterHandler.drain(1, IFluidHandler.FluidAction.SIMULATE).isEmpty();
-
+        boolean nowEmpty = !updatedContainer.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM)
+                .map(MachineCrystallizerBlockEntity::hasFluid).orElse(false);
+        if (nowEmpty ? !canReturnContainer(updatedContainer) : fillStack.getCount() != 1) return;
+        if (tankH.fill(moved, IFluidHandler.FluidAction.SIMULATE) != moved.getAmount()) return;
+        tankH.fill(moved, IFluidHandler.FluidAction.EXECUTE);
         if (nowEmpty) {
-            tryMoveContainerToOutput(updatedContainer, fillStack);
+            returnContainer(updatedContainer, fillStack);
         } else {
-            // Контейнер ещё не пустой — оставляем во входном слоте.
             inventory.setStackInSlot(SLOT_FLUID_INPUT, updatedContainer);
         }
-        setChanged();
         //?}
 
         //? if fabric {
@@ -444,58 +458,29 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
     }
 
     //? if forge {
-    /**
-     * Пытается положить опустошённый контейнер в выходной слот.
-     *
-     * <p>Сценарии:</p>
-     * <ul>
-     *   <li>Контейнер исчез (например, ведро в Forge — drain уничтожает ведро) → просто
-     *       убираем 1 предмет из входного слота, в выход ничего не кладём.</li>
-     *   <li>Выходной слот пуст → кладём контейнер туда.</li>
-     *   <li>В выходе уже лежит идентичный пустой контейнер с местом до maxStackSize →
-     *       стэкуем (увеличиваем count).</li>
-     *   <li>В выходе лежит другой предмет или стэк уже полон → не делаем ничего,
-     *       контейнер остаётся во входном слоте до тех пор пока выход не освободится.</li>
-     * </ul>
-     */
-    private void tryMoveContainerToOutput(ItemStack emptyContainer, ItemStack originalFillStack) {
-        // Случай 0 — контейнер исчез.
-        if (emptyContainer.isEmpty()) {
-            ItemStack remaining = originalFillStack.copy();
-            remaining.shrink(1);
-            inventory.setStackInSlot(SLOT_FLUID_INPUT, remaining);
-            return;
+    private static boolean hasFluid(IFluidHandler handler) {
+        for (int i = 0; i < handler.getTanks(); i++) {
+            // Buckets and other whole-container handlers may reject drain(1)
+            // even when full. Inspect the actual fluid in every tank.
+            if (!handler.getFluidInTank(i).isEmpty()) return true;
         }
+        return false;
+    }
 
-        ItemStack outSlot = inventory.getStackInSlot(SLOT_FLUID_OUTPUT);
+    private boolean canReturnContainer(ItemStack container) {
+        if (container.isEmpty()) return true;
+        ItemStack output = inventory.getStackInSlot(SLOT_FLUID_OUTPUT);
+        return (output.isEmpty() || ItemStack.isSameItemSameTags(output, container))
+                && output.getCount() + container.getCount()
+                <= Math.min(container.getMaxStackSize(), inventory.getSlotLimit(SLOT_FLUID_OUTPUT));
+    }
 
-        // Случай 1 — выход пустой.
-        if (outSlot.isEmpty()) {
-            ItemStack remaining = originalFillStack.copy();
-            remaining.shrink(1);
-            inventory.setStackInSlot(SLOT_FLUID_INPUT, remaining);
-            inventory.setStackInSlot(SLOT_FLUID_OUTPUT, emptyContainer);
-            return;
+    private void returnContainer(ItemStack container, ItemStack original) {
+        if (!container.isEmpty()) {
+            int previousCount = inventory.getStackInSlot(SLOT_FLUID_OUTPUT).getCount();
+            inventory.setStackInSlot(SLOT_FLUID_OUTPUT, container.copyWithCount(previousCount + container.getCount()));
         }
-
-        // Случай 2 — выход содержит такой же предмет с местом → стэкуем.
-        if (ItemStack.isSameItemSameTags(outSlot, emptyContainer)) {
-            int max = outSlot.getMaxStackSize();
-            int totalAfter = outSlot.getCount() + emptyContainer.getCount();
-            if (totalAfter <= max) {
-                ItemStack newOut = outSlot.copy();
-                newOut.setCount(totalAfter);
-                inventory.setStackInSlot(SLOT_FLUID_OUTPUT, newOut);
-
-                ItemStack remaining = originalFillStack.copy();
-                remaining.shrink(1);
-                inventory.setStackInSlot(SLOT_FLUID_INPUT, remaining);
-            }
-            // Если totalAfter > max — выход полон, ждём, контейнер остаётся во входе.
-            return;
-        }
-
-        // Случай 3 — выход занят другим предметом → ждём, контейнер остаётся во входе.
+        inventory.setStackInSlot(SLOT_FLUID_INPUT, original.copyWithCount(original.getCount() - 1));
     }
     //?}
 
@@ -520,17 +505,6 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
             return FluidStack.empty();
         }
         return FluidStack.create(fluid, amount);
-    }
-
-    private boolean canProcess() {
-        if (inventory.getStackInSlot(SLOT_INPUT).isEmpty()) return false;
-        if (getEnergyStored() < getPowerRequired()) return false;
-        // Заглушка: CrystallizerRecipes.getOutput - всегда null
-        return false;
-    }
-
-    private void processItem() {
-        // Заглушка: логика крафтов
     }
 
     public int getPowerRequired() {
@@ -625,8 +599,9 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == SLOT_INPUT) {
-            // Принимаем только то, что подходит хотя бы под один рецепт с текущей жидкостью.
-            return CrystallizerRecipes.findRecipe(stack, getTankFluidStack()) != null;
+            // Feed can arrive before the fluid; the processing lookup still
+            // requires the correct acid and its full invoice.
+            return CrystallizerRecipes.acceptsInput(stack);
         }
         if (slot == SLOT_BATTERY) {
             if (stack.getItem() instanceof ItemCreativeBattery) return true;
@@ -689,18 +664,81 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
     }
 
     //? if forge {
-    @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER) {
-            return tankHandler.cast();
+    LazyOptional<IEnergyStorage> getInspectionEnergy() {
+        return isRemoved() ? LazyOptional.empty() : inspectionEnergy;
+    }
+
+    private final class InspectionEnergy implements IEnergyStorage {
+        @Override
+        public int getEnergyStored() {
+            return (int) Math.max(0, Math.min(Integer.MAX_VALUE, MachineCrystallizerBlockEntity.this.getEnergyStored()));
         }
-        return super.getCapability(cap, side);
+
+        @Override
+        public int getMaxEnergyStored() {
+            return (int) Math.max(0, Math.min(Integer.MAX_VALUE, MachineCrystallizerBlockEntity.this.getMaxEnergyStored()));
+        }
+
+        @Override public int receiveEnergy(int amount, boolean simulate) { return 0; }
+        @Override public int extractEnergy(int amount, boolean simulate) { return 0; }
+        @Override public boolean canExtract() { return false; }
+        @Override public boolean canReceive() { return false; }
+    }
+
+    private LazyOptional<IFluidHandler> newFluidPort() {
+        int epoch = fluidPortEpoch;
+        return LazyOptional.of(() -> new AcidPort(epoch));
+    }
+
+    private final class AcidPort implements IFluidHandler {
+        private final int epoch;
+
+        private AcidPort(int epoch) { this.epoch = epoch; }
+
+        private boolean live() {
+            return epoch == fluidPortEpoch && !isRemoved() && level != null && level.hasChunkAt(worldPosition);
+        }
+
+        @Override public int getTanks() { return 1; }
+        @Override public int getTankCapacity(int slot) { return live() && slot == 0 ? TANK_CAPACITY : 0; }
+        @Override public net.minecraftforge.fluids.FluidStack getFluidInTank(int slot) {
+            return live() && slot == 0 ? tankHandler.getFluidInTank(0).copy() : net.minecraftforge.fluids.FluidStack.EMPTY;
+        }
+        @Override public boolean isFluidValid(int slot, net.minecraftforge.fluids.FluidStack stack) {
+            return live() && slot == 0 && !stack.isEmpty() && tankHandler.isFluidValid(0, stack);
+        }
+        @Override public int fill(net.minecraftforge.fluids.FluidStack stack, FluidAction action) {
+            return live() ? tankHandler.fill(stack, action) : 0;
+        }
+        @Override public net.minecraftforge.fluids.FluidStack drain(net.minecraftforge.fluids.FluidStack stack, FluidAction action) {
+            return live() ? tankHandler.drain(stack, action) : net.minecraftforge.fluids.FluidStack.EMPTY;
+        }
+        @Override public net.minecraftforge.fluids.FluidStack drain(int amount, FluidAction action) {
+            return live() ? tankHandler.drain(amount, action) : net.minecraftforge.fluids.FluidStack.EMPTY;
+        }
+    }
+
+    @Override
+    public @NotNull <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+        if (cap == ForgeCapabilities.FLUID_HANDLER) {
+            return fluidPort.cast();
+        }
+        return super.getMachineCapability(cap, side);
     }
 
     @Override
     public void invalidateCaps() {
+        fluidPortEpoch++;
         super.invalidateCaps();
-        tankHandler.invalidate();
+        fluidPort.invalidate();
+        inspectionEnergy.invalidate();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        fluidPort = newFluidPort();
+        inspectionEnergy = LazyOptional.of(InspectionEnergy::new);
     }
     //?}
 }

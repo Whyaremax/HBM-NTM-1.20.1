@@ -51,20 +51,20 @@ public class MachineSilexBlock extends BaseEntityBlock implements IMultiblockCon
     }
 
     private static MultiblockStructureHelper defineStructure() {
-        String[] layer0 = { "C" };
-        String[] layer1 = { "O" };
-        String[] layer2 = { "O" };
-        String[] layer3 = { "O" };
+        String[] layer0 = { "OOO","OCO","OOO" };
+        String[] layer1 = { "OOO","BOB","OOO" };
+        String[] layer2 = { "OOO","OOO","OOO" };
 
         Map<Character, PartRole> roleMap = Map.of(
                 'O', PartRole.DEFAULT,
+                'B', PartRole.UNIVERSAL_CONNECTOR,
                 'C', PartRole.CONTROLLER
         );
 
         Map<Character, Supplier<BlockState>> symbolMap = Map.of();
 
         return MultiblockStructureHelper.createFromLayersWithRoles(
-                new String[][] { layer0, layer1, layer2, layer3 },
+                new String[][] { layer0, layer1, layer2 },
                 symbolMap,
                 () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState(),
                 roleMap,
@@ -109,12 +109,20 @@ public class MachineSilexBlock extends BaseEntityBlock implements IMultiblockCon
 
     @Override
     public boolean canSurvive(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
-        return super.canSurvive(state, level, pos) && canSurviveMultiblockPlacement(state, level, pos);
+        if(!super.canSurvive(state,level,pos))return false;
+        Direction facing=state.getValue(FACING),right=facing.getClockWise();
+        for(var local:structureHelper.getStructureMap().keySet()){
+            if(local.equals(BlockPos.ZERO))continue;var part=pos.offset(right.getStepX()*local.getX()-facing.getStepX()*local.getZ(),local.getY(),right.getStepZ()*local.getX()-facing.getStepZ()*local.getZ());
+            if(level.isOutsideBuildHeight(part)||!level.hasChunkAt(part))return false;
+            if(level.getBlockEntity(part) instanceof com.hbm_m.blockentity.machines.UniversalMachinePartBlockEntity existing&&pos.equals(existing.getControllerPos()))continue;
+            if(!level.getBlockState(part).canBeReplaced())return false;
+        }return true;
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock()) && !level.isClientSide()) {
+            if(level.getBlockEntity(pos) instanceof MachineSilexBlockEntity be)be.dropInventoryContents();
             structureHelper.destroyStructure(level, pos, state.getValue(FACING));
         }
         super.onRemove(state, level, pos, newState, isMoving);
@@ -122,6 +130,7 @@ public class MachineSilexBlock extends BaseEntityBlock implements IMultiblockCon
 
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if(!level.isClientSide&&net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(player,hand,level,pos,hit.getDirection()))return InteractionResult.SUCCESS;
         if (!level.isClientSide) {
             BlockEntity entity = level.getBlockEntity(pos);
             if (entity instanceof MenuProvider menuProvider) {
@@ -151,7 +160,7 @@ public class MachineSilexBlock extends BaseEntityBlock implements IMultiblockCon
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Nullable

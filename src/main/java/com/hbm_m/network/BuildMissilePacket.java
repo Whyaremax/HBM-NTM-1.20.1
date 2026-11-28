@@ -1,14 +1,12 @@
 package com.hbm_m.network;
 
-import com.hbm_m.blockentity.machines.MissileAssemblyBlockEntity;
+import com.hbm_m.inventory.menu.MissileAssemblyMenu;
 
 import dev.architectury.networking.NetworkManager.PacketContext;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.block.entity.BlockEntity;
 
 public class BuildMissilePacket implements C2SPacket {
 
@@ -29,13 +27,10 @@ public class BuildMissilePacket implements C2SPacket {
 
     public static void handle(BuildMissilePacket msg, PacketContext context) {
         context.queue(() -> {
-            if (!(context.getPlayer() instanceof ServerPlayer player)) return;
-
-            ServerLevel level = player.serverLevel();
-            BlockEntity be = level.getBlockEntity(msg.pos);
-
-            if (be instanceof MissileAssemblyBlockEntity assembly) {
-                assembly.construct();
+            if (context.getPlayer() instanceof ServerPlayer player && player.isAlive() && !player.isSpectator()
+                    && player.containerMenu instanceof MissileAssemblyMenu menu
+                    && menu.blockEntity.getBlockPos().equals(msg.pos) && menu.stillValid(player)) {
+                menu.blockEntity.startBuild();
             }
         });
     }

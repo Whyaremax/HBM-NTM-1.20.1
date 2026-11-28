@@ -42,7 +42,8 @@ public class BlastFurnaceRecipeBuilder implements RecipeBuilder {
     }
 
     public static BlastFurnaceRecipeBuilder blastFurnaceRecipe(ItemStack output, ItemLike inputA, ItemLike inputB) {
-        return blastFurnaceRecipe(output, Ingredient.of(inputA), Ingredient.of(inputB));
+        return blastFurnaceRecipe(output,
+                ForgeMaterialCompat.ingredient(inputA), ForgeMaterialCompat.ingredient(inputB));
     }
 
     @Override

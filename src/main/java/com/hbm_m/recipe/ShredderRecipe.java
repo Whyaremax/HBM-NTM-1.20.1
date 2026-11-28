@@ -57,6 +57,11 @@ public class ShredderRecipe implements Recipe<Container> {
     }
 
     @Override
+    public boolean isSpecial() {
+        return true;
+    }
+
+    @Override
     public RecipeSerializer<?> getSerializer() {
         return Serializer.INSTANCE;
     }
@@ -68,6 +73,11 @@ public class ShredderRecipe implements Recipe<Container> {
 
     public Ingredient getInput() {
         return input;
+    }
+
+    @Override
+    public net.minecraft.core.NonNullList<Ingredient> getIngredients() {
+        return net.minecraft.core.NonNullList.of(Ingredient.EMPTY, input);
     }
 
     public ItemStack getOutput() {
@@ -90,7 +100,8 @@ public class ShredderRecipe implements Recipe<Container> {
 
         @Override
         public ShredderRecipe fromJson(ResourceLocation recipeId, JsonObject json) {
-            Ingredient input = Ingredient.fromJson(GsonHelper.getAsJsonObject(json, "ingredient"));
+            // Vanilla/Forge ingredients may be objects OR arrays of alternatives.
+            Ingredient input = Ingredient.fromJson(json.get("ingredient"));
             JsonObject result = GsonHelper.getAsJsonObject(json, "result");
             ItemStack output = new ItemStack(
                     GsonHelper.getAsItem(result, "item"),

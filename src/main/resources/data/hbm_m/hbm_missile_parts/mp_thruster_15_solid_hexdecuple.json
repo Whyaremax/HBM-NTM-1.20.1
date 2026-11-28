@@ -1,0 +1,12 @@
+{
+  "format_version": 1,
+  "type": "thruster",
+  "top": "15",
+  "bottom": "none",
+  "health": 25.0,
+  "rarity": "uncommon",
+  "legacy_field": "mp_thruster_15_solid_hexdecuple",
+  "fuel": "solid",
+  "consumption": 1.0,
+  "lift": 5.0
+}

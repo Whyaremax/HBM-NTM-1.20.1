@@ -22,6 +22,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 
 public class AnvilRecipe implements Recipe<Container> {
@@ -32,6 +33,8 @@ public class AnvilRecipe implements Recipe<Container> {
     private final boolean consumeA;
     private final boolean consumeB;
     private final List<ItemStack> inventoryInputs;
+    private final List<InventoryRequirement> additionalRequirements;
+    private final List<InventoryRequirement> inventoryRequirements;
     private final List<ResultEntry> outputs;
     private final ItemStack displayStack;
     private final AnvilTier requiredTier;
@@ -45,12 +48,24 @@ public class AnvilRecipe implements Recipe<Container> {
                        List<ItemStack> inventoryInputs, List<ResultEntry> outputs,
                        AnvilTier requiredTier, @Nullable AnvilTier upperTier,
                        @Nullable String blueprintPool, OverlayType overlay, boolean consumeA, boolean consumeB) {
+        this(id,inputA,inputB,inventoryInputs,outputs,requiredTier,upperTier,blueprintPool,overlay,consumeA,consumeB,List.of());
+    }
+
+    public AnvilRecipe(ResourceLocation id,ItemStack inputA,ItemStack inputB,List<ItemStack> inventoryInputs,
+            List<ResultEntry> outputs,AnvilTier requiredTier,@Nullable AnvilTier upperTier,@Nullable String blueprintPool,
+            OverlayType overlay,boolean consumeA,boolean consumeB,List<InventoryRequirement> additionalRequirements) {
         this.id = id;
         this.inputA = inputA == null ? ItemStack.EMPTY : inputA;
         this.inputB = inputB == null ? ItemStack.EMPTY : inputB;
         this.consumeA = consumeA;
         this.consumeB = consumeB;
-        this.inventoryInputs = Collections.unmodifiableList(new ArrayList<>(inventoryInputs));
+        this.inventoryInputs = inventoryInputs.stream().filter(stack->!stack.isEmpty()).map(ItemStack::copy).toList();
+        this.additionalRequirements=List.copyOf(additionalRequirements);
+        var requirements=new ArrayList<InventoryRequirement>();
+        for(var stack:this.inventoryInputs)requirements.add(InventoryRequirement.exact(stack));
+        requirements.addAll(additionalRequirements);
+        if(requirements.size()>128)throw new IllegalArgumentException("Too many anvil inventory requirements");
+        this.inventoryRequirements=List.copyOf(requirements);
         if (outputs.isEmpty()) {
             throw new IllegalArgumentException("Anvil recipe " + id + " must define at least one output");
         }
@@ -80,10 +95,17 @@ public class AnvilRecipe implements Recipe<Container> {
     }
 
     private boolean matchesExact(ItemStack slotA, ItemStack slotB) {
-        return ItemStack.isSameItemSameTags(slotA, inputA) &&
-               ItemStack.isSameItemSameTags(slotB, inputB) &&
+        return matchesSmithingInput(slotA, inputA) &&
+               matchesSmithingInput(slotB, inputB) &&
                slotA.getCount() >= inputA.getCount() &&
                slotB.getCount() >= inputB.getCount();
+    }
+
+    public static boolean matchesSmithingInput(ItemStack actual, ItemStack required) {
+        if (required.getItem() instanceof com.hbm_m.item.special.HotForgingIngot && !required.hasTag()) {
+            return actual.is(required.getItem()) && com.hbm_m.item.special.HotForgingIngot.canForge(actual);
+        }
+        return ItemStack.isSameItemSameTags(actual, required);
     }
 
     public boolean canCraftOn(AnvilTier tier) {
@@ -100,7 +122,14 @@ public class AnvilRecipe implements Recipe<Container> {
 
     @Override
     public ItemStack assemble(Container container, RegistryAccess registryAccess) {
+        if (usesMachineInputs() && container.getContainerSize() >= 2) {
+            return assembleMachineOutput(container.getItem(0), container.getItem(1), registryAccess);
+        }
         return getResultItem(registryAccess);
+    }
+
+    public ItemStack assembleMachineOutput(ItemStack a, ItemStack b, RegistryAccess registryAccess) {
+        return com.hbm_m.item.special.HotForgingIngot.inheritHeat(getResultItem(registryAccess), a, b);
     }
 
     @Override
@@ -116,6 +145,11 @@ public class AnvilRecipe implements Recipe<Container> {
     @Override
     public ResourceLocation getId() {
         return id;
+    }
+
+    @Override
+    public boolean isSpecial() {
+        return true;
     }
 
     @Override
@@ -140,6 +174,40 @@ public class AnvilRecipe implements Recipe<Container> {
 
     public List<ItemStack> getInventoryInputs() {
         return inventoryInputs;
+    }
+
+    /** All inventory bills. Legacy exact-stack APIs remain available unchanged. */
+    public List<InventoryRequirement> getInventoryRequirements(){return inventoryRequirements;}
+
+    private record InventoryBill(int[] available,int[] counts,boolean[][] matches){}
+    private InventoryBill inventoryBill(Container inventory){
+        int[] available=new int[inventory.getContainerSize()],counts=new int[inventoryRequirements.size()];
+        boolean[][] matches=new boolean[available.length][counts.length];
+        for(int req=0;req<counts.length;req++)counts[req]=inventoryRequirements.get(req).count();
+        for(int slot=0;slot<available.length;slot++){var stack=inventory.getItem(slot);available[slot]=stack.isEmpty()?0:stack.getCount();
+            for(int req=0;req<counts.length;req++)matches[slot][req]=inventoryRequirements.get(req).matches(stack);}
+        return new InventoryBill(available,counts,matches);
+    }
+    public int maxInventoryCrafts(Container inventory,int upper){var bill=inventoryBill(inventory);return InventoryRequirementAllocator.maxCrafts(bill.available(),bill.counts(),bill.matches(),upper);}
+    public int[] planInventory(Container inventory,int crafts){var bill=inventoryBill(inventory);return InventoryRequirementAllocator.plan(bill.available(),bill.counts(),bill.matches(),crafts);}
+
+    public static final class InventoryRequirement {
+        private final Ingredient ingredient;
+        private final int count;
+        private final @Nullable ItemStack exact;
+        public InventoryRequirement(Ingredient ingredient,int count){this(ingredient,count,null);}
+        private InventoryRequirement(Ingredient ingredient,int count,@Nullable ItemStack exact){
+            if(ingredient==null||ingredient==Ingredient.EMPTY||count<1||count>1_000_000)throw new IllegalArgumentException("Invalid anvil requirement");
+            this.ingredient=ingredient;this.count=count;this.exact=exact==null?null:exact.copyWithCount(1);
+        }
+        public static InventoryRequirement exact(ItemStack stack){return new InventoryRequirement(Ingredient.of(stack.copyWithCount(1)),stack.getCount(),stack);}
+        public Ingredient ingredient(){return ingredient;}
+        public int count(){return count;}
+        public ItemStack exactStack(){return exact==null?ItemStack.EMPTY:exact.copyWithCount(count);}
+        public boolean matches(ItemStack stack){return !stack.isEmpty()&&(exact==null?ingredient.test(stack):
+                exact.hasTag()?ItemStack.isSameItemSameTags(exact,stack):stack.is(exact.getItem()));}
+        public List<ItemStack> displayStacks(){return exact!=null?List.of(exact.copyWithCount(count)):
+                java.util.Arrays.stream(ingredient.getItems()).map(stack->stack.copyWithCount(count)).toList();}
     }
 
     public List<ResultEntry> getOutputs() {
@@ -245,6 +313,11 @@ public class AnvilRecipe implements Recipe<Container> {
                 JsonArray reqArray = GsonHelper.getAsJsonArray(json, "inventory_inputs");
                 reqArray.forEach(element -> inventoryInputs.add(itemStackFromJson(element.getAsJsonObject())));
             }
+            List<InventoryRequirement> extra=new ArrayList<>();
+            if(json.has("requirements"))for(var element:GsonHelper.getAsJsonArray(json,"requirements")){
+                var requirement=GsonHelper.convertToJsonObject(element,"anvil requirement");
+                extra.add(new InventoryRequirement(Ingredient.fromJson(requirement.get("ingredient")),GsonHelper.getAsInt(requirement,"count",1)));
+            }
 
             List<ResultEntry> outputs = new ArrayList<>();
             if (json.has("outputs")) {
@@ -265,7 +338,7 @@ public class AnvilRecipe implements Recipe<Container> {
             String blueprintPool = GsonHelper.getAsString(json, "blueprint_pool", null);
             OverlayType overlay = OverlayType.byName(GsonHelper.getAsString(json, "overlay", "none"));
 
-            return new AnvilRecipe(id, inputA, inputB, inventoryInputs, outputs, tier, upper, blueprintPool, overlay, consumeA, consumeB);
+            return new AnvilRecipe(id, inputA, inputB, inventoryInputs, outputs, tier, upper, blueprintPool, overlay, consumeA, consumeB,extra);
         }
 
         @Override
@@ -277,9 +350,12 @@ public class AnvilRecipe implements Recipe<Container> {
             boolean consumeB = buffer.readBoolean();
 
             int size = buffer.readInt();
+            if(size<0||size>128)throw new IllegalArgumentException("Invalid anvil inventory bill length");
             List<ItemStack> inventoryInputs = new ArrayList<>();
             for (int i = 0; i < size; i++) {
-                inventoryInputs.add(buffer.readItem());
+                var stack=buffer.readItem();int count=buffer.readVarInt();
+                if(stack.isEmpty()||count<1||count>1_000_000)throw new IllegalArgumentException("Invalid anvil exact bill");
+                inventoryInputs.add(stack.copyWithCount(count));
             }
 
             int outputsSize = buffer.readInt();
@@ -298,8 +374,13 @@ public class AnvilRecipe implements Recipe<Container> {
             }
             String blueprintPool = buffer.readBoolean() ? buffer.readUtf() : null;
             OverlayType overlay = OverlayType.values()[buffer.readVarInt()];
-
-            return new AnvilRecipe(id, inputA, inputB, inventoryInputs, outputs, tier, upper, blueprintPool, overlay, consumeA, consumeB);
+            int extras=buffer.readVarInt();if(extras<0||extras>128)throw new IllegalArgumentException("Invalid anvil tagged bill length");
+            var extra=new ArrayList<InventoryRequirement>();
+            for(int i=0;i<extras;i++){
+                if(buffer.readBoolean()){var stack=buffer.readItem();int count=buffer.readVarInt();if(stack.isEmpty())throw new IllegalArgumentException("Empty exact requirement");extra.add(InventoryRequirement.exact(stack.copyWithCount(count)));}
+                else extra.add(new InventoryRequirement(Ingredient.fromNetwork(buffer),buffer.readVarInt()));
+            }
+            return new AnvilRecipe(id, inputA, inputB, inventoryInputs, outputs, tier, upper, blueprintPool, overlay, consumeA, consumeB,extra);
         }
 
         @Override
@@ -312,7 +393,7 @@ public class AnvilRecipe implements Recipe<Container> {
 
             buffer.writeInt(recipe.inventoryInputs.size());
             for (ItemStack item : recipe.inventoryInputs) {
-                buffer.writeItem(item);
+                buffer.writeItem(item.copyWithCount(1));buffer.writeVarInt(item.getCount());
             }
 
             buffer.writeInt(recipe.outputs.size());
@@ -330,6 +411,10 @@ public class AnvilRecipe implements Recipe<Container> {
                 buffer.writeBoolean(false);
             }
             buffer.writeVarInt(recipe.overlay.ordinal());
+            buffer.writeVarInt(recipe.additionalRequirements.size());
+            for(var requirement:recipe.additionalRequirements){var exact=requirement.exactStack();buffer.writeBoolean(!exact.isEmpty());
+                if(!exact.isEmpty()){buffer.writeItem(exact.copyWithCount(1));buffer.writeVarInt(requirement.count());}
+                else{requirement.ingredient().toNetwork(buffer);buffer.writeVarInt(requirement.count());}}
         }
 
         private static ItemStack itemStackFromJson(JsonObject object) {

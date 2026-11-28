@@ -1,6 +1,7 @@
 package com.hbm_m.util.explosions.nuclear;
 
 import com.hbm_m.block.ModBlocks;
+import com.hbm_m.block.DefenseMaterial;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -87,6 +88,9 @@ public class BlockExplosionDefense {
         }
 
         Block block = state.getBlock();
+
+        DefenseMaterial material = DefenseMaterial.of(block);
+        if (material != null) return material.resistance();
 
         // === ЯВНО СУПЕР-ПРОЧНЫЕ БЛОКИ ===
         if (block == Blocks.OBSIDIAN || block == Blocks.CRYING_OBSIDIAN) {
@@ -185,6 +189,18 @@ public class BlockExplosionDefense {
             // Получаем блок из предмета
             var block = blockItem.getBlock();
 
+            DefenseMaterial material = DefenseMaterial.of(block);
+            if (material != null) {
+                event.getToolTip().add(Component.translatable("tooltip.hbm_m.explosion_defense.value", (int) material.resistance()));
+                if (material.shielding() > 0F && !(block instanceof net.minecraft.world.level.block.StairBlock)
+                        && !(block instanceof net.minecraft.world.level.block.IronBarsBlock)) {
+                    String key = block instanceof net.minecraft.world.level.block.SlabBlock
+                            ? "tooltip.hbm_m.radiation_shielding_double_slab" : "tooltip.hbm_m.radiation_shielding";
+                    event.getToolTip().add(Component.translatable(key, Math.round(material.shielding() * 100F)));
+                }
+                return;
+            }
+
             // Проверяем, это ли один из наших модульных блоков
             if (isModularBlock(block)) {
                 // Определяем коэффициент защиты по типу блока
@@ -264,20 +280,6 @@ public class BlockExplosionDefense {
                 block == ModBlocks.CONCRETE_COLORED_PINK.get() ||
                 block == ModBlocks.CONCRETE_COLORED_PURPLE.get() ||
                 block == ModBlocks.CONCRETE_COLORED_SAND.get();
-    }
-
-    /**
-     *  УСИЛЕННЫЙ БЕТОН - 400
-     */
-    private static boolean isSpecialConcreteBlock(Block block) {
-        return block == ModBlocks.CONCRETE_SUPER.get() ||
-                block == ModBlocks.CONCRETE_SUPER_M0.get() ||
-                block == ModBlocks.CONCRETE_SUPER_M1.get() ||
-                block == ModBlocks.CONCRETE_SUPER_M2.get() ||
-                block == ModBlocks.CONCRETE_SUPER_M3.get() ||
-                block == ModBlocks.CONCRETE_SUPER_BROKEN.get() ||
-                block == ModBlocks.CONCRETE_REBAR.get() ||
-                block == ModBlocks.CONCRETE_REBAR_ALT.get();
     }
 
     /**

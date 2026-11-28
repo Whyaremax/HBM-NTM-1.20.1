@@ -195,6 +195,13 @@ public class UniversalMachinePartBlock extends BaseEntityBlock implements IDeton
             return Shapes.block();
         }
 
+        // Slopper ownership/selection still reserves all84 source cells, but
+        // collision follows its actual open shredder and solid bucket/base.
+        if (controllerBlock instanceof com.hbm_m.block.machines.MachineOreSlopperBlock slopper) {
+            BlockPos delta = controllerPos.subtract(pPos);
+            return slopper.getFacilityCollisionShape(controllerState).move(delta.getX(), delta.getY(), delta.getZ());
+        }
+
         VoxelShape masterShape = controller.getCustomMasterVoxelShape(controllerState);
 
         if (masterShape != null && !masterShape.isEmpty()) {
@@ -223,7 +230,7 @@ public class UniversalMachinePartBlock extends BaseEntityBlock implements IDeton
 
                 boolean isOpen;
                 if (controllerBE instanceof DoorBlockEntity doorBE) {
-                    isOpen = doorBE.getState() != 0;
+                    isOpen = doorBE.isCollisionOpen();
                 } else {
                     isOpen = controllerState.getValue(DoorBlock.OPEN);
                 }
@@ -345,12 +352,27 @@ public class UniversalMachinePartBlock extends BaseEntityBlock implements IDeton
                 return InteractionResult.sidedSuccess(pLevel.isClientSide());
             }
 
+            if (!pLevel.hasChunkAt(controllerPos)) return InteractionResult.PASS;
             BlockState controllerState = pLevel.getBlockState(controllerPos);
             if (controllerState.getBlock() instanceof IMultiblockController) {
                 BlockEntity ctrlBe = pLevel.getBlockEntity(controllerPos);
                 if (ctrlBe instanceof DoorBlockEntity && hasScrewdriver(pPlayer)) {
                     return InteractionResult.sidedSuccess(pLevel.isClientSide());
                 }
+                // Preserve the clicked port: coolant and recipe-fluid ports
+                // deliberately expose different Factory capabilities.
+                if ((ctrlBe instanceof com.hbm_m.blockentity.machines.MachineChemicalFactoryBlockEntity
+                        || ctrlBe instanceof com.hbm_m.blockentity.machines.fusion.MachineFusionMhdtBlockEntity)
+                        && (com.hbm_m.api.fluids.FluidItemAccess.hasFluidHandler(pPlayer.getItemInHand(pHand))
+                            || pPlayer.getItemInHand(pHand).getItem() instanceof net.minecraft.world.item.BucketItem)) {
+                    if (!pLevel.isClientSide)
+                        net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(pPlayer, pHand, pLevel, pPos, pHit.getDirection());
+                    // Failure at a cooling port must not fall back to the core's
+                    // process-fluid handler and feed a completely different tank.
+                    return InteractionResult.sidedSuccess(pLevel.isClientSide);
+                }
+                if (controllerState.getBlock() instanceof com.hbm_m.block.machines.MachineChungusBlock leviathan)
+                    return leviathan.use(controllerState, pLevel, controllerPos, pPlayer, pHand, pHit);
                 return controllerState.use(pLevel, pPlayer, pHand, pHit.withPosition(controllerPos));
             } else {
                 if (!pLevel.isClientSide()) {

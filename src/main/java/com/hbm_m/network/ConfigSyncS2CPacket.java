@@ -25,6 +25,20 @@ import java.util.Map;
 public class ConfigSyncS2CPacket implements S2CPacket {
 
     private final Map<String, String> values;
+    // Opt-in client receipt evidence. The integrated server shares the config singleton,
+    // so merely reading changed values cannot prove an S2C packet was actually applied.
+    private static volatile long smokeClientApplyRevision;
+    private static volatile Map<String,String> smokeHeaterPayload=Map.of();
+    public static long smokeClientApplyRevision(){return smokeClientApplyRevision;}
+    public static Map<String,String> smokeHeaterPayload(){return smokeHeaterPayload;}
+    /** The integrated client already shares the authoritative server object; delayed packets must not roll it back. */
+    public static boolean shouldApplyClientSnapshot(boolean integratedServerPresent){return !integratedServerPresent;}
+    public static void applyClientSnapshot(ModClothConfig target,Map<String,String> values,boolean integratedServerPresent){
+        if(shouldApplyClientSnapshot(integratedServerPresent))ConfigSchema.applyAll(target,ConfigSide.SERVER,values);
+    }
+    private static final class ClientAuthority {
+        static boolean integrated(){return net.minecraft.client.Minecraft.getInstance().getSingleplayerServer()!=null;}
+    }
 
     public ConfigSyncS2CPacket(Map<String, String> values) {
         this.values = values;
@@ -56,7 +70,14 @@ public class ConfigSyncS2CPacket implements S2CPacket {
         context.queue(() -> {
             // Применяем только серверные поля к клиентскому синглтону.
             // applyAll игнорирует неизвестные ключи и клэмпит по границам схемы.
-            ConfigSchema.applyAll(ModClothConfig.get(), ConfigSide.SERVER, msg.values);
+            boolean integrated=ClientAuthority.integrated();
+            applyClientSnapshot(ModClothConfig.get(),msg.values,integrated);
+            if(Boolean.getBoolean("hbm_m.clientSmoke")){
+                var heaterValues=new LinkedHashMap<String,String>();
+                for(var entry:msg.values.entrySet())if(entry.getKey().startsWith("firebox.")||entry.getKey().startsWith("heatingOven."))heaterValues.put(entry.getKey(),entry.getValue());
+                smokeHeaterPayload=Map.copyOf(heaterValues);smokeClientApplyRevision++;
+                com.hbm_m.main.MainRegistry.LOGGER.info("HBM_CONFIG_CLIENT_PACKET_APPLIED revision={} clientIntegratedShared={} skippedAuthorityOverwrite={} heaterFields={}",smokeClientApplyRevision,integrated,integrated,heaterValues.size());
+            }
         });
     }
 

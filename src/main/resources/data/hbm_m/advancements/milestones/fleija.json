@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:nuke_fleija"
+    },
+    "title": {
+      "text": "More Anime!"
+    },
+    "description": {
+      "text": "Detonate the F.L.E.I.J.A. from Code Geass."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

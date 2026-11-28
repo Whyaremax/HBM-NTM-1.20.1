@@ -1,5 +1,6 @@
 package com.hbm_m.blockentity.machines;
 
+import com.hbm_m.advancement.Milestones;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -8,6 +9,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import com.hbm_m.api.energy.EnergyNetworkManager;
+import com.hbm_m.api.energy.ItemEnergyAccess;
+import com.hbm_m.api.fluids.VanillaFluidEquivalence;
 import com.hbm_m.api.fluids.IFluidConnectorMK2;
 import com.hbm_m.api.fluids.IFluidStandardReceiverMK2;
 import com.hbm_m.api.item.IDesignatorItem;
@@ -26,8 +29,14 @@ import com.hbm_m.particle.ModParticleTypes;
 import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
 import com.hbm_m.item.ModItems;
+import com.hbm_m.item.tags_and_tiers.ModTags;
 import com.hbm_m.item.fekal_electric.ItemCreativeBattery;
 import com.hbm_m.item.missile.MissileItem;
+import com.hbm_m.entity.missile.CustomMissileEntity;
+import com.hbm_m.item.missile.CustomMissileItem;
+import com.hbm_m.missile.CustomMissileData;
+import com.hbm_m.missile.SiloLaunchClearance;
+import com.hbm_m.server.missile.MissileFlightSavedData;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -53,6 +62,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
+//? if forge {
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandlerItem;
+//?}
+
 /**
  * Базовый BlockEntity для всех пусковых площадок.
  *
@@ -63,6 +81,8 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         implements IRadarCommandReceiver, IFluidStandardReceiverMK2 {
 
     public static final int TANK_CAPACITY_MB = 24_000;
+    public static final int SOLID_FUEL_CAPACITY = 100_000;
+    public static final int SOLID_FUEL_PER_ITEM = 250;
 
     // Слоты как в старом контейнере:
     // 0 – ракета
@@ -109,6 +129,8 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
 
         MISSILES.put(ModItems.MISSILE_TEST.get(), ModEntities.MISSILE_TEST.get());
         MISSILES.put(ModItems.MISSILE_ABM.get(), ModEntities.MISSILE_ABM.get());
+        MISSILES.put(ModItems.MISSILE_ANTI_BALLISTIC.get(), ModEntities.MISSILE_ABM.get());
+        MISSILES.put(ModItems.MISSILE_CUSTOM.get(), ModEntities.MISSILE_CUSTOM.get());
 
         // Tier 0
         MISSILES.put(ModItems.MISSILE_MICRO.get(), ModEntities.MISSILE_MICRO.get());
@@ -154,6 +176,11 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         return null;
     }
 
+    /** Immutable registry view used by runtime audits and dedicated-server tests. */
+    public static Map<Item, EntityType<? extends MissileBaseEntity>> registeredLaunchables() {
+        return Map.copyOf(MISSILES);
+    }
+
     /**
      * Текущее логическое состояние площадки (для GUI).
      */
@@ -176,6 +203,20 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
             new FluidTank(TANK_CAPACITY_MB),
             new FluidTank(TANK_CAPACITY_MB)
     };
+
+    /** Legacy launch-table solid propellant buffer, used only by custom SOLID fuselages. */
+    protected int solidFuel;
+
+    //? if forge {
+    private LazyOptional<IFluidHandler> forgeFluidHandler = LazyOptional.empty();
+    //?}
+
+    private record FuelRequirement(@Nullable Fluid fuel, @Nullable Fluid oxidizer, int amount,
+                                   boolean loadedSolid, boolean prefueledSolid) {
+        boolean hasFluidFuel() {
+            return fuel != null && fuel != Fluids.EMPTY;
+        }
+    }
 
     protected LaunchPadBaseBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state, SLOT_COUNT, MAX_POWER, MAX_RECEIVE);
@@ -245,15 +286,16 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         // 0. Подзарядка из батарейки в слоте 2 (как в оригинале Library.chargeTEFromItems).
         be.chargeLaunchPadBattery();
 
-        boolean fluidsChanged = be.transferFluidContainers();
-
         boolean tanksChanged = false;
         if (be.isMissileValid()) {
             ItemStack missileStack = be.inventory.getStackInSlot(SLOT_MISSILE);
-            if (missileStack.getItem() instanceof MissileItem missileItem) {
-                tanksChanged = be.setFuel(missileItem);
-            }
+            tanksChanged = be.setFuel(missileStack);
         }
+
+        // Configure the pad from the installed missile before inspecting
+        // portable tanks. This makes the fuel and oxidizer slots deterministic.
+        boolean fluidsChanged = be.loadSolidFuelItem();
+        fluidsChanged |= be.transferFluidContainers();
 
         // 1. Кулдаун перезарядки.
         if (be.delay > 0) {
@@ -313,18 +355,107 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         for (int i = 0; i < SLOT_COUNT; i++) {
             slots[i] = inventory.getStackInSlot(i);
         }
-        boolean changed = false;
-        if (tanks[0].loadTank(SLOT_FUEL_IN, SLOT_FUEL_OUT, slots)) {
-            inventory.setStackInSlot(SLOT_FUEL_IN, slots[SLOT_FUEL_IN]);
-            inventory.setStackInSlot(SLOT_FUEL_OUT, slots[SLOT_FUEL_OUT]);
-            changed = true;
-        }
-        if (tanks[1].loadTank(SLOT_OXIDIZER_IN, SLOT_OXIDIZER_OUT, slots)) {
-            inventory.setStackInSlot(SLOT_OXIDIZER_IN, slots[SLOT_OXIDIZER_IN]);
-            inventory.setStackInSlot(SLOT_OXIDIZER_OUT, slots[SLOT_OXIDIZER_OUT]);
-            changed = true;
+        FuelRequirement requirement = fuelRequirement(inventory.getStackInSlot(SLOT_MISSILE));
+        if (requirement == null || requirement.loadedSolid() || requirement.prefueledSolid()) return false;
+        boolean changed = transferFluidContainerToDemand(
+                SLOT_FUEL_IN, SLOT_FUEL_OUT, tanks[0], requirement.amount(), slots);
+        if (requirement.oxidizer() != null) {
+            changed |= transferFluidContainerToDemand(
+                    SLOT_OXIDIZER_IN, SLOT_OXIDIZER_OUT, tanks[1], requirement.amount(), slots);
         }
         return changed;
+    }
+
+    private boolean transferFluidContainerToDemand(int inputSlot, int outputSlot, FluidTank tank,
+                                                    int targetAmount, ItemStack[] slots) {
+        int remaining = Math.min(tank.getSpaceMb(), Math.max(0, targetAmount - tank.getFill()));
+        if (remaining <= 0) return false;
+        if (tryPartiallyDrainContainer(inputSlot, tank, remaining)) return true;
+        if (!tank.loadTank(inputSlot, outputSlot, slots)) return false;
+        inventory.setStackInSlot(inputSlot, slots[inputSlot]);
+        inventory.setStackInSlot(outputSlot, slots[outputSlot]);
+        return true;
+    }
+
+    protected boolean loadSolidFuelItem() {
+        ItemStack stack = inventory.getStackInSlot(SLOT_FUEL_IN);
+        if (!canLoadSolidFuelItem(stack)
+                || solidFuel + SOLID_FUEL_PER_ITEM > SOLID_FUEL_CAPACITY) {
+            return false;
+        }
+        inventory.extractItem(SLOT_FUEL_IN, 1, false);
+        solidFuel += SOLID_FUEL_PER_ITEM;
+        setChanged();
+        return true;
+    }
+
+    private boolean canLoadSolidFuelItem(ItemStack stack) {
+        FuelRequirement requirement = fuelRequirement(inventory.getStackInSlot(SLOT_MISSILE));
+        return requirement != null && requirement.loadedSolid()
+                && requirement.amount() <= SOLID_FUEL_CAPACITY
+                && solidFuel < requirement.amount()
+                && solidFuel + SOLID_FUEL_PER_ITEM <= SOLID_FUEL_CAPACITY
+                && stack.is(ModTags.Items.MISSILE_SOLID_FUELS);
+    }
+
+    /**
+     * Portable tanks (including Mekanism Fluid Tanks and HBM barrels) can hold
+     * more than the installed missile still needs. Drain only the requested
+     * amount and leave the remainder in the source container.
+     */
+    private boolean tryPartiallyDrainContainer(int inputSlot, FluidTank tank, int requestedAmount) {
+        //? if forge {
+        ItemStack input = inventory.getStackInSlot(inputSlot);
+        if (input.isEmpty() || input.getCount() != 1 || requestedAmount <= 0) return false;
+
+        IFluidHandlerItem itemHandler = input.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
+        IFluidHandler tankHandler = tank.getCapability().orElse(null);
+        if (itemHandler == null || tankHandler == null) return false;
+
+        FluidStack available = itemHandler.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE);
+        int transfer = Math.min(requestedAmount, tank.getSpaceMb());
+        if (available.isEmpty() || available.getAmount() <= transfer
+                || !tank.isFluidValid(available.getFluid())) return false;
+
+        FluidStack request = new FluidStack(available.getFluid(), transfer);
+        FluidStack drainable = itemHandler.drain(request, IFluidHandler.FluidAction.SIMULATE);
+        if (drainable.isEmpty() || drainable.getAmount() != transfer
+                || !VanillaFluidEquivalence.sameSubstance(drainable.getFluid(), available.getFluid())) return false;
+        if (tankHandler.fill(request, IFluidHandler.FluidAction.SIMULATE) != transfer) return false;
+
+        FluidStack drained = itemHandler.drain(request, IFluidHandler.FluidAction.EXECUTE);
+        if (drained.isEmpty() || drained.getAmount() != transfer) return false;
+        int filled = tankHandler.fill(drained, IFluidHandler.FluidAction.EXECUTE);
+        if (filled != drained.getAmount()) {
+            int remainder = drained.getAmount() - Math.max(0, filled);
+            if (remainder > 0) {
+                itemHandler.fill(new FluidStack(drained.getFluid(), remainder), IFluidHandler.FluidAction.EXECUTE);
+            }
+        }
+        if (filled <= 0) return false;
+        inventory.setStackInSlot(inputSlot, itemHandler.getContainer());
+        setChanged();
+        return true;
+        //?} else {
+        /*return false;
+        *///?}
+    }
+
+    /** True when a portable tank contains the correct liquid for this slot. */
+    public boolean canLoadFluidContainer(ItemStack stack, int tankIndex) {
+        if (stack.isEmpty() || tankIndex < 0 || tankIndex >= tanks.length) return false;
+        FuelRequirement requirement = fuelRequirement(inventory.getStackInSlot(SLOT_MISSILE));
+        if (requirement == null || requirement.loadedSolid() || requirement.prefueledSolid()) return false;
+        Fluid expected = tankIndex == 0 ? requirement.fuel() : requirement.oxidizer();
+        if (expected == null || expected == Fluids.EMPTY) return false;
+        //? if forge {
+        IFluidHandlerItem handler = stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
+        if (handler == null) return false;
+        FluidStack available = handler.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE);
+        return !available.isEmpty() && VanillaFluidEquivalence.sameSubstance(expected, available.getFluid());
+        //?} else {
+        /*return false;
+        *///?}
     }
 
     /** Tall missiles extend above the 1-block pad; default BE AABB would cull the BER. */
@@ -378,15 +509,56 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         return tanks[0].getTankType() != prevFuel || tanks[1].getTankType() != prevOxidizer;
     }
 
-    protected int getGaugeState(int tankIndex) {
-        ItemStack missileStack = inventory.getStackInSlot(SLOT_MISSILE);
-        if (!(missileStack.getItem() instanceof MissileItem missile)) {
-            return 0;
+    protected boolean setFuel(ItemStack stack) {
+        FuelRequirement requirement = fuelRequirement(stack);
+        if (requirement == null || !requirement.hasFluidFuel()) return false;
+        Fluid previousFuel = tanks[0].getTankType();
+        Fluid previousOxidizer = tanks[1].getTankType();
+        // FluidTank.conform deletes incompatible contents. A missile change
+        // must not discard paid fuel or silently re-label it as another liquid.
+        if (tanks[0].isEmpty()) tanks[0].setTankType(requirement.fuel());
+        if (requirement.oxidizer() != null && tanks[1].isEmpty()) tanks[1].setTankType(requirement.oxidizer());
+        return tanks[0].getTankType() != previousFuel || tanks[1].getTankType() != previousOxidizer;
+    }
+
+    @Nullable
+    private FuelRequirement fuelRequirement(ItemStack stack) {
+        if (!(stack.getItem() instanceof MissileItem missile)) return null;
+        if (stack.getItem() instanceof CustomMissileItem) {
+            CustomMissileData data = CustomMissileData.fromStack(stack).orElse(null);
+            if (data == null) return null;
+            CustomMissileData.ValidationResult validation = data.resolve();
+            if (!validation.valid()) return null;
+            int amount = Math.max(1, (int) Math.ceil(validation.resolved().fuelCapacity()));
+            return switch (validation.resolved().fuel()) {
+                case KEROSENE -> new FuelRequirement(ModFluids.KEROSENE.getSource(), ModFluids.PEROXIDE.getSource(), amount, false, false);
+                case HYDROGEN -> new FuelRequirement(ModFluids.HYDROGEN.getSource(), ModFluids.OXYGEN.getSource(), amount, false, false);
+                case XENON -> new FuelRequirement(ModFluids.XENON.getSource(), null, amount, false, false);
+                case BALEFIRE -> new FuelRequirement(ModFluids.BALEFIRE.getSource(), ModFluids.PEROXIDE.getSource(), amount, false, false);
+                case SOLID -> new FuelRequirement(null, null, amount, true, false);
+                case NONE -> null;
+            };
         }
         if (missile.fuel == MissileItem.MissileFuel.SOLID) {
-            return 0;
+            return new FuelRequirement(null, null, 0, false, true);
         }
-        return tanks[tankIndex].getFill() >= missile.fuelCap ? 1 : -1;
+        return switch (missile.fuel) {
+            case ETHANOL_PEROXIDE -> new FuelRequirement(ModFluids.ETHANOL.getSource(), ModFluids.PEROXIDE.getSource(), missile.fuelCap, false, false);
+            case KEROSENE_PEROXIDE -> new FuelRequirement(ModFluids.KEROSENE.getSource(), ModFluids.PEROXIDE.getSource(), missile.fuelCap, false, false);
+            case KEROSENE_LOXY -> new FuelRequirement(ModFluids.KEROSENE.getSource(), ModFluids.OXYGEN.getSource(), missile.fuelCap, false, false);
+            case JETFUEL_LOXY -> new FuelRequirement(ModFluids.KEROSENE_REFORM.getSource(), ModFluids.OXYGEN.getSource(), missile.fuelCap, false, false);
+            case SOLID -> new FuelRequirement(null, null, 0, false, true);
+        };
+    }
+
+    protected int getGaugeState(int tankIndex) {
+        ItemStack missileStack = inventory.getStackInSlot(SLOT_MISSILE);
+        FuelRequirement requirement = fuelRequirement(missileStack);
+        if (requirement == null || requirement.prefueledSolid()) return 0;
+        if (requirement.loadedSolid()) return tankIndex == 0
+                ? (solidFuel >= requirement.amount() ? 1 : -1) : 0;
+        if (tankIndex == 1 && requirement.oxidizer() == null) return 0;
+        return hasRequiredFluid(tankIndex, requirement) ? 1 : -1;
     }
 
     // -----------------------
@@ -419,16 +591,33 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         if (this.energy < 75_000L) {
             return false;
         }
-        ItemStack missileStack = inventory.getStackInSlot(SLOT_MISSILE);
-        if (!(missileStack.getItem() instanceof MissileItem missile)) {
-            return false;
-        }
-        if (missile.fuel == MissileItem.MissileFuel.SOLID) {
-            return true;
-        }
-        // WIP: проверка заполнения баков временно отключена — для пуска достаточно ракеты, энергии и цели.
-        // return tanks[0].getFill() >= missile.fuelCap && tanks[1].getFill() >= missile.fuelCap;
-        return true;
+        FuelRequirement requirement = fuelRequirement(inventory.getStackInSlot(SLOT_MISSILE));
+        if (requirement == null) return false;
+        if (requirement.prefueledSolid()) return true;
+        if (requirement.loadedSolid()) return solidFuel >= requirement.amount();
+        return hasRequiredFluid(0, requirement)
+                && (requirement.oxidizer() == null || hasRequiredFluid(1, requirement));
+    }
+
+    private boolean hasRequiredFluid(int index, FuelRequirement requirement) {
+        Fluid expected = index == 0 ? requirement.fuel() : requirement.oxidizer();
+        FluidTank tank = tanks[index];
+        return expected != null && tank.getPressure() == 0 && tank.getFill() >= requirement.amount()
+                && VanillaFluidEquivalence.sameSubstance(tank.getStoredFluid(), expected);
+    }
+
+    public int getSolidFuelRequired() {
+        var requirement = fuelRequirement(inventory.getStackInSlot(SLOT_MISSILE));
+        return requirement != null && requirement.loadedSolid() ? requirement.amount() : 0;
+    }
+
+    public boolean hasIncompatibleFluid(int index) {
+        var requirement = fuelRequirement(inventory.getStackInSlot(SLOT_MISSILE));
+        if (requirement == null || !requirement.hasFluidFuel()) return false;
+        Fluid expected = index == 0 ? requirement.fuel() : requirement.oxidizer();
+        var tank = tanks[index];
+        return expected != null && !tank.isEmpty() && (tank.getPressure() != 0
+                || !VanillaFluidEquivalence.sameSubstance(tank.getStoredFluid(), expected));
     }
 
     public boolean isMissileValid() {
@@ -442,6 +631,10 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         }
         if (!(stack.getItem() instanceof MissileItem missile)) {
             return false;
+        }
+        if (stack.getItem() instanceof CustomMissileItem) {
+            CustomMissileData data = CustomMissileData.fromStack(stack).orElse(null);
+            if (data == null || !data.resolve().valid()) return false;
         }
         return missile.launchable && MISSILES.containsKey(stack.getItem());
     }
@@ -463,8 +656,7 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
 
         Entity missile = instantiateMissile(targetX, targetZ);
         if (missile != null) {
-            finalizeLaunch(missile);
-            return true;
+            return finalizeLaunch(missile);
         }
         return false;
     }
@@ -511,8 +703,9 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         }
         Entity missile = instantiateMissile((int) Math.floor(entity.getX()), (int) Math.floor(entity.getZ()));
         if (missile != null) {
-            finalizeLaunch(missile);
-            return true;
+            if (missile instanceof com.hbm_m.entity.missile.MissileABMEntity interceptor
+                    && !interceptor.assignTarget(entity)) return false;
+            return finalizeLaunch(missile);
         }
         return false;
     }
@@ -535,7 +728,8 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     public boolean needsDesignator(Item item) {
         // ABM запускается без дизайнатора (порт TileEntityLaunchPadBase.needsDesignator:
         // return item != ModItems.missile_anti_ballistic).
-        return item != com.hbm_m.item.ModItems.MISSILE_ABM.get();
+        return item != com.hbm_m.item.ModItems.MISSILE_ABM.get()
+                && item != com.hbm_m.item.ModItems.MISSILE_ANTI_BALLISTIC.get();
     }
 
     /**
@@ -556,11 +750,28 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         }
 
         MissileBaseEntity missile = type.create(level);
+        if (missile == null) return null;
+
+        int actualTargetX = targetX;
+        int actualTargetZ = targetZ;
+        if (missile instanceof CustomMissileEntity custom) {
+            CustomMissileData data = CustomMissileData.fromStack(stack).orElse(null);
+            if (data == null || !custom.configure(data)) return null;
+            CustomMissileData.ValidationResult validation = data.resolve();
+            double inaccuracy = validation.resolved().inaccuracy();
+            double dx = worldPosition.getX() - targetX;
+            double dz = worldPosition.getZ() - targetZ;
+            double angle = level.random.nextDouble() * Math.PI * 2D;
+            double errorX = (dx * Math.cos(angle) - dz * Math.sin(angle)) * inaccuracy;
+            double errorZ = (dx * Math.sin(angle) + dz * Math.cos(angle)) * inaccuracy;
+            actualTargetX += (int) errorX;
+            actualTargetZ += (int) errorZ;
+        }
         missile.initLaunch(
                 worldPosition.getX() + 0.5D,
                 worldPosition.getY() + getLaunchOffset(),
                 worldPosition.getZ() + 0.5D,
-                targetX, targetZ
+                actualTargetX, actualTargetZ
         );
         BlockState padState = level.getBlockState(worldPosition);
         if (padState.hasProperty(HorizontalDirectionalBlock.FACING)) {
@@ -572,18 +783,40 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     /**
      * Финализация пуска: спавн entity, звук, расход ресурсов.
      */
-    protected void finalizeLaunch(Entity missile) {
+    private @Nullable Player launchOperator;
+
+    protected boolean finalizeLaunch(Entity missile) {
         if (level == null || level.isClientSide) {
-            return;
+            return false;
         }
 
-        level.addFreshEntity(missile);
-        if (level instanceof ServerLevel server) {
-            MissileWarheadEffects.spawnLaunchSmoke(server,
-                    worldPosition.getX() + 0.5D,
-                    worldPosition.getY() + getLaunchOffset(),
-                    worldPosition.getZ() + 0.5D);
+        if (!(level instanceof ServerLevel server) || !(missile instanceof MissileBaseEntity ballistic)) {
+            return false;
         }
+        if (!SiloLaunchClearance.hasClearHatch(server, worldPosition, net.minecraft.util.Mth.floor(missile.getY()))) {
+            if (launchOperator != null) launchOperator.displayClientMessage(
+                    net.minecraft.network.chat.Component.translatable("gui.hbm_m.silo_hatch.blocked"), true);
+            return false;
+        }
+
+        ItemStack stack = inventory.getStackInSlot(SLOT_MISSILE);
+        ItemStack launchSnapshot = stack.copyWithCount(1);
+        MissileFlightSavedData flights = MissileFlightSavedData.get(server.getServer());
+        Milestones.rememberMissileOperator(ballistic, this, launchOperator);
+        if (!flights.beginLaunch(server, ballistic, launchSnapshot)) return false;
+
+        if (!level.addFreshEntity(missile)) {
+            flights.abort(server, ballistic.getUUID());
+            return false;
+        }
+        if (launchSnapshot.getItem() instanceof MissileItem item && item.tier == MissileItem.MissileTier.TIER4) {
+            Milestones.rememberOperator(this, launchOperator);
+            Milestones.award(this, "mass_destruction_missile");
+        }
+        MissileWarheadEffects.spawnLaunchSmoke(server,
+                worldPosition.getX() + 0.5D,
+                worldPosition.getY() + getLaunchOffset(),
+                worldPosition.getZ() + 0.5D);
         level.playSound(null,
                 worldPosition.getX() + 0.5D,
                 worldPosition.getY(),
@@ -596,20 +829,23 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
                 15.0F, 1.0F);
 
         this.energy = Math.max(0, this.energy - 75_000L);
-
-        ItemStack stack = inventory.getStackInSlot(SLOT_MISSILE);
-        // WIP: расход топлива из баков временно отключён.
-        /*
-        if (stack.getItem() instanceof MissileItem missileItem
-                && missileItem.fuel != MissileItem.MissileFuel.SOLID) {
-            tanks[0].setFill(tanks[0].getFill() - missileItem.fuelCap);
-            tanks[1].setFill(tanks[1].getFill() - missileItem.fuelCap);
-        }
-        */
+        consumeFuel(stack);
         stack.shrink(1);
         // Кулдаун до следующего пуска
         this.delay = 100;
         setChanged();
+        return true;
+    }
+
+    private void consumeFuel(ItemStack stack) {
+        FuelRequirement requirement = fuelRequirement(stack);
+        if (requirement == null || requirement.prefueledSolid()) return;
+        if (requirement.loadedSolid()) {
+            solidFuel = Math.max(0, solidFuel - requirement.amount());
+            return;
+        }
+        tanks[0].drainMb(requirement.amount());
+        if (requirement.oxidizer() != null) tanks[1].drainMb(requirement.amount());
     }
 
     // -----------------------
@@ -621,10 +857,21 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
      * Возвращает совместимый с системой бомб код результата.
      */
     public com.hbm_m.api.bomb.IBomb.BombReturnCode triggerLaunch() {
+        return triggerLaunch(null);
+    }
+
+    public com.hbm_m.api.bomb.IBomb.BombReturnCode triggerLaunch(@Nullable Player player) {
         if (!canLaunch() || level == null || level.isClientSide) {
             return com.hbm_m.api.bomb.IBomb.BombReturnCode.ERROR_MISSING_COMPONENT;
         }
-        return launchFromDesignator()
+        launchOperator = player;
+        boolean launched;
+        try {
+            launched = launchFromDesignator();
+        } finally {
+            launchOperator = null;
+        }
+        return launched
                 ? com.hbm_m.api.bomb.IBomb.BombReturnCode.LAUNCHED
                 : com.hbm_m.api.bomb.IBomb.BombReturnCode.ERROR_MISSING_COMPONENT;
     }
@@ -678,8 +925,14 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         tag.putInt("launchpad_redstone", redstonePower);
         tag.putInt("launchpad_prev_redstone", prevRedstonePower);
         tag.putInt("launchpad_delay", delay);
+        tag.putInt("launchpad_solid_fuel", solidFuel);
         ItemStack missile = inventory.getStackInSlot(SLOT_MISSILE);
         tag.putInt("missile_preview_id", missile.isEmpty() ? -1 : BuiltInRegistries.ITEM.getId(missile.getItem()));
+        if (!missile.isEmpty()) {
+            CompoundTag missileTag = new CompoundTag();
+            missile.copyWithCount(1).save(missileTag);
+            tag.put("missile_preview_stack", missileTag);
+        }
         tanks[0].writeToNBT(tag, "T0");
         tanks[1].writeToNBT(tag, "T1");
     }
@@ -691,16 +944,19 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         redstonePower = tag.getInt("launchpad_redstone");
         prevRedstonePower = tag.getInt("launchpad_prev_redstone");
         delay = tag.getInt("launchpad_delay");
-        if (tag.contains("T0")) {
-            tanks[0].readFromNBT(tag, "T0");
-        }
-        if (tag.contains("T1")) {
-            tanks[1].readFromNBT(tag, "T1");
-        }
+        solidFuel = Math.max(0, Math.min(SOLID_FUEL_CAPACITY, tag.getInt("launchpad_solid_fuel")));
+        // FluidTank uses flat prefixed fields, not a compound named T0 or T1.
+        // readFromNBT already checks for the corresponding *_amount field.
+        tanks[0].readFromNBT(tag, "T0");
+        tanks[1].readFromNBT(tag, "T1");
         readMissilePreviewFromTag(tag);
     }
 
     private void readMissilePreviewFromTag(CompoundTag tag) {
+        if (tag.contains("missile_preview_stack", CompoundTag.TAG_COMPOUND)) {
+            clientMissilePreview = ItemStack.of(tag.getCompound("missile_preview_stack"));
+            return;
+        }
         int itemId = tag.getInt("missile_preview_id");
         if (itemId >= 0 && itemId < BuiltInRegistries.ITEM.size()) {
             clientMissilePreview = new ItemStack(BuiltInRegistries.ITEM.byId(itemId));
@@ -734,8 +990,22 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
 
     @Override
     protected boolean isItemValidForSlot(int slot, net.minecraft.world.item.ItemStack stack) {
-        // Пока никаких особых ограничений, кроме базового количества слотов.
-        return slot >= 0 && slot < SLOT_COUNT;
+        if (stack.isEmpty()) return false;
+        return switch (slot) {
+            case SLOT_MISSILE -> isMissileValid(stack);
+            case SLOT_DESIGNATOR -> stack.getItem() instanceof IDesignatorItem;
+            case SLOT_BATTERY -> stack.getItem() instanceof ItemCreativeBattery
+                    || ItemEnergyAccess.isEnergySource(stack);
+            case SLOT_FUEL_IN -> canLoadSolidFuelItem(stack) || canLoadFluidContainer(stack, 0);
+            case SLOT_OXIDIZER_IN -> canLoadFluidContainer(stack, 1);
+            case SLOT_FUEL_OUT, SLOT_OXIDIZER_OUT -> false;
+            default -> false;
+        };
+    }
+
+    /** Shared validator for menus and automation wrappers. */
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        return isItemValidForSlot(slot, stack);
     }
 
     @Override
@@ -752,6 +1022,124 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
 
     public FluidTank[] getTanks() {
         return tanks;
+    }
+
+    public int getSolidFuel() {
+        return solidFuel;
+    }
+
+    //? if forge {
+    @Override
+    protected void setupFluidCapability() {
+        forgeFluidHandler = LazyOptional.of(LaunchPadFluidHandler::new);
+    }
+
+    @Override
+    public @NotNull <T> LazyOptional<T> getMachineCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+        if (cap == ForgeCapabilities.FLUID_HANDLER && side != Direction.UP && side != Direction.DOWN) {
+            return forgeFluidHandler.cast();
+        }
+        return super.getMachineCapability(cap, side);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        forgeFluidHandler.invalidate();
+        super.invalidateCaps();
+    }
+
+    private final class LaunchPadFluidHandler implements IFluidHandler {
+        @Override public int getTanks() { return tanks.length; }
+
+        @Override
+        public @NotNull FluidStack getFluidInTank(int tank) {
+            if (tank < 0 || tank >= tanks.length || tanks[tank].isEmpty()) return FluidStack.EMPTY;
+            return new FluidStack(tanks[tank].getStoredFluid(), tanks[tank].getFill());
+        }
+
+        @Override public int getTankCapacity(int tank) { return tank >= 0 && tank < tanks.length ? tanks[tank].getMaxFill() : 0; }
+
+        @Override
+        public boolean isFluidValid(int tank, @NotNull FluidStack stack) {
+            if (!isLiveServerPad() || tank < 0 || tank >= tanks.length || stack.isEmpty() || stack.hasTag()) return false;
+            FuelRequirement requirement = fuelRequirement(inventory.getStackInSlot(SLOT_MISSILE));
+            return acceptingAmount(tank, requirement, stack.getFluid(), 0) > 0;
+        }
+
+        @Override
+        public int fill(FluidStack resource, FluidAction action) {
+            if (resource.isEmpty() || resource.hasTag()) return 0;
+            return action.execute()
+                    ? (int) (resource.getAmount() - transferFluid(resource.getFluid(), 0, resource.getAmount()))
+                    : (int) Math.min(resource.getAmount(), getDemand(resource.getFluid(), 0));
+        }
+
+        // With no missile installed the operator can recover leftovers using
+        // an external Forge fluid pipe/tank. An installed missile locks stock.
+        @Override public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
+            if (resource.isEmpty() || resource.hasTag()) return FluidStack.EMPTY;
+            return recoverFluid(resource.getFluid(), resource.getAmount(), action);
+        }
+        @Override public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
+            return recoverFluid(null, maxDrain, action);
+        }
+        private FluidStack recoverFluid(@Nullable Fluid wanted, int max, FluidAction action) {
+            if (max <= 0 || !isLiveServerPad() || !inventory.getStackInSlot(SLOT_MISSILE).isEmpty()) return FluidStack.EMPTY;
+            for (var tank : tanks) {
+                Fluid fluid = tank.getStoredFluid();
+                if (tank.isEmpty() || tank.getPressure() != 0
+                        || wanted != null && !VanillaFluidEquivalence.sameSubstance(wanted, fluid)) continue;
+                int amount = Math.min(max, tank.getFill());
+                if (action.execute()) {
+                    tank.drainMb(amount);
+                    setChanged();
+                    sendUpdateToClient();
+                }
+                return new FluidStack(fluid, amount);
+            }
+            return FluidStack.EMPTY;
+        }
+    }
+    //?}
+
+    private boolean isLiveServerPad() {
+        return level instanceof ServerLevel && !isRemoved() && level.hasChunkAt(worldPosition)
+                && level.getBlockEntity(worldPosition) == this;
+    }
+
+    private int acceptingAmount(int index, @Nullable FuelRequirement requirement, Fluid offered, int pressure) {
+        if (requirement == null || pressure != 0) return 0;
+        Fluid expected = index == 0 ? requirement.fuel() : requirement.oxidizer();
+        var tank = tanks[index];
+        if (expected == null || offered == null || !VanillaFluidEquivalence.sameSubstance(expected, offered)
+                || tank.getPressure() != pressure
+                || !tank.isEmpty() && !VanillaFluidEquivalence.sameSubstance(tank.getStoredFluid(), expected)) return 0;
+        return Math.max(0, Math.min(tank.getSpaceMb(), requirement.amount() - tank.getFill()));
+    }
+
+    @Override public long getDemand(Fluid fluid, int pressure) {
+        if (!isLiveServerPad()) return 0;
+        var requirement = fuelRequirement(inventory.getStackInSlot(SLOT_MISSILE));
+        return (long) acceptingAmount(0, requirement, fluid, pressure) + acceptingAmount(1, requirement, fluid, pressure);
+    }
+
+    @Override public long transferFluid(Fluid fluid, int pressure, long amount) {
+        if (!isLiveServerPad() || amount <= 0) return amount;
+        var requirement = fuelRequirement(inventory.getStackInSlot(SLOT_MISSILE));
+        long remaining = amount;
+        for (int index = 0; index < tanks.length && remaining > 0; index++) {
+            int accepted = (int) Math.min(remaining, acceptingAmount(index, requirement, fluid, pressure));
+            if (accepted > 0) {
+                Fluid expected = index == 0 ? requirement.fuel() : requirement.oxidizer();
+                if (tanks[index].isEmpty()) tanks[index].setTankType(expected);
+                remaining -= tanks[index].fillNativeMb(expected, pressure, accepted);
+            }
+        }
+        if (remaining < amount) {
+            setChanged();
+            sendUpdateToClient();
+        }
+        return remaining;
     }
 
     protected void subscribeToCornerNetworks(Level level) {

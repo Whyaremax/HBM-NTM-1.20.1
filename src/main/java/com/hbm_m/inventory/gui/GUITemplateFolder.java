@@ -6,7 +6,6 @@ import java.util.Locale;
 
 import org.jetbrains.annotations.NotNull;
 
-import com.hbm_m.item.ModItems;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.network.GiveTemplateC2SPacket;
 import com.hbm_m.network.ModPacketHandler;
@@ -53,45 +52,7 @@ public class GUITemplateFolder extends Screen {
         // Заполняем список рецептов здесь, а не в конструкторе
         if (this.allRecipes.isEmpty()) {
             if (this.minecraft != null && this.minecraft.level != null) {
-                // Добавляем штампы пресса В НАЧАЛО списка
-
-                // Каменные штампы
-                allRecipes.add(new ItemStack(ModItems.STAMP_STONE_PLATE.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_STONE_WIRE.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_STONE_CIRCUIT.get()));
-
-                // Железные штампы
-                allRecipes.add(new ItemStack(ModItems.STAMP_IRON_PLATE.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_IRON_WIRE.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_IRON_CIRCUIT.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_IRON_9.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_IRON_44.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_IRON_50.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_IRON_357.get()));
-
-                // Стальные штампы
-                allRecipes.add(new ItemStack(ModItems.STAMP_STEEL_PLATE.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_STEEL_WIRE.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_STEEL_CIRCUIT.get()));
-
-                // Титановые штампы
-                allRecipes.add(new ItemStack(ModItems.STAMP_TITANIUM_PLATE.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_TITANIUM_WIRE.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_TITANIUM_CIRCUIT.get()));
-
-                // Обсидиановые штампы
-                allRecipes.add(new ItemStack(ModItems.STAMP_OBSIDIAN_PLATE.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_OBSIDIAN_WIRE.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_OBSIDIAN_CIRCUIT.get()));
-
-                // Desh штампы
-                allRecipes.add(new ItemStack(ModItems.STAMP_DESH_PLATE.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_DESH_WIRE.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_DESH_CIRCUIT.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_DESH_9.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_DESH_44.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_DESH_50.get()));
-                allRecipes.add(new ItemStack(ModItems.STAMP_DESH_357.get()));
+                TemplateCraftingCosts.stampOutputs().stream().map(ItemStack::new).forEach(allRecipes::add);
 
                 // Затем добавляем рецепты сборочной машины
                 List<AssemblerRecipe> recipes = this.minecraft.level.getRecipeManager()

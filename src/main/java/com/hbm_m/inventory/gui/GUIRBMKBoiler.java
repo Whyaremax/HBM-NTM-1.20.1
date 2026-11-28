@@ -23,15 +23,20 @@ public class GUIRBMKBoiler extends GuiInfoScreen<RBMKBoilerMenu> {
     @Override
     protected void init() {
         super.init();
-        addRenderableWidget(Button.builder(Component.literal("Cycle Steam Grade"), btn -> {
-            be.cycleCompressor();
-        }).bounds(leftPos + 40, topPos + 90, 100, 16).build());
+        addRenderableWidget(Button.builder(Component.literal("Steam grade"), btn -> {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0);
+        }).bounds(leftPos + 43, topPos + 59, 90, 16).build());
     }
 
     @Override
     protected void renderBg(GuiGraphics g, float partial, int mx, int my) {
         g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF2B2B2B);
         g.fill(leftPos + 1, topPos + 1, leftPos + imageWidth - 1, topPos + imageHeight - 1, 0xFFC6C6C6);
+        for (var slot : menu.slots) {
+            g.fill(leftPos + slot.x - 1, topPos + slot.y - 1, leftPos + slot.x + 17, topPos + slot.y + 17, 0xFF555555);
+            g.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 16, topPos + slot.y + 16, 0xFF8B8B8B);
+        }
+
 
         // Water tank bar
         int maxW = be.waterTank.getMaxFill();
@@ -60,4 +65,6 @@ public class GUIRBMKBoiler extends GuiInfoScreen<RBMKBoilerMenu> {
 
         renderTooltip(g, mx, my);
     }
+
+    @Override protected void renderLabels(GuiGraphics g, int mx, int my) {}
 }

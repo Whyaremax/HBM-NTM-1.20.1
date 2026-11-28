@@ -1,0 +1,14 @@
+{
+  "format_version": 1,
+  "type": "warhead",
+  "top": "none",
+  "bottom": "15",
+  "health": 15.0,
+  "rarity": "uncommon",
+  "legacy_field": "mp_warhead_15_nuclear_shark",
+  "payload": "nuclear",
+  "weight": 5.0,
+  "strength": 125.0,
+  "title": "Discount Bullet Bill",
+  "witty": "Nose art on a cannon bullet? Who does that?"
+}

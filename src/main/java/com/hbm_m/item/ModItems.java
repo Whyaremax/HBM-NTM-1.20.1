@@ -8,6 +8,7 @@ import static com.hbm_m.lib.RefStrings.MODID;
 
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -16,6 +17,16 @@ import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
 import com.hbm_m.armormod.item.ItemModBattery;
+import com.hbm_m.armormod.item.ArmorPadItem;
+import com.hbm_m.armormod.item.ArmorPolishItem;
+import com.hbm_m.armormod.item.GasSensorItem;
+import com.hbm_m.armormod.item.NightVisionModItem;
+import com.hbm_m.armormod.item.ItemModServos;
+import com.hbm_m.armormod.item.LiquidatorMedalItem;
+import com.hbm_m.armormod.item.MedicalArmorModItem;
+import com.hbm_m.armormod.item.ReactiveArmorModItem;
+import com.hbm_m.armormod.item.ReactiveDefenseItem;
+import com.hbm_m.armormod.item.ObsidianCladdingItem;
 import com.hbm_m.armormod.item.ItemModHealth;
 import com.hbm_m.armormod.item.ItemModRadProtection;
 // import com.hbm_m.armormod.item.ItemModCladding;
@@ -25,9 +36,9 @@ import com.hbm_m.armormod.item.ItemModRadProtection;
 // import com.hbm_m.armormod.item.ItemModRadProtection;
 // import com.hbm_m.armormod.item.ItemModServos;
 import com.hbm_m.block.ModBlocks;
+import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.block.machines.crates.CrateType;
 import com.hbm_m.blockentity.machines.rbmk.IRBMKFluxReceiver.NType;
-import com.hbm_m.effect.ModEffects;
 import com.hbm_m.entity.ModEntities;
 import com.hbm_m.entity.grenades.GrenadeIfType;
 import com.hbm_m.entity.grenades.GrenadeType;
@@ -65,15 +76,26 @@ import com.hbm_m.item.liquids.FluidDuctItem;
 import com.hbm_m.item.liquids.FluidIdentifierItem;
 import com.hbm_m.item.liquids.InfiniteFluidItem;
 import com.hbm_m.item.missile.MissileItem;
+import com.hbm_m.item.missile.MissilePartItem;
+import com.hbm_m.missile.part.MissilePartIds;
 import com.hbm_m.item.radiation_meter.ItemDigammaDiagnostic;
 import com.hbm_m.item.radiation_meter.ItemDosimeter;
+import com.hbm_m.item.protection.RespiratorFilterItem;
+import com.hbm_m.armormod.item.ArmorInsertItem;
+import com.hbm_m.powerarmor.ExpeditionArmor;
+import com.hbm_m.powerarmor.RemnantArmor;
+import com.hbm_m.item.protection.HazmatKitItem;
+import com.hbm_m.armormod.item.RespiratorAttachmentItem;
+import com.hbm_m.item.protection.RespiratorFilterItem.Protection;
+import com.hbm_m.item.protection.RespiratorItem;
+import com.hbm_m.item.protection.RespiratorItem.Style;
 import com.hbm_m.item.radiation_meter.ItemGeigerCounter;
 import com.hbm_m.item.rbmk.RBMKLidItem;
 import com.hbm_m.item.rbmk.RBMKPelletItem;
 import com.hbm_m.item.rbmk.RBMKRodItem;
 import com.hbm_m.item.scanners.DepthOresScannerItem;
 import com.hbm_m.item.scanners.OilDetectorItem;
-import com.hbm_m.item.tags_and_tiers.ItemSimpleConsumable;
+import com.hbm_m.item.special.BombKitItem;
 import com.hbm_m.item.tags_and_tiers.ModIngots;
 import com.hbm_m.item.tags_and_tiers.ModPowders;
 import com.hbm_m.item.tags_and_tiers.RadioactiveItem;
@@ -89,6 +111,9 @@ import com.hbm_m.powerarmor.AJRArmor;
 import com.hbm_m.powerarmor.AJROArmor;
 import com.hbm_m.powerarmor.BismuthArmor;
 import com.hbm_m.powerarmor.DNTArmor;
+import com.hbm_m.powerarmor.EnvironmentSuitArmor;
+import com.hbm_m.powerarmor.FauArmor;
+import com.hbm_m.powerarmor.HEVArmor;
 import com.hbm_m.powerarmor.T51Armor;
 import com.hbm_m.sound.ModSounds;
 
@@ -97,8 +122,8 @@ import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterials;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.HoeItem;
@@ -120,6 +145,22 @@ public class ModItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(MODID, Registries.ITEM);
 
+    /** All 122 legacy custom-missile parts, registered under their actual 1.7.10 IDs. */
+    public static final Map<String, RegistrySupplier<Item>> MISSILE_PART_ITEMS = registerMissilePartItems();
+
+    /** Real PWR assembly variants; fuel state is never encoded by ambiguous damage values. */
+    public static final Map<String, RegistrySupplier<Item>> PWR_FUELS =
+            com.hbm_m.item.industrial.PWRFuels.registerAll(ITEMS);
+    public static final Map<String, RegistrySupplier<Item>> WATZ_PELLETS =
+            com.hbm_m.item.industrial.WatzPellets.registerAll(ITEMS);
+    public static final RegistrySupplier<Item> BOLT_DURA = ITEMS.register("bolt_dura", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> INGOT_HES = ITEMS.register("ingot_hes", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> INGOT_LES = ITEMS.register("ingot_les", () -> new Item(new Item.Properties()));
+    public static final Map<String, RegistrySupplier<Item>> TYPED_NUCLEAR_WASTE =
+            com.hbm_m.item.industrial.TypedNuclearWaste.registerAll(ITEMS);
+    public static final Map<String, RegistrySupplier<Item>> SPENT_RBMK_PELLETS =
+            com.hbm_m.item.rbmk.RBMKFuelCycle.registerPellets(ITEMS);
+
     public static final Map<ModIngots, RegistrySupplier<Item>> INGOTS = new EnumMap<>(ModIngots.class);
     public static final Map<ModPowders, RegistrySupplier<Item>> POWDERS = new EnumMap<>(ModPowders.class);
     public static final Map<ModIngots, RegistrySupplier<Item>> INGOT_POWDERS = new EnumMap<>(ModIngots.class);
@@ -135,9 +176,14 @@ public class ModItems {
     public static final RegistrySupplier<Item> WIRE_DENSE_SCHRABIDIUM   = ITEMS.register("wire_dense_schrabidium",   () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WIRE_DENSE_SATURNITE     = ITEMS.register("wire_dense_saturnite",     () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WIRE_DENSE_COMBINE_STEEL = ITEMS.register("wire_dense_combine_steel", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> WIRE_DENSE_NEODYMIUM = ITEMS.register("wire_dense_neodymium", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> WIRE_DENSE_DINEUTRONIUM = ITEMS.register("wire_dense_dineutronium", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> WIRE_DENSE_STAR_METAL = ITEMS.register("wire_dense_star_metal", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> WIRE_DENSE_MAGNETIZED_TUNGSTEN = ITEMS.register("wire_dense_magnetized_tungsten", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> WIRE_DENSE_MINGRADE = ITEMS.register("wire_dense_mingrade", () -> new Item(new Item.Properties()));
 
     // --- Standalone Pulver ohne Ingot-Gegenstueck (aus Original-Rezepten portiert, DEV-Tab bis einsortiert) ---
-    public static final RegistrySupplier<Item> POWDER_SAWDUST      = ITEMS.register("sawdust_powder",      () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> POWDER_SAWDUST      = ITEMS.register("sawdust_powder",      () -> new FuelItem(new Item.Properties(), 100));
     public static final RegistrySupplier<Item> POWDER_YELLOWCAKE   = ITEMS.register("yellowcake_powder",   () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> POWDER_BALEFIRE     = ITEMS.register("balefire_powder",     () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> POWDER_PALEOGENITE  = ITEMS.register("paleogenite_powder",  () -> new Item(new Item.Properties()));
@@ -145,6 +191,8 @@ public class ModItems {
     public static final RegistrySupplier<Item> POWDER_FERTILIZER   = ITEMS.register("fertilizer_powder",   () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> POWDER_FLUX         = ITEMS.register("flux_powder",         () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> POWDER_MAGIC        = ITEMS.register("magic_powder",        () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> POWDER_POWER = ITEMS.register("powder_power",
+            () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistrySupplier<Item> POWDER_ICE          = ITEMS.register("ice_powder",          () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> POWDER_SPARK_MIX    = ITEMS.register("spark_mix_powder",    () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> POWDER_SEMTEX_MIX   = ITEMS.register("semtex_mix_powder",   () -> new Item(new Item.Properties()));
@@ -183,6 +231,13 @@ public class ModItems {
             RegistrySupplier<Item> registeredItem;
             if (ingot == ModIngots.URANIUM) {
                 registeredItem = ITEMS.register(ingot.getName() + "_ingot", () -> new RadioactiveItem(new Item.Properties()));
+            } else if (ingot == ModIngots.METEORITE_HOT || ingot == ModIngots.METEORITE_FORGED_HOT) {
+                var cold = ingot == ModIngots.METEORITE_HOT ? ModIngots.METEORITE : ModIngots.METEORITE_FORGED;
+                registeredItem = ITEMS.register(ingot.getName() + "_ingot",
+                        () -> new com.hbm_m.item.special.HotMeteoriteIngot(() -> getIngot(cold).get()));
+            } else if (ingot == ModIngots.CHAINSTEEL_HOT) {
+                registeredItem = ITEMS.register(ingot.getName() + "_ingot",
+                        () -> new com.hbm_m.item.special.HotForgingIngot(() -> getIngot(ModIngots.CHAINSSTEEL).get(), 100));
             } else {
                 registeredItem = ITEMS.register(ingot.getName() + "_ingot", () -> new Item(new Item.Properties()));
             }
@@ -195,7 +250,8 @@ public class ModItems {
             if (ENABLED_MODPOWDERS.contains(baseName)) {
                 String powderId = baseName + "_powder";
                 RegistrySupplier<Item> powderItem = ITEMS.register(powderId,
-                        () -> powder == ModPowders.IRON ? new RadioactiveItem(new Item.Properties()) : new Item(new Item.Properties()));
+                        () -> powder == ModPowders.COAL ? new FuelItem(new Item.Properties(),1600)
+                                : powder == ModPowders.IRON ? new RadioactiveItem(new Item.Properties()) : new Item(new Item.Properties()));
                 POWDERS.put(powder, powderItem);
                 POWDER_ITEMS_BY_ID.put(powderId, powderItem);
             }
@@ -223,6 +279,20 @@ public class ModItems {
                 INGOT_POWDERS_TINY.put(ingot, tinyItem);
             }
         }
+    }
+
+    public static final int CHAINSTEEL_FOLDS = 10;
+    private static final List<RegistrySupplier<Item>> COLD_DUSTED_STEEL = java.util.stream.IntStream.range(0, CHAINSTEEL_FOLDS)
+            .mapToObj(folds -> folds == 0 ? getIngot(ModIngots.STEEL_DUSTED)
+                    : ITEMS.register("steel_dusted_" + folds + "_ingot", () -> new Item(new Item.Properties())))
+            .toList();
+    private static final List<RegistrySupplier<Item>> HOT_DUSTED_STEEL = java.util.stream.IntStream.range(0, CHAINSTEEL_FOLDS)
+            .mapToObj(folds -> ITEMS.<Item>register("steel_dusted_" + folds + "_hot_ingot",
+                    () -> new com.hbm_m.item.special.HotForgingIngot(() -> COLD_DUSTED_STEEL.get(folds).get(), 200 - 10 * folds)))
+            .toList();
+
+    public static RegistrySupplier<Item> dustedSteel(int folds, boolean hot) {
+        return (hot ? HOT_DUSTED_STEEL : COLD_DUSTED_STEEL).get(folds);
     }
 
     // УДОБНЫЙ МЕТОД ДЛЯ ПОЛУЧЕНИЯ СЛИТКА
@@ -474,7 +544,7 @@ public class ModItems {
     public static final RegistrySupplier<Item> STEEL_HELMET = ITEMS.register("steel_helmet",
             () -> new ArmorItem(ModArmorMaterials.STEEL, ArmorItem.Type.HELMET, new Item.Properties()));
     public static final RegistrySupplier<Item> STEEL_CHESTPLATE = ITEMS.register("steel_chestplate",
-            () -> new ArmorItem(ModArmorMaterials.TITANIUM, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+            () -> new ArmorItem(ModArmorMaterials.STEEL, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
     public static final RegistrySupplier<Item> STEEL_LEGGINGS = ITEMS.register("steel_leggings",
             () -> new ArmorItem(ModArmorMaterials.STEEL, ArmorItem.Type.LEGGINGS, new Item.Properties()));
     public static final RegistrySupplier<Item> STEEL_BOOTS = ITEMS.register("steel_boots",
@@ -499,40 +569,48 @@ public class ModItems {
             () -> new ArmorItem(ModArmorMaterials.SECURITY, ArmorItem.Type.BOOTS, new Item.Properties()));
 
     public static final RegistrySupplier<Item> ASBESTOS_HELMET = ITEMS.register("asbestos_helmet",
-            () -> new ArmorItem(ModArmorMaterials.ASBESTOS, ArmorItem.Type.HELMET, new Item.Properties()));
+            () -> new com.hbm_m.item.protection.FireProximityArmorItem(ArmorItem.Type.HELMET));
     public static final RegistrySupplier<Item> ASBESTOS_CHESTPLATE = ITEMS.register("asbestos_chestplate",
-            () -> new ArmorItem(ModArmorMaterials.ASBESTOS, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+            () -> new com.hbm_m.item.protection.FireProximityArmorItem(ArmorItem.Type.CHESTPLATE));
     public static final RegistrySupplier<Item> ASBESTOS_LEGGINGS = ITEMS.register("asbestos_leggings",
-            () -> new ArmorItem(ModArmorMaterials.ASBESTOS, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+            () -> new com.hbm_m.item.protection.FireProximityArmorItem(ArmorItem.Type.LEGGINGS));
     public static final RegistrySupplier<Item> ASBESTOS_BOOTS = ITEMS.register("asbestos_boots",
-            () -> new ArmorItem(ModArmorMaterials.ASBESTOS, ArmorItem.Type.BOOTS, new Item.Properties()));
+            () -> new com.hbm_m.item.protection.FireProximityArmorItem(ArmorItem.Type.BOOTS));
 
     public static final RegistrySupplier<Item> HAZMAT_HELMET = ITEMS.register("hazmat_helmet",
-            () -> new ArmorItem(ModArmorMaterials.HAZMAT, ArmorItem.Type.HELMET, new Item.Properties()));
+            () -> new RespiratorItem(ModArmorMaterials.HAZMAT, Style.HOOD));
     public static final RegistrySupplier<Item> HAZMAT_CHESTPLATE = ITEMS.register("hazmat_chestplate",
-            () -> new ArmorItem(ModArmorMaterials.HAZMAT, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+            () -> new com.hbm_m.item.tags_and_tiers.AsbestosProtectiveChestplateItem(ModArmorMaterials.HAZMAT, new Item.Properties()));
     public static final RegistrySupplier<Item> HAZMAT_LEGGINGS = ITEMS.register("hazmat_leggings",
             () -> new ArmorItem(ModArmorMaterials.HAZMAT, ArmorItem.Type.LEGGINGS, new Item.Properties()));
     public static final RegistrySupplier<Item> HAZMAT_BOOTS = ITEMS.register("hazmat_boots",
             () -> new ArmorItem(ModArmorMaterials.HAZMAT, ArmorItem.Type.BOOTS, new Item.Properties()));
 
     public static final RegistrySupplier<Item> LIQUIDATOR_HELMET = ITEMS.register("liquidator_helmet",
-            () -> new ArmorItem(ModArmorMaterials.LIQUIDATOR, ArmorItem.Type.HELMET, new Item.Properties()));
+            () -> new RespiratorItem(ModArmorMaterials.LIQUIDATOR, Style.LIQUIDATOR));
     public static final RegistrySupplier<Item> LIQUIDATOR_CHESTPLATE = ITEMS.register("liquidator_chestplate",
-            () -> new ArmorItem(ModArmorMaterials.LIQUIDATOR, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+            () -> new com.hbm_m.item.tags_and_tiers.AsbestosProtectiveChestplateItem(ModArmorMaterials.LIQUIDATOR, new Item.Properties()));
     public static final RegistrySupplier<Item> LIQUIDATOR_LEGGINGS = ITEMS.register("liquidator_leggings",
             () -> new ArmorItem(ModArmorMaterials.LIQUIDATOR, ArmorItem.Type.LEGGINGS, new Item.Properties()));
     public static final RegistrySupplier<Item> LIQUIDATOR_BOOTS = ITEMS.register("liquidator_boots",
             () -> new ArmorItem(ModArmorMaterials.LIQUIDATOR, ArmorItem.Type.BOOTS, new Item.Properties()));
 
     public static final RegistrySupplier<Item> PAA_HELMET = ITEMS.register("paa_helmet",
-            () -> new ArmorItem(ModArmorMaterials.PAA, ArmorItem.Type.HELMET, new Item.Properties()));
+            () -> new RespiratorItem(ModArmorMaterials.PAA, Style.PAA_HOOD));
     public static final RegistrySupplier<Item> PAA_CHESTPLATE = ITEMS.register("paa_chestplate",
-            () -> new ArmorItem(ModArmorMaterials.PAA, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+            () -> new com.hbm_m.item.tags_and_tiers.AsbestosProtectiveChestplateItem(ModArmorMaterials.PAA, new Item.Properties()));
     public static final RegistrySupplier<Item> PAA_LEGGINGS = ITEMS.register("paa_leggings",
             () -> new ArmorItem(ModArmorMaterials.PAA, ArmorItem.Type.LEGGINGS, new Item.Properties()));
     public static final RegistrySupplier<Item> PAA_BOOTS = ITEMS.register("paa_boots",
             () -> new ArmorItem(ModArmorMaterials.PAA, ArmorItem.Type.BOOTS, new Item.Properties()));
+
+    // Battle Hazmat keeps the published paa_* IDs; the helmetless set uses new IDs.
+    public static final RegistrySupplier<Item> PAA_MINING_CHESTPLATE = ITEMS.register("paa_mining_chestplate",
+            com.hbm_m.item.protection.PaaMiningChestplateItem::new);
+    public static final RegistrySupplier<Item> PAA_MINING_LEGGINGS = ITEMS.register("paa_mining_leggings",
+            () -> new ArmorItem(ModArmorMaterials.PAA_MINING, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+    public static final RegistrySupplier<Item> PAA_MINING_BOOTS = ITEMS.register("paa_mining_boots",
+            () -> new ArmorItem(ModArmorMaterials.PAA_MINING, ArmorItem.Type.BOOTS, new Item.Properties()));
 
     public static final RegistrySupplier<Item> STARMETAL_HELMET = ITEMS.register("starmetal_helmet",
             () -> new ArmorItem(ModArmorMaterials.STARMETAL, ArmorItem.Type.HELMET, new Item.Properties()));
@@ -547,16 +625,16 @@ public class ModItems {
     //-----------------------POWER ARMOR ----------------------------------
 
     public static final RegistrySupplier<Item> T51_HELMET = ITEMS.register("t51_helmet",
-            () -> new T51Armor(ModArmorMaterials.TITANIUM, ArmorItem.Type.HELMET, new Item.Properties()));
+            () -> new T51Armor(ModArmorMaterials.T51, ArmorItem.Type.HELMET, new Item.Properties()));
 
     public static final RegistrySupplier<Item> T51_CHESTPLATE = ITEMS.register("t51_chestplate",
-            () -> new T51Armor(ModArmorMaterials.TITANIUM, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+            () -> new T51Armor(ModArmorMaterials.T51, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
 
     public static final RegistrySupplier<Item> T51_LEGGINGS = ITEMS.register("t51_leggings",
-            () -> new T51Armor(ModArmorMaterials.TITANIUM, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+            () -> new T51Armor(ModArmorMaterials.T51, ArmorItem.Type.LEGGINGS, new Item.Properties()));
 
     public static final RegistrySupplier<Item> T51_BOOTS = ITEMS.register("t51_boots",
-            () -> new T51Armor(ModArmorMaterials.TITANIUM, ArmorItem.Type.BOOTS, new Item.Properties()));
+            () -> new T51Armor(ModArmorMaterials.T51, ArmorItem.Type.BOOTS, new Item.Properties()));
 
     public static final RegistrySupplier<Item> AJR_HELMET = ITEMS.register("ajr_helmet",
             () -> new AJRArmor(ModArmorMaterials.AJR, ArmorItem.Type.HELMET, new Item.Properties()));
@@ -583,16 +661,25 @@ public class ModItems {
             () -> new AJROArmor(ModArmorMaterials.AJR, ArmorItem.Type.BOOTS, new Item.Properties()));
 
     public static final RegistrySupplier<Item> DNT_HELMET = ITEMS.register("dnt_helmet",
-            () -> new DNTArmor(ModArmorMaterials.STARMETAL, ArmorItem.Type.HELMET, new Item.Properties()));
+            () -> new DNTArmor(ArmorItem.Type.HELMET));
 
     public static final RegistrySupplier<Item> DNT_CHESTPLATE = ITEMS.register("dnt_chestplate",
-            () -> new DNTArmor(ModArmorMaterials.STARMETAL, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+            () -> new DNTArmor(ArmorItem.Type.CHESTPLATE));
 
     public static final RegistrySupplier<Item> DNT_LEGGINGS = ITEMS.register("dnt_leggings",
-            () -> new DNTArmor(ModArmorMaterials.STARMETAL, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+            () -> new DNTArmor(ArmorItem.Type.LEGGINGS));
 
     public static final RegistrySupplier<Item> DNT_BOOTS = ITEMS.register("dnt_boots",
-            () -> new DNTArmor(ModArmorMaterials.STARMETAL, ArmorItem.Type.BOOTS, new Item.Properties()));
+            () -> new DNTArmor(ArmorItem.Type.BOOTS));
+
+    public static final RegistrySupplier<Item> DNT_SCRAP_HELMET = ITEMS.register("dnt_scrap_helmet",
+            () -> new ArmorItem(ModArmorMaterials.DNT_SCRAP, ArmorItem.Type.HELMET, new Item.Properties()));
+    public static final RegistrySupplier<Item> DNT_SCRAP_CHESTPLATE = ITEMS.register("dnt_scrap_chestplate",
+            () -> new ArmorItem(ModArmorMaterials.DNT_SCRAP, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+    public static final RegistrySupplier<Item> DNT_SCRAP_LEGGINGS = ITEMS.register("dnt_scrap_leggings",
+            () -> new ArmorItem(ModArmorMaterials.DNT_SCRAP, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+    public static final RegistrySupplier<Item> DNT_SCRAP_BOOTS = ITEMS.register("dnt_scrap_boots",
+            () -> new ArmorItem(ModArmorMaterials.DNT_SCRAP, ArmorItem.Type.BOOTS, new Item.Properties()));
 
     public static final RegistrySupplier<Item> BISMUTH_HELMET = ITEMS.register("bismuth_helmet",
             () -> new BismuthArmor(ModArmorMaterials.BISMUTH, ArmorItem.Type.HELMET, new Item.Properties()));
@@ -701,6 +788,9 @@ public class ModItems {
                     0.1f
             )
     );
+    public static final RegistrySupplier<Item> IRON_CLADDING = ITEMS.register("cladding_iron",
+            com.hbm_m.armormod.item.IronCladdingItem::new);
+    public static final RegistrySupplier<Item> OBSIDIAN_CLADDING = ITEMS.register("cladding_obsidian", ObsidianCladdingItem::new);
     public static final RegistrySupplier<Item> RUBBER_CLADDING = ITEMS.register("cladding_rubber",
             () -> new ItemModRadProtection(
                     new Item.Properties(),
@@ -745,6 +835,14 @@ public class ModItems {
     public static final RegistrySupplier<Item> ARMOR_BATTERY_MK3 = ITEMS.register("armor_battery_mk3",
             () -> new ItemModBattery(2D)
     );
+
+    // Keep the old placed blocks and the small Tantalum Capacitor component on their published IDs.
+    public static final RegistrySupplier<Item> CAPACITOR_GOLD_PACK = ITEMS.register("capacitor_gold_pack",
+            () -> new ModBatteryItem(new Item.Properties(), 6_000_000L, 10_000L));
+    public static final RegistrySupplier<Item> CAPACITOR_NIOBIUM_PACK = ITEMS.register("capacitor_niobium_pack",
+            () -> new ModBatteryItem(new Item.Properties(), 60_000_000L, 100_000L));
+    public static final RegistrySupplier<Item> CAPACITOR_TANTALUM_PACK = ITEMS.register("capacitor_tantalum_pack",
+            () -> new ModBatteryItem(new Item.Properties(), 300_000_000L, 500_000L));
     public static final RegistrySupplier<Item> CREATIVE_BATTERY = ITEMS.register("battery_creative",
             () -> new ItemCreativeBattery(
                     new Item.Properties()
@@ -767,6 +865,9 @@ public class ModItems {
     );
 
     // ═══════════════════ MACHINE UPGRADES ═══════════════════
+
+    public static final RegistrySupplier<Item> UPGRADE_TEMPLATE = ITEMS.register("upgrade_template",
+            () -> new Item(new Item.Properties()));
 
     public static final RegistrySupplier<Item> UPGRADE_SPEED_1 = ITEMS.register("upgrade_speed_1",
             () -> new ItemMachineUpgrade(new Item.Properties(), ItemMachineUpgrade.UpgradeType.SPEED, 1));
@@ -813,26 +914,14 @@ public class ModItems {
     // ═══════════════════ END MACHINE UPGRADES ═══════════════════
 
     public static final RegistrySupplier<Item> RADAWAY = ITEMS.register("radaway",
-            () -> new ItemSimpleConsumable(new Item.Properties(), (player, stack) -> {
-                // Это лямбда-выражение определяет, что произойдет при использовании предмета.
-                
-                // Действуем только на сервере
-                if (!player.level().isClientSide()) {
-                    // 1. Накладываем эффект Антирадина.
-                    //    Длительность: 200 тиков (10 секунд)
-                    //    Уровень: I (amplifier = 0)
-                    player.addEffect(new MobEffectInstance(ModEffects.RADAWAY.get(), 120, 0));
-
-                    // 2. Проигрываем звук
-                    player.level().playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.RADAWAY_USE.get(), player.getSoundSource(), 1.0F, 1.0F);
-
-                    // 3. Уменьшаем количество предметов в стаке
-                    if (!player.getAbilities().instabuild) { // не уменьшать в креативе
-                        stack.shrink(1);
-                    }
-                }
-            })
-    );
+            () -> new com.hbm_m.item.protection.RadawayTreatmentItem(
+                    com.hbm_m.item.protection.RadawayTreatmentItem.Grade.STANDARD));
+    public static final RegistrySupplier<Item> RADAWAY_STRONG = ITEMS.register("radaway_strong",
+            () -> new com.hbm_m.item.protection.RadawayTreatmentItem(
+                    com.hbm_m.item.protection.RadawayTreatmentItem.Grade.STRONG));
+    public static final RegistrySupplier<Item> RADAWAY_FLUSH = ITEMS.register("radaway_flush",
+            () -> new com.hbm_m.item.protection.RadawayTreatmentItem(
+                    com.hbm_m.item.protection.RadawayTreatmentItem.Grade.FLUSH));
     public static final RegistrySupplier<Item> OIL_DETECTOR = ITEMS.register("oil_detector",
             () -> new OilDetectorItem(new Item.Properties()));
 
@@ -921,12 +1010,24 @@ public class ModItems {
     public static final RegistrySupplier<Item> DEFUSER = ITEMS.register("defuser",
             () -> new Item(new Item.Properties()) {
                 @Override
+                public net.minecraft.world.InteractionResult interactLivingEntity(ItemStack stack,
+                        net.minecraft.world.entity.player.Player player, net.minecraft.world.entity.LivingEntity target,
+                        net.minecraft.world.InteractionHand hand) {
+                    if (!(target instanceof net.minecraft.world.entity.monster.Creeper creeper) || player.isSpectator())
+                        return net.minecraft.world.InteractionResult.PASS;
+                    if (player.level().isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
+                    return com.hbm_m.handler.CreeperDisarm.defuse(creeper, player)
+                            ? net.minecraft.world.InteractionResult.CONSUME : net.minecraft.world.InteractionResult.PASS;
+                }
+
+                @Override
                 public void appendHoverText(ItemStack stack, @Nullable Level level,
                                             @Nullable List<Component> tooltip, TooltipFlag flag) {
                     if (tooltip == null) return;
 
                     tooltip.add(Component.translatable("tooltip.hbm_m.defuser.line1")
                             .withStyle(ChatFormatting.GRAY));
+                    tooltip.add(Component.translatable("tooltip.hbm_m.creeper_defuser.hand").withStyle(ChatFormatting.GRAY));
                 }
             });
 
@@ -974,14 +1075,17 @@ public class ModItems {
             () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> MOTOR_BISMUTH = ITEMS.register("motor_bismuth",
             () -> new Item(new Item.Properties()));
+    /** Source construction beam mass: three steel ingots make eight beams. Placement is not ported. */
+    public static final RegistrySupplier<Item> STEEL_BEAM = ITEMS.register("steel_beam",
+            () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> MOTOR = ITEMS.register("motor",
             () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BORAX = ITEMS.register("borax",
             () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SCRAP = ITEMS.register("scrap",
-            () -> new Item(new Item.Properties()));
+            () -> new FuelItem(new Item.Properties(),50));
     public static final RegistrySupplier<Item> DUST = ITEMS.register("dust",
-            () -> new Item(new Item.Properties()));
+            () -> new FuelItem(new Item.Properties(),25));
     public static final RegistrySupplier<Item> DUST_TINY = ITEMS.register("dust_tiny",
             () -> new Item(new Item.Properties()));
     /** 1.7.10 ModItems.fallout — кучка осадков. */
@@ -998,6 +1102,14 @@ public class ModItems {
             () -> new Item(new Item.Properties()));
 
     public static final RegistrySupplier<Item> XE135_POWDER_TINY = ITEMS.register("xe135_powder_tiny",
+            () -> new Item(new Item.Properties()));
+
+    // Genuine full-unit isotope powders:9 existing tiny powders, never natural-element aliases.
+    public static final RegistrySupplier<Item> CS137_POWDER = ITEMS.register("cs137_powder",
+            () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> I131_POWDER = ITEMS.register("i131_powder",
+            () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> XE135_POWDER = ITEMS.register("xe135_powder",
             () -> new Item(new Item.Properties()));
 
     public static final RegistrySupplier<Item> COAL_POWDER_TINY = ITEMS.register("coal_powder_tiny",
@@ -1069,6 +1181,9 @@ public class ModItems {
     public static final RegistrySupplier<Item> QUANTUM_CIRCUIT = ITEMS.register("quantum_circuit",
             () -> new Item(new Item.Properties()));
 
+    public static final RegistrySupplier<Item> CRYSTAL_CIRCUIT = ITEMS.register("crystal_circuit",
+            () -> new Item(new Item.Properties()));
+
     public static final RegistrySupplier<Item> ANALOG_CIRCUIT = ITEMS.register("analog_circuit",
             () -> new Item(new Item.Properties()));
 
@@ -1114,6 +1229,8 @@ public class ModItems {
             () -> new Item(new Item.Properties()));
 
     public static final RegistrySupplier<Item> CRT_DISPLAY = ITEMS.register("crt_display",
+            () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> CIRCUIT_NUMITRON = ITEMS.register("circuit_numitron",
             () -> new Item(new Item.Properties()));
 
     public static final RegistrySupplier<Item> MAGNETRON = ITEMS.register("magnetron",
@@ -1225,28 +1342,38 @@ public class ModItems {
             () -> new Item(new Item.Properties()));
 
     public static final RegistrySupplier<Item> PLATE_FUEL_MOX = ITEMS.register("plate_fuel_mox",
-        () -> new Item(new Item.Properties()));
+            () -> new com.hbm_m.item.industrial.ResearchFuelPlateItem(new Item.Properties(),
+                    com.hbm_m.item.industrial.ResearchFuelPlateItem.Kind.MOX));
 
     public static final RegistrySupplier<Item> PLATE_FUEL_PU238BE = ITEMS.register("plate_fuel_pu238be",
-            () -> new Item(new Item.Properties()));
+            () -> new com.hbm_m.item.industrial.ResearchFuelPlateItem(new Item.Properties(),
+                    com.hbm_m.item.industrial.ResearchFuelPlateItem.Kind.PU238BE));
 
     public static final RegistrySupplier<Item> PLATE_FUEL_PU239 = ITEMS.register("plate_fuel_pu239",
-            () -> new Item(new Item.Properties()));
+            () -> new com.hbm_m.item.industrial.ResearchFuelPlateItem(new Item.Properties(),
+                    com.hbm_m.item.industrial.ResearchFuelPlateItem.Kind.PU239));
 
     public static final RegistrySupplier<Item> PLATE_FUEL_RA226BE = ITEMS.register("plate_fuel_ra226be",
-            () -> new Item(new Item.Properties()));
+            () -> new com.hbm_m.item.industrial.ResearchFuelPlateItem(new Item.Properties(),
+                    com.hbm_m.item.industrial.ResearchFuelPlateItem.Kind.RA226BE));
 
     public static final RegistrySupplier<Item> PLATE_FUEL_SA326 = ITEMS.register("plate_fuel_sa326",
-            () -> new Item(new Item.Properties()));
+            () -> new com.hbm_m.item.industrial.ResearchFuelPlateItem(new Item.Properties(),
+                    com.hbm_m.item.industrial.ResearchFuelPlateItem.Kind.SA326));
 
     public static final RegistrySupplier<Item> PLATE_FUEL_U233 = ITEMS.register("plate_fuel_u233",
-            () -> new Item(new Item.Properties()));
+            () -> new com.hbm_m.item.industrial.ResearchFuelPlateItem(new Item.Properties(),
+                    com.hbm_m.item.industrial.ResearchFuelPlateItem.Kind.U233));
 
     public static final RegistrySupplier<Item> PLATE_FUEL_U235 = ITEMS.register("plate_fuel_u235",
-            () -> new Item(new Item.Properties()));
+            () -> new com.hbm_m.item.industrial.ResearchFuelPlateItem(new Item.Properties(),
+                    com.hbm_m.item.industrial.ResearchFuelPlateItem.Kind.U235));
 
     public static final RegistrySupplier<Item> RBMK_FUEL_DRX = ITEMS.register("rbmk_fuel_drx",
-            () -> new RbmkFuelDrxItem(new Item.Properties()));
+            () -> new com.hbm_m.item.rbmk.RBMKRodItem("DRX", new Item.Properties())
+                    .setYield(10_000_000).setStats(1000, 10)
+                    .setFunction(com.hbm_m.item.rbmk.RBMKRodItem.EnumBurnFunc.QUADRATIC)
+                    .setHeat(.1).setMeltingPoint(100_000).setTint(0xD77276));
 
     public static final RegistrySupplier<Item> ROD_ZIRNOX_EMPTY = ITEMS.register("rod_zirnox_empty",
             () -> new Item(new Item.Properties()));
@@ -1379,6 +1506,39 @@ public class ModItems {
             () -> new Item(new Item.Properties()));
 
     public static final RegistrySupplier<Item> WOOD_ASH_POWDER = ITEMS.register("wood_ash_powder",
+            () -> new FuelItem(new Item.Properties(),100));
+    public static final RegistrySupplier<Item> COAL_ASH_POWDER = ITEMS.register("coal_ash_powder",
+            () -> new FuelItem(new Item.Properties(),200));
+    public static final RegistrySupplier<Item> MISC_ASH_POWDER = ITEMS.register("misc_ash_powder",
+            () -> new FuelItem(new Item.Properties(),100));
+    public static final RegistrySupplier<Item> SOOT_POWDER = ITEMS.register("soot_powder",
+            () -> new FuelItem(new Item.Properties(),100));
+    public static final RegistrySupplier<Item> FLY_ASH_POWDER = ITEMS.register("fly_ash_powder",
+            () -> new FuelItem(new Item.Properties(),200));
+    public static final RegistrySupplier<Item> FULLERENE_ASH = ITEMS.register("fullerene_ash",
+            () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> COAL_TAR = ITEMS.register("coal_tar",
+            () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PETROLEUM_COKE = ITEMS.register("coke_petroleum",
+            () -> new com.hbm_m.item.industrial.PetroleumCokeItem(new Item.Properties()));
+    public static final RegistrySupplier<Item> COAL_COKE = ITEMS.register("coke_coal",
+            () -> new com.hbm_m.item.industrial.CokeItem(new Item.Properties()));
+    public static final RegistrySupplier<Item> LIGNITE_COKE = ITEMS.register("coke_lignite",
+            () -> new com.hbm_m.item.industrial.CokeItem(new Item.Properties()));
+    // Original EnumBriquetteType identities/fuels. They are not coke or coal gems.
+    public static final RegistrySupplier<Item> COAL_BRIQUETTE = ITEMS.register("briquette_coal",
+            () -> new FuelItem(new Item.Properties(), 2000));
+    public static final RegistrySupplier<Item> LIGNITE_BRIQUETTE = ITEMS.register("briquette_lignite",
+            () -> new FuelItem(new Item.Properties(), 1600));
+    public static final RegistrySupplier<Item> WOOD_BRIQUETTE = ITEMS.register("briquette_wood",
+            () -> new FuelItem(new Item.Properties(), 400));
+    public static final RegistrySupplier<Item> CRUDE_TAR = ITEMS.register("crude_tar",
+            () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> CRACK_TAR = ITEMS.register("crack_tar",
+            () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> WOOD_TAR = ITEMS.register("wood_tar",
+            () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PARAFFIN_TAR = ITEMS.register("paraffin_tar",
             () -> new Item(new Item.Properties()));
 
     /** Порт {@code powder_desh_mix}. */
@@ -1406,7 +1566,7 @@ public class ModItems {
             () -> new Item(new Item.Properties()));
 
     public static final RegistrySupplier<Item> LIGNITE_POWDER = ITEMS.register("lignite_powder",
-            () -> new Item(new Item.Properties()));
+            () -> new FuelItem(new Item.Properties(), 1200));
 
     public static final RegistrySupplier<Item> FIRE_POWDER = ITEMS.register("fire_powder",
             () -> new Item(new Item.Properties()));
@@ -1418,7 +1578,7 @@ public class ModItems {
             () -> new Item(new Item.Properties()));
 
     public static final RegistrySupplier<Item> LIGNITE = ITEMS.register("lignite",
-            () -> new FuelItem(new Item.Properties(), 1000));
+            () -> new FuelItem(new Item.Properties(), 1200));
 
     public static final RegistrySupplier<Item> CINNABAR = ITEMS.register("cinnabar",
             () -> new Item(new Item.Properties()));
@@ -1439,7 +1599,7 @@ public class ModItems {
             () -> new Item(new Item.Properties()));
 
     public static final RegistrySupplier<Item> CRYSTAL_COAL = ITEMS.register("crystal_coal",
-            () -> new Item(new Item.Properties()));
+            () -> new FuelItem(new Item.Properties(),6400));
 
     public static final RegistrySupplier<Item> CRYSTAL_COBALT = ITEMS.register("crystal_cobalt",
             () -> new Item(new Item.Properties()));
@@ -1635,6 +1795,7 @@ public class ModItems {
     // Port of the original metadata-based plate_cast item. Each material is a
     // separate registration in the modern system.
     public static final RegistrySupplier<Item> PLATE_CAST_IRON        = ITEMS.register("plate_cast_iron",        () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PLATE_CAST_LEAD        = ITEMS.register("plate_cast_lead",        () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PLATE_CAST_STEEL       = ITEMS.register("plate_cast_steel",       () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PLATE_CAST_COPPER      = ITEMS.register("plate_cast_copper",      () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PLATE_CAST_GOLD        = ITEMS.register("plate_cast_gold",        () -> new Item(new Item.Properties()));
@@ -2058,6 +2219,9 @@ public class ModItems {
                     5000
             ));
 
+    public static final RegistrySupplier<Item> BATTERY_QUANTUM = ITEMS.register("battery_quantum",
+            () -> new ModBatteryItem(new Item.Properties(), 72_000_000_000L, 10_000_000L, 1_000_000L));
+
     // ========== КАРТОФЕЛЬНАЯ И БАЗОВЫЕ ==========
     public static final RegistrySupplier<Item> BATTERY_POTATO = ITEMS.register("battery_potato",
             () -> new ModBatteryItem(
@@ -2282,6 +2446,10 @@ public class ModItems {
             () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WIRE_COPPER = ITEMS.register("wire_copper",
             () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> WIRE_LEAD = ITEMS.register("wire_lead",
+            () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> WIRE_ZIRCONIUM = ITEMS.register("wire_zirconium",
+            () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WIRE_CARBON = ITEMS.register("wire_carbon",
             () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WIRE_FINE = ITEMS.register("wire_fine",
@@ -2310,19 +2478,19 @@ public class ModItems {
     public static final RegistrySupplier<Item> SAT_BASE = ITEMS.register("sat_base",
             () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SAT_LASER = ITEMS.register("sat_laser",
-            () -> new Item(new Item.Properties()));
+            () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties()));
     public static final RegistrySupplier<Item> SAT_HEAD_RADAR = ITEMS.register("sat_head_radar",
             () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SAT_RADAR = ITEMS.register("sat_radar",
-            () -> new Item(new Item.Properties()));
+            () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties()));
     public static final RegistrySupplier<Item> SAT_HEAD_MAPPER = ITEMS.register("sat_head_mapper",
             () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SAT_MAPPER = ITEMS.register("sat_mapper",
-            () -> new Item(new Item.Properties()));
+            () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties()));
     public static final RegistrySupplier<Item> SAT_HEAD_RESONATOR = ITEMS.register("sat_head_resonator",
             () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SAT_RESONATOR = ITEMS.register("sat_resonator",
-            () -> new Item(new Item.Properties()));
+            () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties()));
 
     public static final RegistrySupplier<Item> THRUSTER_LARGE         = ITEMS.register("thruster_large",         () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> FUEL_TANK_LARGE        = ITEMS.register("fuel_tank_large",        () -> new Item(new Item.Properties()));
@@ -2340,6 +2508,10 @@ public class ModItems {
     public static final RegistrySupplier<Item> WARHEAD_CLUSTER_SMALL      = ITEMS.register("warhead_cluster_small",      () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WARHEAD_INCENDIARY_SMALL   = ITEMS.register("warhead_incendiary_small",   () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> LOW_DENSITY_ELEMENT     = ITEMS.register("low_density_element",     () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> HEAVY_DUTY_ELEMENT = ITEMS.register("heavy_duty_element",
+            () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PLATE_CAST_SCHRABIDATE = ITEMS.register("plate_cast_schrabidate",
+            () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> THRUSTER_MEDIUM         = ITEMS.register("thruster_medium",         () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> FUEL_TANK_MEDIUM        = ITEMS.register("fuel_tank_medium",        () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WARHEAD_GENERIC_MEDIUM  = ITEMS.register("warhead_generic_medium",  () -> new Item(new Item.Properties()));
@@ -2462,27 +2634,27 @@ public class ModItems {
     // Fuel Rods (assembled from pellets)
     public static final RegistrySupplier<Item> RBMK_FUEL_LEU235 = ITEMS.register("rbmk_fuel_leu235",
             () -> new RBMKRodItem("Low-Enriched Uranium-235 Rod", new Item.Properties())
-                    .setYield(250_000).setStats(80).setHeat(1.8).setMeltingPoint(1000)
+                    .setYield(250_000).setStats(80, 0.5).setHeat(1.8).setMeltingPoint(1000)
                     .setDiffusion(0.02).setTint(0x4a6a1a));
 
     public static final RegistrySupplier<Item> RBMK_FUEL_HEU235 = ITEMS.register("rbmk_fuel_heu235",
             () -> new RBMKRodItem("High-Enriched Uranium-235 Rod", new Item.Properties())
-                    .setYield(125_000).setStats(200).setHeat(2.0).setMeltingPoint(1100)
+                    .setYield(125_000).setStats(200, 0.5).setHeat(2.0).setMeltingPoint(1100)
                     .setDiffusion(0.025).setTint(0x6e901e));
 
     public static final RegistrySupplier<Item> RBMK_FUEL_LEP = ITEMS.register("rbmk_fuel_lep",
             () -> new RBMKRodItem("Low-Enriched Plutonium Rod", new Item.Properties())
-                    .setYield(225_000).setStats(100).setHeat(2.2).setMeltingPoint(975)
+                    .setYield(225_000).setStats(100, 0.5).setHeat(2.2).setMeltingPoint(975)
                     .setDiffusion(0.02).setTint(0x7c2a12).setNeutronTypes(NType.FAST, NType.FAST));
 
     public static final RegistrySupplier<Item> RBMK_FUEL_HEP = ITEMS.register("rbmk_fuel_hep239",
             () -> new RBMKRodItem("High-Enriched Plutonium-239 Rod", new Item.Properties())
-                    .setYield(100_000).setStats(225).setHeat(2.5).setMeltingPoint(975)
+                    .setYield(100_000).setStats(225, 0.5).setHeat(2.5).setMeltingPoint(975)
                     .setDiffusion(0.025).setTint(0xa03318).setNeutronTypes(NType.FAST, NType.FAST));
 
     public static final RegistrySupplier<Item> RBMK_FUEL_MOX = ITEMS.register("rbmk_fuel_mox",
             () -> new RBMKRodItem("Mixed Oxide Fuel Rod", new Item.Properties())
-                    .setYield(200_000).setStats(130).setHeat(2.1).setMeltingPoint(1000)
+                    .setYield(200_000).setStats(130, 0.5).setHeat(2.1).setMeltingPoint(1000)
                     .setDiffusion(0.02).setTint(0x604018).setNeutronTypes(NType.ANY, NType.FAST));
 
     public static final RegistrySupplier<Item> RBMK_FUEL_EMPTY = ITEMS.register("rbmk_fuel_empty",
@@ -2491,13 +2663,13 @@ public class ModItems {
     // ══════════════════════════════════════════════════════════════════════
     // DEV: importierte fehlende Items aus dem Original-HBM (zur Sichtung)
     // ══════════════════════════════════════════════════════════════════════
-    public static final RegistrySupplier<Item> ACETYLENE_TORCH = ITEMS.register("acetylene_torch", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AJR_LEGS = ITEMS.register("ajr_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AJR_PLATE = ITEMS.register("ajr_plate", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AJRO_LEGS = ITEMS.register("ajro_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AJRO_PLATE = ITEMS.register("ajro_plate", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ALLOY_LEGS = ITEMS.register("alloy_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ALLOY_PLATE = ITEMS.register("alloy_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> ACETYLENE_TORCH = ITEMS.register("acetylene_torch", () -> new com.hbm_m.item.tool.BlowtorchItem(new Item.Properties(),true));
+    public static final RegistrySupplier<Item> AJR_LEGS = ModItemAliases.alias("ajr_legs", AJR_LEGGINGS);
+    public static final RegistrySupplier<Item> AJR_PLATE = ModItemAliases.alias("ajr_plate", AJR_CHESTPLATE);
+    public static final RegistrySupplier<Item> AJRO_LEGS = ModItemAliases.alias("ajro_legs", AJRO_LEGGINGS);
+    public static final RegistrySupplier<Item> AJRO_PLATE = ModItemAliases.alias("ajro_plate", AJRO_CHESTPLATE);
+    public static final RegistrySupplier<Item> ALLOY_LEGS = ModItemAliases.alias("alloy_legs", ALLOY_LEGGINGS);
+    public static final RegistrySupplier<Item> ALLOY_PLATE = ModItemAliases.alias("alloy_plate", ALLOY_CHESTPLATE);
     public static final RegistrySupplier<Item> AMMO_ARTY = ITEMS.register("ammo_arty", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> AMMO_ARTY_CARGO = ITEMS.register("ammo_arty_cargo", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> AMMO_ARTY_CHLORINE = ITEMS.register("ammo_arty_chlorine", () -> new Item(new Item.Properties()));
@@ -2522,27 +2694,28 @@ public class ModItems {
     public static final RegistrySupplier<Item> AMMO_SHELL_APFSDS_T = ITEMS.register("ammo_shell_apfsds_t", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> AMMO_SHELL_EXPLOSIVE = ITEMS.register("ammo_shell_explosive", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> AMMO_SHELL_W9 = ITEMS.register("ammo_shell_w9", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CATALYST_ALUMINIUM = ITEMS.register("ams_catalyst_aluminium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CATALYST_BERYLLIUM = ITEMS.register("ams_catalyst_beryllium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CATALYST_BLANK = ITEMS.register("ams_catalyst_blank", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CATALYST_CAESIUM = ITEMS.register("ams_catalyst_caesium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CATALYST_CERIUM = ITEMS.register("ams_catalyst_cerium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CATALYST_COBALT = ITEMS.register("ams_catalyst_cobalt", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CATALYST_COPPER = ITEMS.register("ams_catalyst_copper", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CATALYST_DINEUTRONIUM = ITEMS.register("ams_catalyst_dineutronium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CATALYST_EUPHEMIUM = ITEMS.register("ams_catalyst_euphemium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CATALYST_IRON = ITEMS.register("ams_catalyst_iron", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CATALYST_LITHIUM = ITEMS.register("ams_catalyst_lithium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CATALYST_NIOBIUM = ITEMS.register("ams_catalyst_niobium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CATALYST_SCHRABIDIUM = ITEMS.register("ams_catalyst_schrabidium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CATALYST_STRONTIUM = ITEMS.register("ams_catalyst_strontium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CATALYST_THORIUM = ITEMS.register("ams_catalyst_thorium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CATALYST_TUNGSTEN = ITEMS.register("ams_catalyst_tungsten", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CORE_EYEOFHARMONY = ITEMS.register("ams_core_eyeofharmony", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CORE_SING = ITEMS.register("ams_core_sing", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CORE_THINGY = ITEMS.register("ams_core_thingy", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_CORE_WORMHOLE = ITEMS.register("ams_core_wormhole", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AMS_LENS = ITEMS.register("ams_lens", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> AMS_CATALYST_ALUMINIUM = ITEMS.register("ams_catalyst_aluminium", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CATALYST_BERYLLIUM = ITEMS.register("ams_catalyst_beryllium", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CATALYST_BLANK = ITEMS.register("ams_catalyst_blank", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CATALYST_CAESIUM = ITEMS.register("ams_catalyst_caesium", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CATALYST_CERIUM = ITEMS.register("ams_catalyst_cerium", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CATALYST_COBALT = ITEMS.register("ams_catalyst_cobalt", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CATALYST_COPPER = ITEMS.register("ams_catalyst_copper", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CATALYST_DINEUTRONIUM = ITEMS.register("ams_catalyst_dineutronium", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CATALYST_EUPHEMIUM = ITEMS.register("ams_catalyst_euphemium", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CATALYST_IRON = ITEMS.register("ams_catalyst_iron", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CATALYST_LITHIUM = ITEMS.register("ams_catalyst_lithium", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CATALYST_NIOBIUM = ITEMS.register("ams_catalyst_niobium", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CATALYST_SCHRABIDIUM = ITEMS.register("ams_catalyst_schrabidium", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CATALYST_STRONTIUM = ITEMS.register("ams_catalyst_strontium", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CATALYST_THORIUM = ITEMS.register("ams_catalyst_thorium", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CATALYST_TUNGSTEN = ITEMS.register("ams_catalyst_tungsten", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CORE_EYEOFHARMONY = ITEMS.register("ams_core_eyeofharmony", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CORE_SING = ITEMS.register("ams_core_sing", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CORE_THINGY = ITEMS.register("ams_core_thingy", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_CORE_WORMHOLE = ITEMS.register("ams_core_wormhole", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> AMS_LENS = ITEMS.register("ams_lens",
+            () -> new Item(new Item.Properties().durability(432_000_000)));
     public static final RegistrySupplier<Item> ANALYSIS_TOOL = ITEMS.register("analysis_tool", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> ANALYZER = ITEMS.register("analyzer", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> ANCHOR_REMOTE = ITEMS.register("anchor_remote", () -> new Item(new Item.Properties()));
@@ -2550,15 +2723,17 @@ public class ModItems {
     public static final RegistrySupplier<Item> APPLE_LEAD = ITEMS.register("apple_lead", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> APPLE_SCHRABIDIUM = ITEMS.register("apple_schrabidium", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> ARC_ELECTRODE = ITEMS.register("arc_electrode", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ARMOR_POLISH = ITEMS.register("armor_polish", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ASBESTOS_LEGS = ITEMS.register("asbestos_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ASBESTOS_PLATE = ITEMS.register("asbestos_plate", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ASHGLASSES = ITEMS.register("ashglasses", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> ARMOR_POLISH = ITEMS.register("armor_polish", ArmorPolishItem::new);
+    public static final RegistrySupplier<Item> ASBESTOS_LEGS = ModItemAliases.alias("asbestos_legs", ASBESTOS_LEGGINGS);
+    public static final RegistrySupplier<Item> ASBESTOS_PLATE = ModItemAliases.alias("asbestos_plate", ASBESTOS_CHESTPLATE);
+    public static final RegistrySupplier<Item> ASHGLASSES = ITEMS.register("ashglasses",
+            () -> new RespiratorItem(ArmorMaterials.IRON, Style.ASH_GOGGLES));
     public static final RegistrySupplier<Item> ASSEMBLY_NUKE = ITEMS.register("assembly_nuke", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ATTACHMENT_MASK = ITEMS.register("attachment_mask", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ATTACHMENT_MASK_MONO = ITEMS.register("attachment_mask_mono", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> AUSTRALIUM_III = ITEMS.register("australium_iii", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BACK_TESLA = ITEMS.register("back_tesla", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> ATTACHMENT_MASK = ITEMS.register("attachment_mask", () -> new RespiratorAttachmentItem(false));
+    public static final RegistrySupplier<Item> ATTACHMENT_MASK_MONO = ITEMS.register("attachment_mask_mono", () -> new RespiratorAttachmentItem(true));
+    public static final RegistrySupplier<Item> AUSTRALIUM_III = ITEMS.register("australium_iii",
+            com.hbm_m.armormod.item.LifeExtenderItem::new);
+    public static final RegistrySupplier<Item> BACK_TESLA = ITEMS.register("back_tesla", com.hbm_m.armormod.item.BackTeslaItem::new);
     public static final RegistrySupplier<Item> BALEFIRE_AND_HAM = ITEMS.register("balefire_and_ham", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BALEFIRE_AND_STEEL = ITEMS.register("balefire_and_steel", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BALEFIRE_SCRAMBLED = ITEMS.register("balefire_scrambled", () -> new Item(new Item.Properties()));
@@ -2568,14 +2743,22 @@ public class ModItems {
     public static final RegistrySupplier<Item> BALL_TATB = ITEMS.register("ball_tatb", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BALLISTIC_GAUNTLET = ITEMS.register("ballistic_gauntlet", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BALLISTITE = ITEMS.register("ballistite", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BANDAID = ITEMS.register("bandaid", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BATHWATER = ITEMS.register("bathwater", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BATHWATER_MK2 = ITEMS.register("bathwater_mk2", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> BANDAID = ITEMS.register("bandaid",
+            () -> new MedicalArmorModItem(MedicalArmorModItem.Kind.BANDAID));
+    public static final RegistrySupplier<Item> BATHWATER = ITEMS.register("bathwater",
+            () -> new ReactiveDefenseItem(ReactiveDefenseItem.Kind.WATER));
+    public static final RegistrySupplier<Item> BATHWATER_MK2 = ITEMS.register("bathwater_mk2",
+            () -> new ReactiveDefenseItem(ReactiveDefenseItem.Kind.WATER_MK2));
     public static final RegistrySupplier<Item> BDCL = ITEMS.register("bdcl", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BEDROCK_ORE_FRAGMENT = ITEMS.register("bedrock_ore_fragment", () -> new Item(new Item.Properties()));
+    public static final java.util.Map<com.hbm_m.item.industrial.BedrockOreFragments.Kind,RegistrySupplier<Item>> BEDROCK_FRAGMENTS = com.hbm_m.item.industrial.BedrockOreFragments.register(ITEMS);
+    public static final RegistrySupplier<Item> POWDER_BAUXITE = ITEMS.register("powder_bauxite",()->new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> POWDER_FIRE = ITEMS.register("powder_fire",()->new FuelItem(new Item.Properties(),6400));
+    public static final RegistrySupplier<Item> INGOT_BORAX = ITEMS.register("ingot_borax",()->new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> INGOT_REDSTONE = ITEMS.register("ingot_redstone",()->new Item(new Item.Properties()));
     // ═══ Bedrock Ore Progression: Rohprodukt + alle Veredelungsstufen (Grade x Type) ═══
     // Grade-Namen/Traits 1:1 aus ItemBedrockOreNew.BedrockOreGrade (Original-Repo) uebernommen.
-    public static final RegistrySupplier<Item> BEDROCK_ORE_BASE = ITEMS.register("bedrock_ore_base", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> BEDROCK_ORE_BASE = ITEMS.register("bedrock_ore_base", () -> new com.hbm_m.item.industrial.ItemBedrockOreBase(new Item.Properties()));
     public static final RegistrySupplier<Item> BEDROCK_ORE_BASE_LIGHT = ITEMS.register("bedrock_ore_base_light", () -> new com.hbm_m.item.industrial.ItemBedrockOreGraded(new Item.Properties(), com.hbm_m.item.industrial.ItemBedrockOreGraded.Grade.BASE, com.hbm_m.worldgen.BedrockOreDensity.Type.LIGHT));
     public static final RegistrySupplier<Item> BEDROCK_ORE_BASE_HEAVY = ITEMS.register("bedrock_ore_base_heavy", () -> new com.hbm_m.item.industrial.ItemBedrockOreGraded(new Item.Properties(), com.hbm_m.item.industrial.ItemBedrockOreGraded.Grade.BASE, com.hbm_m.worldgen.BedrockOreDensity.Type.HEAVY));
     public static final RegistrySupplier<Item> BEDROCK_ORE_BASE_RARE = ITEMS.register("bedrock_ore_base_rare", () -> new com.hbm_m.item.industrial.ItemBedrockOreGraded(new Item.Properties(), com.hbm_m.item.industrial.ItemBedrockOreGraded.Grade.BASE, com.hbm_m.worldgen.BedrockOreDensity.Type.RARE));
@@ -2794,6 +2977,7 @@ public class ModItems {
     public static final RegistrySupplier<Item> BILLET_COBALT = ITEMS.register("billet_cobalt", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BILLET_FLASHLEAD = ITEMS.register("billet_flashlead", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BILLET_GH336 = ITEMS.register("billet_gh336", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> INGOT_GH336 = ITEMS.register("ingot_gh336", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BILLET_HES = ITEMS.register("billet_hes", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BILLET_LES = ITEMS.register("billet_les", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BILLET_MOX_FUEL = ITEMS.register("billet_mox_fuel", () -> new Item(new Item.Properties()));
@@ -2831,25 +3015,26 @@ public class ModItems {
     public static final RegistrySupplier<Item> BILLET_ZFB_PU241 = ITEMS.register("billet_zfb_pu241", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BILLET_ZIRCONIUM = ITEMS.register("billet_zirconium", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BIO_WAFER = ITEMS.register("bio_wafer", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BIOMASS = ITEMS.register("biomass", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BIOMASS_COMPRESSED = ITEMS.register("biomass_compressed", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> BIOMASS = ITEMS.register("biomass", () -> new FuelItem(new Item.Properties(),400));
+    public static final RegistrySupplier<Item> BIOMASS_COMPRESSED = ITEMS.register("biomass_compressed", () -> new FuelItem(new Item.Properties(),800));
     public static final RegistrySupplier<Item> BISMUTH_AXE = ITEMS.register("bismuth_axe", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BISMUTH_LEGS = ITEMS.register("bismuth_legs", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> BISMUTH_LEGS = ModItemAliases.alias("bismuth_legs", BISMUTH_LEGGINGS);
     public static final RegistrySupplier<Item> BISMUTH_PICKAXE = ITEMS.register("bismuth_pickaxe", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BISMUTH_PLATE = ITEMS.register("bismuth_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> BISMUTH_PLATE = ModItemAliases.alias("bismuth_plate", BISMUTH_CHESTPLATE);
     public static final RegistrySupplier<Item> BISMUTH_TOOL = ITEMS.register("bismuth_tool", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BJ_BOOTS = ITEMS.register("bj_boots", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BJ_HELMET = ITEMS.register("bj_helmet", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BJ_LEGS = ITEMS.register("bj_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BJ_PLATE = ITEMS.register("bj_plate", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BJ_PLATE_JETPACK = ITEMS.register("bj_plate_jetpack", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> BJ_BOOTS = ITEMS.register("bj_boots", () -> new com.hbm_m.powerarmor.LunarArmor(ArmorItem.Type.BOOTS));
+    public static final RegistrySupplier<Item> BJ_HELMET = ITEMS.register("bj_helmet", () -> new com.hbm_m.powerarmor.LunarArmor(ArmorItem.Type.HELMET));
+    public static final RegistrySupplier<Item> BJ_LEGS = ITEMS.register("bj_legs", () -> new com.hbm_m.powerarmor.LunarArmor(ArmorItem.Type.LEGGINGS));
+    public static final RegistrySupplier<Item> BJ_PLATE = ITEMS.register("bj_plate", () -> new com.hbm_m.powerarmor.LunarArmor(ArmorItem.Type.CHESTPLATE));
+    public static final RegistrySupplier<Item> BJ_PLATE_JETPACK = ITEMS.register("bj_plate_jetpack",
+            () -> new com.hbm_m.powerarmor.LunarArmor(ArmorItem.Type.CHESTPLATE, true));
     public static final RegistrySupplier<Item> BLADE_METEORITE = ITEMS.register("blade_meteorite", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BLADE_TUNGSTEN = ITEMS.register("blade_tungsten", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BLADES_ADVANCED_ALLOY = ITEMS.register("blades_advanced_alloy", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BLADES_DESH = ITEMS.register("blades_desh", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BLADES_STEEL = ITEMS.register("blades_steel", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BLADES_TITANIUM = ITEMS.register("blades_titanium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BLOWTORCH = ITEMS.register("blowtorch", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> BLOWTORCH = ITEMS.register("blowtorch", () -> new com.hbm_m.item.tool.BlowtorchItem(new Item.Properties(),false));
     public static final RegistrySupplier<Item> BLUEPRINTS = ITEMS.register("blueprints", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BOARD_COPPER = ITEMS.register("board_copper", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BOAT_RUBBER = ITEMS.register("boat_rubber", () -> new Item(new Item.Properties()));
@@ -2858,9 +3043,17 @@ public class ModItems {
     public static final RegistrySupplier<Item> BOLTGUN = ITEMS.register("boltgun", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BOMB_CALLER = ITEMS.register("bomb_caller", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BOMB_WAFFLE = ITEMS.register("bomb_waffle", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BOOK_GUIDE = ITEMS.register("book_guide", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> BOOK_GUIDE = ITEMS.register("book_guide", () -> new FuelItem(new Item.Properties(),200));
     public static final RegistrySupplier<Item> BOOK_LEMEGETON = ITEMS.register("book_lemegeton", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BOOK_OF_ = ITEMS.register("book_of_", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> BOOK_OF_ = ITEMS.register("book_of_", com.hbm_m.item.special.BookOfBoxcarsItem::new);
+    public static final List<RegistrySupplier<Item>> BOXCAR_PAGES = registerBoxcarsSet("page_of_");
+    public static final List<RegistrySupplier<Item>> BOXCAR_STAMPS = registerBoxcarsSet("stamp_book_");
+
+    private static List<RegistrySupplier<Item>> registerBoxcarsSet(String prefix) {
+        return java.util.stream.IntStream.rangeClosed(1, 8)
+                .mapToObj(number -> ITEMS.<Item>register(prefix + number, () -> new Item(new Item.Properties().stacksTo(1))))
+                .toList();
+    }
     public static final RegistrySupplier<Item> BOOK_SECRET = ITEMS.register("book_secret", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BOTTLE2_EMPTY = ITEMS.register("bottle2_empty", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BOTTLE2_FRITZ = ITEMS.register("bottle2_fritz", () -> new Item(new Item.Properties()));
@@ -2868,16 +3061,18 @@ public class ModItems {
     public static final RegistrySupplier<Item> BOTTLE2_SUNSET = ITEMS.register("bottle2_sunset", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BOTTLE_CHERRY = ITEMS.register("bottle_cherry", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BOTTLE_EMPTY = ITEMS.register("bottle_empty", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BOTTLE_MERCURY = ITEMS.register("bottle_mercury", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> BOTTLE_MERCURY = fixedCell("bottle_mercury",
+            com.hbm_m.item.liquids.FixedFluidContainerItem.Family.MERCURY_BOTTLE, ModFluids.MERCURY::getSource);
     public static final RegistrySupplier<Item> BOTTLE_NUKA = ITEMS.register("bottle_nuka", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BOTTLE_OPENER = ITEMS.register("bottle_opener", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BOTTLE_QUANTUM = ITEMS.register("bottle_quantum", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BOTTLE_RAD = ITEMS.register("bottle_rad", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BOTTLE_SPARKLE = ITEMS.register("bottle_sparkle", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BOTTLED_CLOUD = ITEMS.register("bottled_cloud", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> BOTTLED_CLOUD = ITEMS.register("bottled_cloud", com.hbm_m.armormod.item.BottledCloudItem::new);
     public static final RegistrySupplier<Item> BOY_BULLET = ITEMS.register("boy_bullet", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BOY_IGNITER = ITEMS.register("boy_igniter", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> BOY_KIT = ITEMS.register("boy_kit", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> BOY_KIT = ITEMS.register("boy_kit",
+            () -> new BombKitItem("little_boy", () -> new ItemStack(ModBlocks.NUKE_BOY.get())));
     public static final RegistrySupplier<Item> BOY_PROPELLANT = ITEMS.register("boy_propellant", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BOY_SHIELDING = ITEMS.register("boy_shielding", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> BOY_TARGET = ITEMS.register("boy_target", () -> new Item(new Item.Properties()));
@@ -2904,16 +3099,17 @@ public class ModItems {
     public static final RegistrySupplier<Item> CAPE_RADIATION = ITEMS.register("cape_radiation", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CAPE_SCHRABIDIUM = ITEMS.register("cape_schrabidium", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CARD_AOS = ITEMS.register("card_aos", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> CARD_QOS = ITEMS.register("card_qos", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> CARD_QOS = ITEMS.register("card_qos", com.hbm_m.armormod.item.QueenOfSpadesItem::new);
     public static final RegistrySupplier<Item> CASING_BAG = ITEMS.register("casing_bag", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CATALYST_CLAY = ITEMS.register("catalyst_clay", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CATALYTIC_CONVERTER = ITEMS.register("catalytic_converter", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CBT_DEVICE = ITEMS.register("cbt_device", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> CELL_ANTI_SCHRABIDIUM = ITEMS.register("cell_anti_schrabidium", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> CELL_ANTI_SCHRABIDIUM = fixedCell("cell_anti_schrabidium",
+            com.hbm_m.item.liquids.FixedFluidContainerItem.Family.CELL, ModFluids.ASCHRAB::getSource);
     public static final RegistrySupplier<Item> CELL_ANTIMATTER = ITEMS.register("cell_antimatter", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CELL_BALEFIRE = ITEMS.register("cell_balefire", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CELL_DEUTERIUM = ITEMS.register("cell_deuterium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> CELL_EMPTY = ITEMS.register("cell_empty", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> CELL_EMPTY = fixedCell("cell_empty", com.hbm_m.item.liquids.FixedFluidContainerItem.Family.CELL, null);
     public static final RegistrySupplier<Item> CELL_PUF6 = ITEMS.register("cell_puf6", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CELL_TRITIUM = ITEMS.register("cell_tritium", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CELL_UF6 = ITEMS.register("cell_uf6", () -> new Item(new Item.Properties()));
@@ -2935,19 +3131,24 @@ public class ModItems {
     public static final RegistrySupplier<Item> CHOPPER_TAIL = ITEMS.register("chopper_tail", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CHOPPER_TORSO = ITEMS.register("chopper_torso", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CHOPPER_WING = ITEMS.register("chopper_wing", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> CIGARETTE = ITEMS.register("cigarette", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> CINNEBAR = ITEMS.register("cinnebar", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> CIGARETTE = ITEMS.register("cigarette",
+            () -> new com.hbm_m.item.food.CigaretteItem(new Item.Properties()));
+    public static final RegistrySupplier<Item> CINNEBAR = ModItemAliases.alias("cinnebar", CINNABAR);
     public static final RegistrySupplier<Item> CIRCUIT_STAR = ITEMS.register("circuit_star", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CLAY_TABLET = ITEMS.register("clay_tablet", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CMB_AXE = ITEMS.register("cmb_axe", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> CMB_BOOTS = ITEMS.register("cmb_boots", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> CMB_HELMET = ITEMS.register("cmb_helmet", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> CMB_BOOTS = ITEMS.register("cmb_boots",
+            () -> new com.hbm_m.item.protection.CombineSteelArmorItem(ArmorItem.Type.BOOTS));
+    public static final RegistrySupplier<Item> CMB_HELMET = ITEMS.register("cmb_helmet",
+            () -> new com.hbm_m.item.protection.CombineSteelArmorItem(ArmorItem.Type.HELMET));
     public static final RegistrySupplier<Item> CMB_HOE = ITEMS.register("cmb_hoe", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> CMB_LEGS = ITEMS.register("cmb_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> CMB_PLATE = ITEMS.register("cmb_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> CMB_LEGS = ITEMS.register("cmb_legs",
+            () -> new com.hbm_m.item.protection.CombineSteelArmorItem(ArmorItem.Type.LEGGINGS));
+    public static final RegistrySupplier<Item> CMB_PLATE = ITEMS.register("cmb_plate",
+            () -> new com.hbm_m.item.protection.CombineSteelArmorItem(ArmorItem.Type.CHESTPLATE));
     public static final RegistrySupplier<Item> CMB_SHOVEL = ITEMS.register("cmb_shovel", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CMB_SWORD = ITEMS.register("cmb_sword", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> COAL_INFERNAL = ITEMS.register("coal_infernal", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> COAL_INFERNAL = ITEMS.register("coal_infernal", () -> new FuelItem(new Item.Properties(),4800));
     public static final RegistrySupplier<Item> COBALT_AXE = ITEMS.register("cobalt_axe", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> COBALT_DECORATED_AXE = ITEMS.register("cobalt_decorated_axe", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> COBALT_DECORATED_HOE = ITEMS.register("cobalt_decorated_hoe", () -> new Item(new Item.Properties()));
@@ -2955,9 +3156,9 @@ public class ModItems {
     public static final RegistrySupplier<Item> COBALT_DECORATED_SHOVEL = ITEMS.register("cobalt_decorated_shovel", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> COBALT_DECORATED_SWORD = ITEMS.register("cobalt_decorated_sword", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> COBALT_HOE = ITEMS.register("cobalt_hoe", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> COBALT_LEGS = ITEMS.register("cobalt_legs", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> COBALT_LEGS = ModItemAliases.alias("cobalt_legs", COBALT_LEGGINGS);
     public static final RegistrySupplier<Item> COBALT_PICKAXE = ITEMS.register("cobalt_pickaxe", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> COBALT_PLATE = ITEMS.register("cobalt_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> COBALT_PLATE = ModItemAliases.alias("cobalt_plate", COBALT_CHESTPLATE);
     public static final RegistrySupplier<Item> COBALT_SHOVEL = ITEMS.register("cobalt_shovel", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> COBALT_SWORD = ITEMS.register("cobalt_sword", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> COFFEE = ITEMS.register("coffee", () -> new Item(new Item.Properties()));
@@ -2982,7 +3183,8 @@ public class ModItems {
     public static final RegistrySupplier<Item> CUSTOM_DIRTY = ITEMS.register("custom_dirty", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CUSTOM_FALL = ITEMS.register("custom_fall", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CUSTOM_HYDRO = ITEMS.register("custom_hydro", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> CUSTOM_KIT = ITEMS.register("custom_kit", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> CUSTOM_KIT = ITEMS.register("custom_kit",
+            () -> new BombKitItem("custom_nuke", () -> new ItemStack(ModBlocks.NUKE_CUSTOM.get())));
     public static final RegistrySupplier<Item> CUSTOM_NUKE = ITEMS.register("custom_nuke", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CUSTOM_SCHRAB = ITEMS.register("custom_schrab", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> CUSTOM_TNT = ITEMS.register("custom_tnt", () -> new Item(new Item.Properties()));
@@ -2994,9 +3196,11 @@ public class ModItems {
     public static final RegistrySupplier<Item> DEBRIS_METAL = ITEMS.register("debris_metal", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> DEBRIS_SHRAPNEL = ITEMS.register("debris_shrapnel", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> DEFINITELYFOOD = ITEMS.register("definitelyfood", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> DEFUSER_GOLD = ITEMS.register("defuser_gold", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> DEFUSER_GOLD = ITEMS.register("defuser_gold",
+            com.hbm_m.armormod.item.GoldenWireCutterItem::new);
     public static final RegistrySupplier<Item> DEMON_CORE_CLOSED = ITEMS.register("demon_core_closed", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> DEMON_CORE_OPEN = ITEMS.register("demon_core_open", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> DEMON_CORE_OPEN = ITEMS.register("demon_core_open",
+            () -> new com.hbm_m.item.special.SuspendedDemonCoreItem(new Item.Properties()));
     public static final RegistrySupplier<Item> DESH_AXE = ITEMS.register("desh_axe", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> DESH_HOE = ITEMS.register("desh_hoe", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> DESH_PICKAXE = ITEMS.register("desh_pickaxe", () -> new Item(new Item.Properties()));
@@ -3006,20 +3210,24 @@ public class ModItems {
     public static final RegistrySupplier<Item> DETONATOR_DE = ITEMS.register("detonator_de", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> DETONATOR_DEADMAN = ITEMS.register("detonator_deadman", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> DETONATOR_LASER = ITEMS.register("detonator_laser", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> DETONATOR_MULTI = ITEMS.register("detonator_multi", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> DETONATOR_MULTI = ModItemAliases.alias("detonator_multi", MULTI_DETONATOR);
     public static final RegistrySupplier<Item> DEUTERIUM_FILTER = ITEMS.register("deuterium_filter", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> DIAMOND_GAVEL = ITEMS.register("diamond_gavel", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> DIESELSUIT_BOOTS = ITEMS.register("dieselsuit_boots", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> DIESELSUIT_HELMET = ITEMS.register("dieselsuit_helmet", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> DIESELSUIT_LEGS = ITEMS.register("dieselsuit_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> DIESELSUIT_PLATE = ITEMS.register("dieselsuit_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> DIESELSUIT_BOOTS = ITEMS.register("dieselsuit_boots",
+            () -> new com.hbm_m.powerarmor.DieselSuitArmor(ArmorItem.Type.BOOTS));
+    public static final RegistrySupplier<Item> DIESELSUIT_HELMET = ITEMS.register("dieselsuit_helmet",
+            () -> new com.hbm_m.powerarmor.DieselSuitArmor(ArmorItem.Type.HELMET));
+    public static final RegistrySupplier<Item> DIESELSUIT_LEGS = ITEMS.register("dieselsuit_legs",
+            () -> new com.hbm_m.powerarmor.DieselSuitArmor(ArmorItem.Type.LEGGINGS));
+    public static final RegistrySupplier<Item> DIESELSUIT_PLATE = ITEMS.register("dieselsuit_plate",
+            () -> new com.hbm_m.powerarmor.DieselSuitArmor(ArmorItem.Type.CHESTPLATE));
     public static final RegistrySupplier<Item> DISPERSER_CANISTER = ITEMS.register("disperser_canister", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> DNS_BOOTS = ITEMS.register("dns_boots", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> DNS_HELMET = ITEMS.register("dns_helmet", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> DNS_LEGS = ITEMS.register("dns_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> DNS_PLATE = ITEMS.register("dns_plate", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> DNT_LEGS = ITEMS.register("dnt_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> DNT_PLATE = ITEMS.register("dnt_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> DNS_BOOTS = ModItemAliases.alias("dns_boots", DNT_BOOTS);
+    public static final RegistrySupplier<Item> DNS_HELMET = ModItemAliases.alias("dns_helmet", DNT_HELMET);
+    public static final RegistrySupplier<Item> DNS_LEGS = ModItemAliases.alias("dns_legs", DNT_LEGGINGS);
+    public static final RegistrySupplier<Item> DNS_PLATE = ModItemAliases.alias("dns_plate", DNT_CHESTPLATE);
+    public static final RegistrySupplier<Item> DNT_LEGS = ModItemAliases.alias("dnt_legs", DNT_LEGGINGS);
+    public static final RegistrySupplier<Item> DNT_PLATE = ModItemAliases.alias("dnt_plate", DNT_CHESTPLATE);
     public static final RegistrySupplier<Item> DNT_SWORD = ITEMS.register("dnt_sword", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> DOOR_METAL = ITEMS.register("door_metal", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> DOOR_RED = ITEMS.register("door_red", () -> new Item(new Item.Properties()));
@@ -3046,17 +3254,22 @@ public class ModItems {
     public static final RegistrySupplier<Item> ELEC_SWORD = ITEMS.register("elec_sword", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> ENERGY_CORE = ITEMS.register("energy_core", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> ENTANGLEMENT_KIT = ITEMS.register("entanglement_kit", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ENVSUIT_BOOTS = ITEMS.register("envsuit_boots", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ENVSUIT_LEGS = ITEMS.register("envsuit_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ENVSUIT_PLATE = ITEMS.register("envsuit_plate", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> EUPHEMIUM_BOOTS = ITEMS.register("euphemium_boots", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> EUPHEMIUM_HELMET = ITEMS.register("euphemium_helmet", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> EUPHEMIUM_LEGS = ITEMS.register("euphemium_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> EUPHEMIUM_PLATE = ITEMS.register("euphemium_plate", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> FAU_BOOTS = ITEMS.register("fau_boots", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> FAU_HELMET = ITEMS.register("fau_helmet", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> FAU_LEGS = ITEMS.register("fau_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> FAU_PLATE = ITEMS.register("fau_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> ENVSUIT_HELMET = ITEMS.register("envsuit_helmet", () -> new EnvironmentSuitArmor(ArmorItem.Type.HELMET));
+    public static final RegistrySupplier<Item> ENVSUIT_BOOTS = ITEMS.register("envsuit_boots", () -> new EnvironmentSuitArmor(ArmorItem.Type.BOOTS));
+    public static final RegistrySupplier<Item> ENVSUIT_LEGS = ITEMS.register("envsuit_legs", () -> new EnvironmentSuitArmor(ArmorItem.Type.LEGGINGS));
+    public static final RegistrySupplier<Item> ENVSUIT_PLATE = ITEMS.register("envsuit_plate", () -> new EnvironmentSuitArmor(ArmorItem.Type.CHESTPLATE));
+    public static final RegistrySupplier<Item> EUPHEMIUM_BOOTS = ITEMS.register("euphemium_boots",
+            () -> new com.hbm_m.item.protection.EuphemiumArmorItem(ArmorItem.Type.BOOTS));
+    public static final RegistrySupplier<Item> EUPHEMIUM_HELMET = ITEMS.register("euphemium_helmet",
+            () -> new com.hbm_m.item.protection.EuphemiumArmorItem(ArmorItem.Type.HELMET));
+    public static final RegistrySupplier<Item> EUPHEMIUM_LEGS = ITEMS.register("euphemium_legs",
+            () -> new com.hbm_m.item.protection.EuphemiumArmorItem(ArmorItem.Type.LEGGINGS));
+    public static final RegistrySupplier<Item> EUPHEMIUM_PLATE = ITEMS.register("euphemium_plate",
+            () -> new com.hbm_m.item.protection.EuphemiumArmorItem(ArmorItem.Type.CHESTPLATE));
+    public static final RegistrySupplier<Item> FAU_BOOTS = ITEMS.register("fau_boots", () -> new FauArmor(ArmorItem.Type.BOOTS));
+    public static final RegistrySupplier<Item> FAU_HELMET = ITEMS.register("fau_helmet", () -> new FauArmor(ArmorItem.Type.HELMET));
+    public static final RegistrySupplier<Item> FAU_LEGS = ITEMS.register("fau_legs", () -> new FauArmor(ArmorItem.Type.LEGGINGS));
+    public static final RegistrySupplier<Item> FAU_PLATE = ITEMS.register("fau_plate", () -> new FauArmor(ArmorItem.Type.CHESTPLATE));
     public static final RegistrySupplier<Item> FILTER_COAL = ITEMS.register("filter_coal", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> FINS_BIG_STEEL = ITEMS.register("fins_big_steel", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> FINS_FLAT = ITEMS.register("fins_flat", () -> new Item(new Item.Properties()));
@@ -3068,7 +3281,8 @@ public class ModItems {
     public static final RegistrySupplier<Item> FLAME_POLITICS = ITEMS.register("flame_politics", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> FLEIJA_CORE = ITEMS.register("fleija_core", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> FLEIJA_IGNITER = ITEMS.register("fleija_igniter", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> FLEIJA_KIT = ITEMS.register("fleija_kit", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> FLEIJA_KIT = ITEMS.register("fleija_kit",
+            () -> new BombKitItem("fleija", () -> new ItemStack(ModBlocks.NUKE_FLEIJA.get())));
     public static final RegistrySupplier<Item> FLEIJA_PROPELLANT = ITEMS.register("fleija_propellant", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> FLUID_IDENTIFIER_MULTI = ITEMS.register("fluid_identifier_multi", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> FLYWHEEL_BERYLLIUM = ITEMS.register("flywheel_beryllium", () -> new Item(new Item.Properties()));
@@ -3091,18 +3305,21 @@ public class ModItems {
     public static final RegistrySupplier<Item> FUSION_SHIELD_VAPORWAVE = ITEMS.register("fusion_shield_vaporwave", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> GADGET_CORE = ITEMS.register("gadget_core", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> GADGET_EXPLOSIVE = ITEMS.register("gadget_explosive", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> GADGET_KIT = ITEMS.register("gadget_kit", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> GADGET_KIT = ITEMS.register("gadget_kit",
+            () -> new BombKitItem("gadget", () -> new ItemStack(ModBlocks.NUKE_GADGET.get())));
     public static final RegistrySupplier<Item> GADGET_WIREING = ITEMS.register("gadget_wireing", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> GAS_MASK = ITEMS.register("gas_mask", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> GAS_MASK_FILTER = ITEMS.register("gas_mask_filter", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> GAS_MASK_FILTER_COMBO = ITEMS.register("gas_mask_filter_combo", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> GAS_MASK_FILTER_MONO = ITEMS.register("gas_mask_filter_mono", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> GAS_MASK_FILTER_PISS = ITEMS.register("gas_mask_filter_piss", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> GAS_MASK_FILTER_RAG = ITEMS.register("gas_mask_filter_rag", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> GAS_MASK_M65 = ITEMS.register("gas_mask_m65", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> GAS_MASK_MONO = ITEMS.register("gas_mask_mono", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> GAS_MASK_OLDE = ITEMS.register("gas_mask_olde", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> GAS_TESTER = ITEMS.register("gas_tester", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> GAS_MASK = ITEMS.register("gas_mask", () -> new RespiratorItem(ArmorMaterials.IRON, Style.STANDARD));
+    public static final RegistrySupplier<Item> GAS_MASK_FILTER = ITEMS.register("gas_mask_filter", () -> new RespiratorFilterItem(
+            Protection.COARSE_DUST, Protection.FINE_DUST, Protection.LUNG_GAS, Protection.BLISTERING_GAS, Protection.BIOLOGICAL));
+    public static final RegistrySupplier<Item> GAS_MASK_FILTER_COMBO = ITEMS.register("gas_mask_filter_combo", () -> new RespiratorFilterItem(
+            Protection.COARSE_DUST, Protection.FINE_DUST, Protection.LUNG_GAS, Protection.BLISTERING_GAS, Protection.BIOLOGICAL, Protection.MONOXIDE));
+    public static final RegistrySupplier<Item> GAS_MASK_FILTER_MONO = ITEMS.register("gas_mask_filter_mono", () -> new RespiratorFilterItem(Protection.COARSE_DUST, Protection.MONOXIDE));
+    public static final RegistrySupplier<Item> GAS_MASK_FILTER_PISS = ITEMS.register("gas_mask_filter_piss", () -> new RespiratorFilterItem(Protection.COARSE_DUST, Protection.LUNG_GAS));
+    public static final RegistrySupplier<Item> GAS_MASK_FILTER_RAG = ITEMS.register("gas_mask_filter_rag", () -> new RespiratorFilterItem(Protection.COARSE_DUST));
+    public static final RegistrySupplier<Item> GAS_MASK_M65 = ITEMS.register("gas_mask_m65", () -> new RespiratorItem(ArmorMaterials.IRON, Style.M65));
+    public static final RegistrySupplier<Item> GAS_MASK_MONO = ITEMS.register("gas_mask_mono", () -> new RespiratorItem(ArmorMaterials.IRON, Style.MONO));
+    public static final RegistrySupplier<Item> GAS_MASK_OLDE = ITEMS.register("gas_mask_olde", () -> new RespiratorItem(ArmorMaterials.IRON, Style.OLDE));
+    public static final RegistrySupplier<Item> GAS_TESTER = ITEMS.register("gas_tester", GasSensorItem::new);
     public static final RegistrySupplier<Item> GEAR_LARGE = ITEMS.register("gear_large", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> GEM_ALEXANDRITE = ITEMS.register("gem_alexandrite", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> GEM_RAD = ITEMS.register("gem_rad", () -> new Item(new Item.Properties()));
@@ -3116,145 +3333,193 @@ public class ModItems {
     public static final RegistrySupplier<Item> GLYPHID_GLAND = ITEMS.register("glyphid_gland", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> GLYPHID_MEAT = ITEMS.register("glyphid_meat", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> GLYPHID_MEAT_GRILLED = ITEMS.register("glyphid_meat_grilled", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> GOGGLES = ITEMS.register("goggles", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> GOGGLES = ITEMS.register("goggles", () -> new RespiratorItem(ArmorMaterials.IRON, Style.GOGGLES));
     public static final RegistrySupplier<Item> GRENADE_UNIVERSAL = ITEMS.register("grenade_universal", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> GUN_B92 = ITEMS.register("gun_b92", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> GUN_FIREEXT = ITEMS.register("gun_fireext", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> GUN_KIT_1 = ITEMS.register("gun_kit_1", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> GUN_KIT_2 = ITEMS.register("gun_kit_2", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> GUN_PA_RANGED = ITEMS.register("gun_pa_ranged", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> GUN_PA_RANGED = ITEMS.register("gun_pa_ranged", com.hbm_m.item.protection.NcrRangedControllerItem::new);
+    public static final RegistrySupplier<Item> GUN_PA_MELEE = ITEMS.register("gun_pa_melee", com.hbm_m.item.protection.RemnantMeleeControllerItem::new);
+    public static final RegistrySupplier<Item> AMMO_ROCKET_HE = ITEMS.register("ammo_rocket_he", com.hbm_m.powerarmor.NcrRocketAmmo.HE::makeItem);
+    public static final RegistrySupplier<Item> AMMO_ROCKET_HEAT = ITEMS.register("ammo_rocket_heat", com.hbm_m.powerarmor.NcrRocketAmmo.HEAT::makeItem);
+    public static final RegistrySupplier<Item> AMMO_ROCKET_DEMO = ITEMS.register("ammo_rocket_demo", com.hbm_m.powerarmor.NcrRocketAmmo.DEMO::makeItem);
+    public static final RegistrySupplier<Item> AMMO_ROCKET_INC = ITEMS.register("ammo_rocket_inc", com.hbm_m.powerarmor.NcrRocketAmmo.INCENDIARY::makeItem);
+    public static final RegistrySupplier<Item> AMMO_ROCKET_PHOSPHORUS = ITEMS.register("ammo_rocket_phosphorus", com.hbm_m.powerarmor.NcrRocketAmmo.PHOSPHORUS::makeItem);
     public static final RegistrySupplier<Item> HAND_DRILL = ITEMS.register("hand_drill", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> HAND_DRILL_DESH = ITEMS.register("hand_drill_desh", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_BOOTS_GREY = ITEMS.register("hazmat_boots_grey", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_BOOTS_RED = ITEMS.register("hazmat_boots_red", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_GREY_KIT = ITEMS.register("hazmat_grey_kit", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_HELMET_GREY = ITEMS.register("hazmat_helmet_grey", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_HELMET_RED = ITEMS.register("hazmat_helmet_red", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_KIT = ITEMS.register("hazmat_kit", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_LEGS = ITEMS.register("hazmat_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_LEGS_GREY = ITEMS.register("hazmat_legs_grey", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_LEGS_RED = ITEMS.register("hazmat_legs_red", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_PAA_BOOTS = ITEMS.register("hazmat_paa_boots", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_PAA_HELMET = ITEMS.register("hazmat_paa_helmet", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_PAA_LEGS = ITEMS.register("hazmat_paa_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_PAA_PLATE = ITEMS.register("hazmat_paa_plate", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_PLATE = ITEMS.register("hazmat_plate", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_PLATE_GREY = ITEMS.register("hazmat_plate_grey", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_PLATE_RED = ITEMS.register("hazmat_plate_red", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HAZMAT_RED_KIT = ITEMS.register("hazmat_red_kit", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> HAZMAT_BOOTS_GREY = ITEMS.register("hazmat_boots_grey", () -> new ArmorItem(ModArmorMaterials.HAZMAT_GREY, ArmorItem.Type.BOOTS, new Item.Properties()));
+    public static final RegistrySupplier<Item> HAZMAT_BOOTS_RED = ITEMS.register("hazmat_boots_red", () -> new ArmorItem(ModArmorMaterials.HAZMAT_RED, ArmorItem.Type.BOOTS, new Item.Properties()));
+    public static final RegistrySupplier<Item> HAZMAT_HELMET_GREY = ITEMS.register("hazmat_helmet_grey", () -> new RespiratorItem(ModArmorMaterials.HAZMAT_GREY, Style.GREY_HOOD));
+    public static final RegistrySupplier<Item> HAZMAT_HELMET_RED = ITEMS.register("hazmat_helmet_red", () -> new RespiratorItem(ModArmorMaterials.HAZMAT_RED, Style.RED_HOOD));
+    public static final RegistrySupplier<Item> HAZMAT_KIT = ITEMS.register("hazmat_kit", () -> new HazmatKitItem(
+            HAZMAT_HELMET, HAZMAT_CHESTPLATE, HAZMAT_LEGGINGS, HAZMAT_BOOTS));
+    public static final RegistrySupplier<Item> HAZMAT_LEGS = ModItemAliases.alias("hazmat_legs", HAZMAT_LEGGINGS);
+    public static final RegistrySupplier<Item> HAZMAT_LEGS_GREY = ITEMS.register("hazmat_legs_grey", () -> new ArmorItem(ModArmorMaterials.HAZMAT_GREY, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+    public static final RegistrySupplier<Item> HAZMAT_LEGS_RED = ITEMS.register("hazmat_legs_red", () -> new ArmorItem(ModArmorMaterials.HAZMAT_RED, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+    public static final RegistrySupplier<Item> HAZMAT_PAA_BOOTS = ModItemAliases.alias("hazmat_paa_boots", PAA_BOOTS);
+    public static final RegistrySupplier<Item> HAZMAT_PAA_HELMET = ModItemAliases.alias("hazmat_paa_helmet", PAA_HELMET);
+    public static final RegistrySupplier<Item> HAZMAT_PAA_LEGS = ModItemAliases.alias("hazmat_paa_legs", PAA_LEGGINGS);
+    public static final RegistrySupplier<Item> HAZMAT_PAA_PLATE = ModItemAliases.alias("hazmat_paa_plate", PAA_CHESTPLATE);
+    public static final RegistrySupplier<Item> HAZMAT_PLATE = ModItemAliases.alias("hazmat_plate", HAZMAT_CHESTPLATE);
+    public static final RegistrySupplier<Item> HAZMAT_PLATE_GREY = ITEMS.register("hazmat_plate_grey", () -> new com.hbm_m.item.tags_and_tiers.AsbestosProtectiveChestplateItem(ModArmorMaterials.HAZMAT_GREY, new Item.Properties()));
+    public static final RegistrySupplier<Item> HAZMAT_PLATE_RED = ITEMS.register("hazmat_plate_red", () -> new com.hbm_m.item.tags_and_tiers.AsbestosProtectiveChestplateItem(ModArmorMaterials.HAZMAT_RED, new Item.Properties()));
+    public static final RegistrySupplier<Item> HAZMAT_RED_KIT = ITEMS.register("hazmat_red_kit", () -> new HazmatKitItem(
+            HAZMAT_HELMET_RED, HAZMAT_PLATE_RED, HAZMAT_LEGS_RED, HAZMAT_BOOTS_RED));
+    public static final RegistrySupplier<Item> HAZMAT_GREY_KIT = ITEMS.register("hazmat_grey_kit", () -> new HazmatKitItem(
+            HAZMAT_HELMET_GREY, HAZMAT_PLATE_GREY, HAZMAT_LEGS_GREY, HAZMAT_BOOTS_GREY));
     public static final RegistrySupplier<Item> HEAVY_COMPONENT = ITEMS.register("heavy_component", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HEV_BOOTS = ITEMS.register("hev_boots", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HEV_HELMET = ITEMS.register("hev_helmet", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HEV_LEGS = ITEMS.register("hev_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HEV_PLATE = ITEMS.register("hev_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> HEV_BOOTS = ITEMS.register("hev_boots", () -> new HEVArmor(ArmorItem.Type.BOOTS));
+    public static final RegistrySupplier<Item> HEV_HELMET = ITEMS.register("hev_helmet", () -> new HEVArmor(ArmorItem.Type.HELMET));
+    public static final RegistrySupplier<Item> HEV_LEGS = ITEMS.register("hev_legs", () -> new HEVArmor(ArmorItem.Type.LEGGINGS));
+    public static final RegistrySupplier<Item> HEV_PLATE = ITEMS.register("hev_plate", () -> new HEVArmor(ArmorItem.Type.CHESTPLATE));
+    public static final RegistrySupplier<Item> SUIT_BATTERY = ITEMS.register("suit_battery",
+            com.hbm_m.item.protection.SuitBatteryItem::new);
     public static final RegistrySupplier<Item> HOLOTAPE_DAMAGED = ITEMS.register("holotape_damaged", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> HORSESHOE_MAGNET = ITEMS.register("horseshoe_magnet", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> HORSESHOE_MAGNET = ITEMS.register("horseshoe_magnet", () -> new com.hbm_m.armormod.item.ArmorMagnetItem(8));
     public static final RegistrySupplier<Item> HULL_BIG_ALUMINIUM = ITEMS.register("hull_big_aluminium", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> HULL_BIG_STEEL = ITEMS.register("hull_big_steel", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> HULL_BIG_TITANIUM = ITEMS.register("hull_big_titanium", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> HULL_SMALL_ALUMINIUM = ITEMS.register("hull_small_aluminium", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> HULL_SMALL_STEEL = ITEMS.register("hull_small_steel", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ICF_PELLET = ITEMS.register("icf_pellet", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> ICF_PELLET = ITEMS.register("icf_pellet", () -> new com.hbm_m.item.industrial.IcfPelletItem(new Item.Properties()));
     public static final RegistrySupplier<Item> ICF_PELLET_DEPLETED = ITEMS.register("icf_pellet_depleted", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> ICF_PELLET_EMPTY = ITEMS.register("icf_pellet_empty", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> INDUSTRIAL_MAGNET = ITEMS.register("industrial_magnet", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> INGOT_ALUMINIUM = ITEMS.register("ingot_aluminium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> INJECTOR_5HTP = ITEMS.register("injector_5htp", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> INJECTOR_KNIFE = ITEMS.register("injector_knife", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> INK = ITEMS.register("ink", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> INSERT_DOXIUM = ITEMS.register("insert_doxium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> INSERT_DU = ITEMS.register("insert_du", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> INSERT_ERA = ITEMS.register("insert_era", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> INSERT_ESAPI = ITEMS.register("insert_esapi", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> INSERT_GHIORSIUM = ITEMS.register("insert_ghiorsium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> INSERT_KEVLAR = ITEMS.register("insert_kevlar", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> INSERT_POLONIUM = ITEMS.register("insert_polonium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> INSERT_SAPI = ITEMS.register("insert_sapi", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> INSERT_STEEL = ITEMS.register("insert_steel", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> INSERT_XSAPI = ITEMS.register("insert_xsapi", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> INSERT_YHARONITE = ITEMS.register("insert_yharonite", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> INDUSTRIAL_MAGNET = ITEMS.register("industrial_magnet", () -> new com.hbm_m.armormod.item.ArmorMagnetItem(12));
+    public static final RegistrySupplier<Item> INGOT_ALUMINIUM = ModItemAliases.alias("ingot_aluminium", getIngot(ModIngots.ALUMINUM));
+    public static final RegistrySupplier<Item> INJECTOR_5HTP = ITEMS.register("injector_5htp",
+            () -> new com.hbm_m.armormod.item.DigammaInjectorItem(false));
+    public static final RegistrySupplier<Item> INJECTOR_KNIFE = ITEMS.register("injector_knife",
+            () -> new com.hbm_m.armormod.item.DigammaInjectorItem(true));
+    public static final RegistrySupplier<Item> INK = ITEMS.register("ink",
+            () -> new ReactiveDefenseItem(ReactiveDefenseItem.Kind.INK));
+    public static final RegistrySupplier<Item> INSERT_DOXIUM = ITEMS.register("insert_doxium",
+            () -> new ArmorInsertItem(ArmorInsertItem.Profile.DOXIUM));
+    public static final RegistrySupplier<Item> INSERT_DU = ITEMS.register("insert_du",
+            () -> new ArmorInsertItem(ArmorInsertItem.Profile.DU));
+    public static final RegistrySupplier<Item> INSERT_ERA = ITEMS.register("insert_era",
+            () -> new ArmorInsertItem(ArmorInsertItem.Profile.ERA));
+    public static final RegistrySupplier<Item> INSERT_ESAPI = ITEMS.register("insert_esapi",
+            () -> new ArmorInsertItem(ArmorInsertItem.Profile.ESAPI));
+    public static final RegistrySupplier<Item> INSERT_GHIORSIUM = ITEMS.register("insert_ghiorsium",
+            () -> new ArmorInsertItem(ArmorInsertItem.Profile.GHIORSIUM));
+    public static final RegistrySupplier<Item> INSERT_KEVLAR = ITEMS.register("insert_kevlar",
+            () -> new ArmorInsertItem(ArmorInsertItem.Profile.KEVLAR));
+    public static final RegistrySupplier<Item> INSERT_POLONIUM = ITEMS.register("insert_polonium",
+            () -> new ArmorInsertItem(ArmorInsertItem.Profile.POLONIUM));
+    public static final RegistrySupplier<Item> INSERT_SAPI = ITEMS.register("insert_sapi",
+            () -> new ArmorInsertItem(ArmorInsertItem.Profile.SAPI));
+    public static final RegistrySupplier<Item> INSERT_STEEL = ITEMS.register("insert_steel",
+            () -> new ArmorInsertItem(ArmorInsertItem.Profile.STEEL));
+    public static final RegistrySupplier<Item> INSERT_XSAPI = ITEMS.register("insert_xsapi",
+            () -> new ArmorInsertItem(ArmorInsertItem.Profile.XSAPI));
+    public static final RegistrySupplier<Item> INSERT_YHARONITE = ITEMS.register("insert_yharonite",
+            () -> new ArmorInsertItem(ArmorInsertItem.Profile.YHARONITE));
     public static final RegistrySupplier<Item> IV_BLOOD = ITEMS.register("iv_blood", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> IV_EMPTY = ITEMS.register("iv_empty", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> IV_XP = ITEMS.register("iv_xp", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> IV_XP_EMPTY = ITEMS.register("iv_xp_empty", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> JACKT = ITEMS.register("jackt", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> JACKT2 = ITEMS.register("jackt2", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> JETPACK_BOOST = ITEMS.register("jetpack_boost", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> JETPACK_BREAK = ITEMS.register("jetpack_break", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> JETPACK_FLY = ITEMS.register("jetpack_fly", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> JETPACK_TANK = ITEMS.register("jetpack_tank", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> JETPACK_VECTOR = ITEMS.register("jetpack_vector", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> JACKT = ITEMS.register("jackt",
+            () -> new ArmorItem(ModArmorMaterials.BALLISTIC_JACKET, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+    public static final RegistrySupplier<Item> JACKT2 = ITEMS.register("jackt2",
+            () -> new ArmorItem(ModArmorMaterials.BALLISTIC_JACKET_DRIFT, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+    public static final RegistrySupplier<Item> JETPACK_BOOST = ITEMS.register("jetpack_boost", () -> new com.hbm_m.armormod.item.PortableJetpackItem(com.hbm_m.armormod.item.PortableJetpackItem.Profile.BOOST));
+    public static final RegistrySupplier<Item> JETPACK_BREAK = ITEMS.register("jetpack_break", () -> new com.hbm_m.armormod.item.PortableJetpackItem(com.hbm_m.armormod.item.PortableJetpackItem.Profile.BUILDER));
+    public static final RegistrySupplier<Item> JETPACK_FLY = ITEMS.register("jetpack_fly", () -> new com.hbm_m.armormod.item.PortableJetpackItem(com.hbm_m.armormod.item.PortableJetpackItem.Profile.LIFT));
+    public static final RegistrySupplier<Item> JETPACK_MODULAR = ITEMS.register("jetpack_modular", com.hbm_m.armormod.item.ModularJetpackItem::new);
+    public static final Map<com.hbm_m.armormod.item.ModularJetpackItem.Part, RegistrySupplier<Item>> JETPACK_PARTS = registerJetpackParts();
+    public static final RegistrySupplier<Item> JETPACK_TANK = ITEMS.register("jetpack_tank", com.hbm_m.armormod.item.JetpackReserveItem::new);
+    public static final RegistrySupplier<Item> JETPACK_VECTOR = ITEMS.register("jetpack_vector", () -> new com.hbm_m.armormod.item.PortableJetpackItem(com.hbm_m.armormod.item.PortableJetpackItem.Profile.VECTORED));
     public static final RegistrySupplier<Item> JOURNAL_BJ = ITEMS.register("journal_bj", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> JOURNAL_PIP = ITEMS.register("journal_pip", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> JOURNAL_SILVER = ITEMS.register("journal_silver", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> KEY = ITEMS.register("key", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> KEY_RED = ITEMS.register("key_red", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> KEY_RED_CRACKED = ITEMS.register("key_red_cracked", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> LASER_CRYSTAL_BISMUTH = ITEMS.register("laser_crystal_bismuth", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> LASER_CRYSTAL_CMB = ITEMS.register("laser_crystal_cmb", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> LASER_CRYSTAL_CO2 = ITEMS.register("laser_crystal_co2", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> LASER_CRYSTAL_DIGAMMA = ITEMS.register("laser_crystal_digamma", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> LASER_CRYSTAL_DNT = ITEMS.register("laser_crystal_dnt", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> LASER_CRYSTAL_BISMUTH = ITEMS.register("laser_crystal_bismuth", () -> new com.hbm_m.item.industrial.FELCrystalItem(new Item.Properties(), com.hbm_m.recipe.SilexWavelength.VISIBLE));
+    public static final RegistrySupplier<Item> LASER_CRYSTAL_CMB = ITEMS.register("laser_crystal_cmb", () -> new com.hbm_m.item.industrial.FELCrystalItem(new Item.Properties(), com.hbm_m.recipe.SilexWavelength.UV));
+    public static final RegistrySupplier<Item> LASER_CRYSTAL_CO2 = ITEMS.register("laser_crystal_co2", () -> new com.hbm_m.item.industrial.FELCrystalItem(new Item.Properties(), com.hbm_m.recipe.SilexWavelength.IR));
+    public static final RegistrySupplier<Item> LASER_CRYSTAL_DIGAMMA = ITEMS.register("laser_crystal_digamma", () -> new com.hbm_m.item.industrial.FELCrystalItem(new Item.Properties(), com.hbm_m.recipe.SilexWavelength.DRX));
+    public static final RegistrySupplier<Item> LASER_CRYSTAL_DNT = ITEMS.register("laser_crystal_dnt", () -> new com.hbm_m.item.industrial.FELCrystalItem(new Item.Properties(), com.hbm_m.recipe.SilexWavelength.GAMMA));
     public static final RegistrySupplier<Item> LAUNCH_CODE = ITEMS.register("launch_code", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> LAUNCH_CODE_PIECE = ITEMS.register("launch_code_piece", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> LAUNCH_KEY = ITEMS.register("launch_key", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> LEAD_GAVEL = ITEMS.register("lead_gavel", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> LEMON = ITEMS.register("lemon", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> LINKER = ITEMS.register("linker", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> LIQUIDATOR_LEGS = ITEMS.register("liquidator_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> LIQUIDATOR_PLATE = ITEMS.register("liquidator_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> LIQUIDATOR_LEGS = ModItemAliases.alias("liquidator_legs", LIQUIDATOR_LEGGINGS);
+    public static final RegistrySupplier<Item> LIQUIDATOR_PLATE = ModItemAliases.alias("liquidator_plate", LIQUIDATOR_CHESTPLATE);
     public static final RegistrySupplier<Item> LITHIUM = ITEMS.register("lithium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> LODESTONE = ITEMS.register("lodestone", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> LODESTONE = ITEMS.register("lodestone", () -> new com.hbm_m.armormod.item.ArmorMagnetItem(5));
     public static final RegistrySupplier<Item> LOOP_STEW = ITEMS.register("loop_stew", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> LOOPS = ITEMS.register("loops", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> LOOT_10 = ITEMS.register("loot_10", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> LOOT_15 = ITEMS.register("loot_15", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> LOOT_MISC = ITEMS.register("loot_misc", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MAN_CORE = ITEMS.register("man_core", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MAN_IGNITER = ITEMS.register("man_igniter", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MAN_KIT = ITEMS.register("man_kit", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> MAN_CORE = ModItemAliases.alias("man_core", FAT_MAN_CORE);
+    public static final RegistrySupplier<Item> MAN_IGNITER = ModItemAliases.alias("man_igniter", FAT_MAN_IGNITER);
+    static {
+        // Older pack spellings also resolve, without another item registration.
+        ModItemAliases.alias("fatman_core", FAT_MAN_CORE);
+        ModItemAliases.alias("fatman_igniter", FAT_MAN_IGNITER);
+    }
+    public static final RegistrySupplier<Item> MAN_KIT = ITEMS.register("man_kit",
+            () -> new BombKitItem("fat_man", () -> new ItemStack(ModBlocks.NUKE_FAT_MAN.get())));
     public static final RegistrySupplier<Item> MARSHMALLOW = ITEMS.register("marshmallow", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MASK_OF_INFAMY = ITEMS.register("mask_of_infamy", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MASK_PISS = ITEMS.register("mask_piss", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MASK_RAG = ITEMS.register("mask_rag", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> MASK_OF_INFAMY = ITEMS.register("mask_of_infamy",
+            com.hbm_m.item.protection.MaskOfInfamyItem::new);
+    public static final RegistrySupplier<Item> MASK_PISS = ITEMS.register("mask_piss", () -> new RespiratorItem(ModArmorMaterials.RESPIRATOR_RAG, Style.TREATED_RAG));
+    public static final RegistrySupplier<Item> MASK_RAG = ITEMS.register("mask_rag", () -> new RespiratorItem(ModArmorMaterials.RESPIRATOR_RAG, Style.RAG));
     public static final RegistrySupplier<Item> MATCHSTICK = ITEMS.register("matchstick", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> MECH_KEY = ITEMS.register("mech_key", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> MED_BAG = ITEMS.register("med_bag", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> MED_IPECAC = ITEMS.register("med_ipecac", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> MED_PTSD = ITEMS.register("med_ptsd", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MEDAL_LIQUIDATOR = ITEMS.register("medal_liquidator", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> MEDAL_LIQUIDATOR = ITEMS.register("medal_liquidator", LiquidatorMedalItem::new);
     public static final RegistrySupplier<Item> MELTDOWN_TOOL = ITEMS.register("meltdown_tool", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> MEMESPOON = ITEMS.register("memespoon", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> MESE_AXE = ITEMS.register("mese_axe", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> MESE_GAVEL = ITEMS.register("mese_gavel", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> MESE_PICKAXE = ITEMS.register("mese_pickaxe", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> METEOR_CHARM = ITEMS.register("meteor_charm", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> METEOR_CHARM = ITEMS.register("meteor_charm", () -> new com.hbm_m.armormod.item.WeatherCharmItem(
+            com.hbm_m.armormod.item.WeatherCharmItem.Mode.PREVENT));
     public static final RegistrySupplier<Item> METEOR_REMOTE = ITEMS.register("meteor_remote", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> MIKE_COOLING_UNIT = ITEMS.register("mike_cooling_unit", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> MIKE_CORE = ITEMS.register("mike_core", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> MIKE_DEUT = ITEMS.register("mike_deut", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MIKE_KIT = ITEMS.register("mike_kit", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MIRROR_TOOL = ITEMS.register("mirror_tool", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MISSILE_ANTI_BALLISTIC = ITEMS.register("missile_anti_ballistic", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> MIKE_KIT = ITEMS.register("mike_kit",
+            () -> new BombKitItem("ivy_mike", () -> new ItemStack(ModBlocks.NUKE_MIKE.get())));
+    public static final RegistrySupplier<Item> MIRROR_TOOL = ITEMS.register("mirror_tool", () -> new com.hbm_m.item.tools.MirrorToolItem(new Item.Properties()));
+    /** Canonical 1.7.10 registry ID; {@code missile_abm} remains as a modernized save-compatible alias. */
+    public static final RegistrySupplier<Item> MISSILE_ANTI_BALLISTIC = ITEMS.register("missile_anti_ballistic",
+            () -> new MissileItem(MissileItem.MissileFormFactor.ABM, MissileItem.MissileTier.TIER1,
+                    MissileItem.MissileFuel.SOLID));
     public static final RegistrySupplier<Item> MISSILE_CARRIER = ITEMS.register("missile_carrier", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MISSILE_CUSTOM = ITEMS.register("missile_custom", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> MISSILE_CUSTOM = ITEMS.register("missile_custom", com.hbm_m.item.missile.CustomMissileItem::new);
     public static final RegistrySupplier<Item> MISSILE_ENDO = ITEMS.register("missile_endo", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> MISSILE_EXO = ITEMS.register("missile_exo", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> MISSILE_KIT = ITEMS.register("missile_kit", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MORNING_GLORY = ITEMS.register("morning_glory", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MP_C_1 = ITEMS.register("mp_c_1", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MP_C_2 = ITEMS.register("mp_c_2", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MP_C_3 = ITEMS.register("mp_c_3", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MP_C_4 = ITEMS.register("mp_c_4", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> MP_C_5 = ITEMS.register("mp_c_5", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> MORNING_GLORY = ITEMS.register("morning_glory",
+            () -> new ReactiveArmorModItem(ReactiveArmorModItem.Kind.GLORY));
+    public static final RegistrySupplier<Item> MP_C_1 = missilePart("mp_c_1");
+    public static final RegistrySupplier<Item> MP_C_2 = missilePart("mp_c_2");
+    public static final RegistrySupplier<Item> MP_C_3 = missilePart("mp_c_3");
+    public static final RegistrySupplier<Item> MP_C_4 = missilePart("mp_c_4");
+    public static final RegistrySupplier<Item> MP_C_5 = missilePart("mp_c_5");
     public static final RegistrySupplier<Item> MUCHO_MANGO = ITEMS.register("mucho_mango", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> MULTI_KIT = ITEMS.register("multi_kit", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> N2_CHARGE = ITEMS.register("n2_charge", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> NEUTRINO_LENS = ITEMS.register("neutrino_lens", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> NIGHT_VISION = ITEMS.register("night_vision", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> N2_CHARGE = ITEMS.register("n2_charge",
+            () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> N2_KIT = ITEMS.register("n2_kit",
+            () -> new BombKitItem("n2_mine", () -> new ItemStack(ModBlocks.NUKE_N2.get())));
+    public static final RegistrySupplier<Item> NEUTRINO_LENS = ITEMS.register("neutrino_lens", com.hbm_m.armormod.item.NeutrinoLensItem::new);
+    public static final RegistrySupplier<Item> NIGHT_VISION = ITEMS.register("night_vision", NightVisionModItem::new);
     public static final RegistrySupplier<Item> NITRA = ITEMS.register("nitra", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> NITRA_SMALL = ITEMS.register("nitra_small", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> NO9 = ITEMS.register("no9", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> NO9 = ITEMS.register("no9",
+            com.hbm_m.item.protection.MiningHelmetItem::new);
+    public static final RegistrySupplier<Item> NOSSY_HAT = ITEMS.register("nossy_hat",
+            com.hbm_m.item.protection.FabulousHatItem::new);
     public static final RegistrySupplier<Item> NOTHING = ITEMS.register("nothing", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> NUCLEAR_WASTE = ITEMS.register("nuclear_waste", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> NUCLEAR_WASTE_LONG = ITEMS.register("nuclear_waste_long", () -> new Item(new Item.Properties()));
@@ -3331,15 +3596,15 @@ public class ModItems {
     public static final RegistrySupplier<Item> ORE_SEARED = ITEMS.register("ore_seared", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> ORE_SEPARATED = ITEMS.register("ore_separated", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> OVERFUSE = ITEMS.register("overfuse", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PAA_LEGS = ITEMS.register("paa_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PAA_PLATE = ITEMS.register("paa_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PAA_LEGS = ModItemAliases.alias("paa_legs", PAA_LEGGINGS);
+    public static final RegistrySupplier<Item> PAA_PLATE = ModItemAliases.alias("paa_plate", PAA_CHESTPLATE);
     public static final RegistrySupplier<Item> PADLOCK = ITEMS.register("padlock", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PADLOCK_REINFORCED = ITEMS.register("padlock_reinforced", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PADLOCK_RUSTY = ITEMS.register("padlock_rusty", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PADLOCK_UNBREAKABLE = ITEMS.register("padlock_unbreakable", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PADS_RUBBER = ITEMS.register("pads_rubber", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PADS_SLIME = ITEMS.register("pads_slime", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PADS_STATIC = ITEMS.register("pads_static", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PADS_RUBBER = ITEMS.register("pads_rubber", () -> new ArmorPadItem(ArmorPadItem.Kind.RUBBER));
+    public static final RegistrySupplier<Item> PADS_SLIME = ITEMS.register("pads_slime", () -> new ArmorPadItem(ArmorPadItem.Kind.SLIME));
+    public static final RegistrySupplier<Item> PADS_STATIC = ITEMS.register("pads_static", () -> new ArmorPadItem(ArmorPadItem.Kind.STATIC));
     public static final RegistrySupplier<Item> PANCAKE = ITEMS.register("pancake", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PART_BARREL_HEAVY = ITEMS.register("part_barrel_heavy", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PART_BARREL_LIGHT = ITEMS.register("part_barrel_light", () -> new Item(new Item.Properties()));
@@ -3348,21 +3613,27 @@ public class ModItems {
     public static final RegistrySupplier<Item> PART_RECEIVER_HEAVY = ITEMS.register("part_receiver_heavy", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PART_RECEIVER_LIGHT = ITEMS.register("part_receiver_light", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PART_STOCK = ITEMS.register("part_stock", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PARTICLE_AMAT = ITEMS.register("particle_amat", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PARTICLE_ASCHRAB = ITEMS.register("particle_aschrab", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PARTICLE_COPPER = ITEMS.register("particle_copper", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PARTICLE_DARK = ITEMS.register("particle_dark", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PARTICLE_DIGAMMA = ITEMS.register("particle_digamma", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PARTICLE_EMPTY = ITEMS.register("particle_empty", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PARTICLE_HIGGS = ITEMS.register("particle_higgs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PARTICLE_HYDROGEN = ITEMS.register("particle_hydrogen", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PARTICLE_LEAD = ITEMS.register("particle_lead", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PARTICLE_LUTECE = ITEMS.register("particle_lutece", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PARTICLE_MUON = ITEMS.register("particle_muon", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PARTICLE_SPARKTICLE = ITEMS.register("particle_sparkticle", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PARTICLE_STRANGE = ITEMS.register("particle_strange", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PARTICLE_TACHYON = ITEMS.register("particle_tachyon", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> WIRE_DENSE_NIOBIUM = ITEMS.register("wire_dense_niobium", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PA_COIL_GOLD = ITEMS.register("pa_coil_gold", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PA_COIL_NIOBIUM = ITEMS.register("pa_coil_niobium", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PA_COIL_BSCCO = ITEMS.register("pa_coil_bscco", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PA_COIL_CHLOROPHYTE = ITEMS.register("pa_coil_chlorophyte", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PARTICLE_EMPTY = fixedParticle("empty", null);
+    public static final RegistrySupplier<Item> PARTICLE_AMAT = fixedParticle("amat", ModFluids.AMAT::getSource);
+    public static final RegistrySupplier<Item> PARTICLE_ASCHRAB = fixedParticle("aschrab", ModFluids.ASCHRAB::getSource);
+    public static final RegistrySupplier<Item> PARTICLE_COPPER = registerParticleCapsule("copper");
+    public static final RegistrySupplier<Item> PARTICLE_DARK = registerParticleCapsule("dark");
+    public static final RegistrySupplier<Item> PARTICLE_DIGAMMA = registerParticleCapsule("digamma");
+    public static final RegistrySupplier<Item> PARTICLE_HIGGS = registerParticleCapsule("higgs");
+    public static final RegistrySupplier<Item> PARTICLE_HYDROGEN = fixedParticle("hydrogen", ModFluids.HYDROGEN::getSource);
+    public static final RegistrySupplier<Item> PARTICLE_LEAD = registerParticleCapsule("lead");
+    public static final RegistrySupplier<Item> PARTICLE_LUTECE = registerParticleCapsule("lutece");
+    public static final RegistrySupplier<Item> PARTICLE_MUON = registerParticleCapsule("muon");
+    public static final RegistrySupplier<Item> PARTICLE_SPARKTICLE = registerParticleCapsule("sparkticle");
+    public static final RegistrySupplier<Item> PARTICLE_STRANGE = registerParticleCapsule("strange");
+    public static final RegistrySupplier<Item> PARTICLE_TACHYON = registerParticleCapsule("tachyon");
     public static final RegistrySupplier<Item> PARTS_LEGENDARY = ITEMS.register("parts_legendary", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PARTS_LEGENDARY_TIER2 = ITEMS.register("parts_legendary_tier2", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PEAS = ITEMS.register("peas", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PEDESTAL_STEEL = ITEMS.register("pedestal_steel", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PELLET_CLUSTER = ITEMS.register("pellet_cluster", () -> new Item(new Item.Properties()));
@@ -3386,8 +3657,15 @@ public class ModItems {
     public static final RegistrySupplier<Item> PILE_ROD_PU239 = ITEMS.register("pile_rod_pu239", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PILE_ROD_SOURCE = ITEMS.register("pile_rod_source", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PILE_ROD_URANIUM = ITEMS.register("pile_rod_uranium", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> FIVE_HTP = ITEMS.register("five_htp",
+            com.hbm_m.item.protection.EnteramineItem::new);
     public static final RegistrySupplier<Item> PILL_HERBAL = ITEMS.register("pill_herbal", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PILL_IODINE = ITEMS.register("pill_iodine", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PILL_IODINE = ITEMS.register("pill_iodine",
+            () -> new com.hbm_m.item.protection.RadiationPreventionItem(
+                    com.hbm_m.item.protection.RadiationPreventionItem.Profile.IODINE));
+    public static final RegistrySupplier<Item> RADX = ITEMS.register("radx",
+            () -> new com.hbm_m.item.protection.RadiationPreventionItem(
+                    com.hbm_m.item.protection.RadiationPreventionItem.Profile.RADX));
     public static final RegistrySupplier<Item> PILL_RED = ITEMS.register("pill_red", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PIN = ITEMS.register("pin", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PIPES_STEEL = ITEMS.register("pipes_steel", () -> new Item(new Item.Properties()));
@@ -3395,35 +3673,48 @@ public class ModItems {
     public static final RegistrySupplier<Item> PIPETTE_BORON = ITEMS.register("pipette_boron", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PIPETTE_LABORATORY = ITEMS.register("pipette_laboratory", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PISTON_SELENIUM = ITEMS.register("piston_selenium", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PISTON_PNEUMATIC = ITEMS.register("piston_pneumatic", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PISTON_SET_DESH = ITEMS.register("piston_set_desh", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PISTON_SET_DURA = ITEMS.register("piston_set_dura", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PISTON_SET_STARMETAL = ITEMS.register("piston_set_starmetal", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PISTON_SET_STEEL = ITEMS.register("piston_set_steel", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PLAN_C = ITEMS.register("plan_c", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PLASTIC_BAG = ITEMS.register("plastic_bag", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PLATE_ALUMINIUM = ITEMS.register("plate_aluminium", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PLATE_POLYMER = ITEMS.register("plate_polymer", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PLATE_ALUMINIUM = ModItemAliases.alias("plate_aluminium", PLATE_ALUMINUM);
+    public static final RegistrySupplier<Item> PLATE_POLYMER = ModItemAliases.alias("plate_polymer", INSULATOR);
     public static final RegistrySupplier<Item> POLAROID = ITEMS.register("polaroid", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> POLLUTION_DETECTOR = ITEMS.register("pollution_detector", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> POWER_NET_TOOL = ITEMS.register("power_net_tool", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PROTECTION_CHARM = ITEMS.register("protection_charm", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> PROTOTYPE_KIT = ITEMS.register("prototype_kit", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PROTECTION_CHARM = ITEMS.register("protection_charm", () -> new com.hbm_m.armormod.item.WeatherCharmItem(
+            com.hbm_m.armormod.item.WeatherCharmItem.Mode.DEFLECT));
+    public static final RegistrySupplier<Item> PROTOTYPE_KIT = ITEMS.register("prototype_kit",
+            () -> new BombKitItem("prototype", () -> new ItemStack(NUKE_PROTOTYPE.get())));
     public static final RegistrySupplier<Item> PUDDING = ITEMS.register("pudding", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> PWR_PRINTER = ITEMS.register("pwr_printer", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> QUARTZ_PLUTONIUM = ITEMS.register("quartz_plutonium", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> POWERED_CONDENSER_UNLUBRICATED = ITEMS.register("condenser_powered_unlubricated",
+            () -> new com.hbm_m.item.industrial.UnlubricatedCondenserItem(new Item.Properties()));
+    public static final RegistrySupplier<Item> QUARTZ_PLUTONIUM = ITEMS.register("quartz_plutonium",
+            () -> new ReactiveArmorModItem(ReactiveArmorModItem.Kind.QUARTZ));
     public static final RegistrySupplier<Item> RADAR_LINKER = ITEMS.register("radar_linker", () -> new com.hbm_m.item.tool.ItemRadarLinker(new Item.Properties()));
     public static final RegistrySupplier<Item> RAG = ITEMS.register("rag", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RAG_DAMP = ITEMS.register("rag_damp", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RAG_PISS = ITEMS.register("rag_piss", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> RBMK_FUEL_BALEFIRE = ITEMS.register("rbmk_fuel_balefire", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> RBMK_FUEL_BALEFIRE = ITEMS.register("rbmk_fuel_balefire",
+            () -> new com.hbm_m.item.rbmk.RBMKRodItem("Draconic Flames", new Item.Properties())
+                    .setYield(100_000_000).setStats(100, 35)
+                    .setFunction(com.hbm_m.item.rbmk.RBMKRodItem.EnumBurnFunc.LINEAR)
+                    .setXenon(0, 50).setHeat(3).setMeltingPoint(3652).setTint(0xB2FF1B));
     public static final RegistrySupplier<Item> RBMK_FUEL_BALEFIRE_GOLD = ITEMS.register("rbmk_fuel_balefire_gold", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RBMK_FUEL_FLASHLEAD = ITEMS.register("rbmk_fuel_flashlead", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RBMK_FUEL_HEA241 = ITEMS.register("rbmk_fuel_hea241", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RBMK_FUEL_HEA242 = ITEMS.register("rbmk_fuel_hea242", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RBMK_FUEL_HEAUS = ITEMS.register("rbmk_fuel_heaus", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RBMK_FUEL_HEN = ITEMS.register("rbmk_fuel_hen", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> RBMK_FUEL_HEP_ALT = ITEMS.register("rbmk_fuel_hep", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> RBMK_FUEL_HEP241 = ITEMS.register("rbmk_fuel_hep241", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> RBMK_FUEL_HEP_ALT = ModItemAliases.alias("rbmk_fuel_hep", RBMK_FUEL_HEP);
+    public static final RegistrySupplier<Item> RBMK_FUEL_HEP241 = ITEMS.register("rbmk_fuel_hep241",
+            () -> new RBMKRodItem("Highly Enriched Plutonium-241", new Item.Properties())
+                    .setYield(100_000_000D).setStats(40).setFunction(RBMKRodItem.EnumBurnFunc.LINEAR)
+                    .setHeat(1.75).setMeltingPoint(2744).setTint(0x656E6B));
     public static final RegistrySupplier<Item> RBMK_FUEL_HES = ITEMS.register("rbmk_fuel_hes", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RBMK_FUEL_HEU233 = ITEMS.register("rbmk_fuel_heu233", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RBMK_FUEL_LEA = ITEMS.register("rbmk_fuel_lea", () -> new Item(new Item.Properties()));
@@ -3431,7 +3722,10 @@ public class ModItems {
     public static final RegistrySupplier<Item> RBMK_FUEL_LES = ITEMS.register("rbmk_fuel_les", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RBMK_FUEL_MEA = ITEMS.register("rbmk_fuel_mea", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RBMK_FUEL_MEN = ITEMS.register("rbmk_fuel_men", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> RBMK_FUEL_MEP = ITEMS.register("rbmk_fuel_mep", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> RBMK_FUEL_MEP = ITEMS.register("rbmk_fuel_mep",
+            () -> new RBMKRodItem("Medium Enriched Plutonium-239", new Item.Properties())
+                    .setYield(100_000_000D).setStats(35).setFunction(RBMKRodItem.EnumBurnFunc.SQUARE_ROOT)
+                    .setMeltingPoint(2744).setTint(0x656E6B));
     public static final RegistrySupplier<Item> RBMK_FUEL_MES = ITEMS.register("rbmk_fuel_mes", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RBMK_FUEL_MEU = ITEMS.register("rbmk_fuel_meu", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RBMK_FUEL_PO210BE = ITEMS.register("rbmk_fuel_po210be", () -> new Item(new Item.Properties()));
@@ -3471,27 +3765,36 @@ public class ModItems {
     public static final RegistrySupplier<Item> RBMK_PELLET_ZFB_AM_MIX = ITEMS.register("rbmk_pellet_zfb_am_mix", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RBMK_PELLET_ZFB_BISMUTH = ITEMS.register("rbmk_pellet_zfb_bismuth", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RBMK_PELLET_ZFB_PU241 = ITEMS.register("rbmk_pellet_zfb_pu241", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> RBMK_TOOL = ITEMS.register("rbmk_tool", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> REACHER = ITEMS.register("reacher", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> RBMK_TOOL = ITEMS.register("rbmk_tool",
+            () -> new com.hbm_m.item.rbmk.RBMKToolItem(new Item.Properties()));
+    public static final RegistrySupplier<Item> REACHER = ITEMS.register("reacher", () -> new Item(new Item.Properties().stacksTo(1)));
     public static final RegistrySupplier<Item> REACTOR_CORE = ITEMS.register("reactor_core", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> REACTOR_SENSOR = ITEMS.register("reactor_sensor", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> REBAR_PLACER = ITEMS.register("rebar_placer", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> REDSTONE_SWORD = ITEMS.register("redstone_sword", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RING_PULL = ITEMS.register("ring_pull", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RING_STARMETAL = ITEMS.register("ring_starmetal", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ROBES_BOOTS = ITEMS.register("robes_boots", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ROBES_HELMET = ITEMS.register("robes_helmet", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ROBES_LEGS = ITEMS.register("robes_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ROBES_PLATE = ITEMS.register("robes_plate", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ROCKET_FUEL = ITEMS.register("rocket_fuel", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> ROBES_BOOTS = ITEMS.register("robes_boots",
+            () -> new com.hbm_m.item.protection.DigammaRobesItem(ArmorItem.Type.BOOTS));
+    public static final RegistrySupplier<Item> ROBES_HELMET = ITEMS.register("robes_helmet",
+            () -> new com.hbm_m.item.protection.DigammaRobesItem(ArmorItem.Type.HELMET));
+    public static final RegistrySupplier<Item> ROBES_LEGS = ITEMS.register("robes_legs",
+            () -> new com.hbm_m.item.protection.DigammaRobesItem(ArmorItem.Type.LEGGINGS));
+    public static final RegistrySupplier<Item> ROBES_PLATE = ITEMS.register("robes_plate",
+            () -> new com.hbm_m.item.protection.DigammaRobesItem(ArmorItem.Type.CHESTPLATE));
+    public static final RegistrySupplier<Item> ROCKET_FUEL = ITEMS.register("rocket_fuel", () -> new FuelItem(new Item.Properties(),6400));
     public static final RegistrySupplier<Item> ROD_DUAL_EMPTY = ITEMS.register("rod_dual_empty", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> ROD_EMPTY = ITEMS.register("rod_empty", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> ROD_OF_DISCORD = ITEMS.register("rod_of_discord", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> ROD_QUAD_EMPTY = ITEMS.register("rod_quad_empty", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> RPA_BOOTS = ITEMS.register("rpa_boots", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> RPA_HELMET = ITEMS.register("rpa_helmet", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> RPA_LEGS = ITEMS.register("rpa_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> RPA_PLATE = ITEMS.register("rpa_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> RPA_BOOTS = ITEMS.register("rpa_boots", () -> new RemnantArmor(ArmorItem.Type.BOOTS, RemnantArmor.Suit.REMNANTS));
+    public static final RegistrySupplier<Item> RPA_HELMET = ITEMS.register("rpa_helmet", () -> new RemnantArmor(ArmorItem.Type.HELMET, RemnantArmor.Suit.REMNANTS));
+    public static final RegistrySupplier<Item> RPA_LEGS = ITEMS.register("rpa_legs", () -> new RemnantArmor(ArmorItem.Type.LEGGINGS, RemnantArmor.Suit.REMNANTS));
+    public static final RegistrySupplier<Item> RPA_PLATE = ITEMS.register("rpa_plate", () -> new RemnantArmor(ArmorItem.Type.CHESTPLATE, RemnantArmor.Suit.REMNANTS));
+    public static final RegistrySupplier<Item> NCRPA_BOOTS = ITEMS.register("ncrpa_boots", () -> new RemnantArmor(ArmorItem.Type.BOOTS, RemnantArmor.Suit.NCR_RANGER));
+    public static final RegistrySupplier<Item> NCRPA_HELMET = ITEMS.register("ncrpa_helmet", () -> new RemnantArmor(ArmorItem.Type.HELMET, RemnantArmor.Suit.NCR_RANGER));
+    public static final RegistrySupplier<Item> NCRPA_LEGS = ITEMS.register("ncrpa_legs", () -> new RemnantArmor(ArmorItem.Type.LEGGINGS, RemnantArmor.Suit.NCR_RANGER));
+    public static final RegistrySupplier<Item> NCRPA_PLATE = ITEMS.register("ncrpa_plate", () -> new RemnantArmor(ArmorItem.Type.CHESTPLATE, RemnantArmor.Suit.NCR_RANGER));
     public static final RegistrySupplier<Item> RTG_UNIT = ITEMS.register("rtg_unit", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RTTY_PAGER = ITEMS.register("rtty_pager", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RUNE_BLANK = ITEMS.register("rune_blank", () -> new Item(new Item.Properties()));
@@ -3501,27 +3804,57 @@ public class ModItems {
     public static final RegistrySupplier<Item> RUNE_JERA = ITEMS.register("rune_jera", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> RUNE_THURISAZ = ITEMS.register("rune_thurisaz", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SAFETY_FUSE = ITEMS.register("safety_fuse", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SAT_CHIP = ITEMS.register("sat_chip", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SAT_COORD = ITEMS.register("sat_coord", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> SAT_CHIP = ITEMS.register("sat_chip",
+            () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties()));
+    public static final RegistrySupplier<Item> SAT_COORD = ITEMS.register("sat_coord",
+            () -> new com.hbm_m.item.satellite.ItemSatInterface(new Item.Properties()));
     public static final RegistrySupplier<Item> SAT_DESIGNATOR = ITEMS.register("sat_designator",
             () -> new com.hbm_m.item.designator.ItemSatDesignator(new Item.Properties()));
     public static final RegistrySupplier<Item> SAT_GERALD = ITEMS.register("sat_gerald",
             () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties()));
     public static final RegistrySupplier<Item> SAT_HEAD_SCANNER = ITEMS.register("sat_head_scanner", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SAT_INTERFACE = ITEMS.register("sat_interface", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SAT_LUNAR_MINER = ITEMS.register("sat_lunar_miner", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SAT_MINER = ITEMS.register("sat_miner", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SAT_RELAY = ITEMS.register("sat_relay", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> SAT_INTERFACE = ITEMS.register("sat_interface",
+            () -> new com.hbm_m.item.satellite.ItemSatInterface(new Item.Properties()));
+    public static final RegistrySupplier<Item> SAT_LUNAR_MINER = ITEMS.register("sat_lunar_miner",
+            () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties()));
+    public static final RegistrySupplier<Item> SAT_MINER = ITEMS.register("sat_miner",
+            () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties()));
+    public static final RegistrySupplier<Item> SAT_RELAY = ITEMS.register("sat_relay",
+            () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties()));
+    /** New IDs for legacy consolidated satellite variants that had no standalone modern item. */
+    public static final RegistrySupplier<Item> SAT_DEPTH_SCANNER = ITEMS.register("sat_depth_scanner",
+            () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties()));
+    public static final RegistrySupplier<Item> SAT_PRECISION_LASER = ITEMS.register("sat_precision_laser",
+            () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties()));
+    public static final RegistrySupplier<Item> SAT_DETECTOR = ITEMS.register("sat_detector",
+            () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties()));
+    public static final RegistrySupplier<Item> SAT_RAY_SCAN = ITEMS.register("sat_ray_scan",
+            () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties()));
+    public static final RegistrySupplier<Item> SAT_SCIENCE = ITEMS.register("sat_science",
+            () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties()));
+    public static final RegistrySupplier<Item> SAT_SCIENCE_SENSOR = ITEMS.register("sat_science_sensor",
+            () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties(), "tooltip.hbm_m.orbital_assembly.assembler"));
+    public static final RegistrySupplier<Item> DISK_EMPTY = ITEMS.register("disk_empty", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> DISK_FLIGHT_DATA = ITEMS.register("disk_flight_data", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> DISK_ORBIT_DATA = ITEMS.register("disk_orbit_data", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> SAT_SCIENCE_ASSEMBLER = ITEMS.register("sat_science_assembler",
+            () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties(), "tooltip.hbm_m.orbital_assembly.assembler"));
+    public static final RegistrySupplier<Item> ORBITAL_ASSEMBLY_CRYSTAL_CIRCUIT = ITEMS.register("orbital_assembly_crystal_circuit",
+            () -> new com.hbm_m.item.satellite.ItemSatChip(new Item.Properties(), "tooltip.hbm_m.orbital_assembly.kit"));
     public static final RegistrySupplier<Item> SAWBLADE = ITEMS.register("sawblade", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SCHNITZEL_VEGAN = ITEMS.register("schnitzel_vegan", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SCHRABIDIUM_AXE = ITEMS.register("schrabidium_axe", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SCHRABIDIUM_BOOTS = ITEMS.register("schrabidium_boots", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> SCHRABIDIUM_BOOTS = ITEMS.register("schrabidium_boots",
+            () -> new com.hbm_m.item.protection.SchrabidiumArmorItem(ArmorItem.Type.BOOTS));
     public static final RegistrySupplier<Item> SCHRABIDIUM_HAMMER = ITEMS.register("schrabidium_hammer", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SCHRABIDIUM_HELMET = ITEMS.register("schrabidium_helmet", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> SCHRABIDIUM_HELMET = ITEMS.register("schrabidium_helmet",
+            () -> new com.hbm_m.item.protection.SchrabidiumArmorItem(ArmorItem.Type.HELMET));
     public static final RegistrySupplier<Item> SCHRABIDIUM_HOE = ITEMS.register("schrabidium_hoe", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SCHRABIDIUM_LEGS = ITEMS.register("schrabidium_legs", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> SCHRABIDIUM_LEGS = ITEMS.register("schrabidium_legs",
+            () -> new com.hbm_m.item.protection.SchrabidiumArmorItem(ArmorItem.Type.LEGGINGS));
     public static final RegistrySupplier<Item> SCHRABIDIUM_PICKAXE = ITEMS.register("schrabidium_pickaxe", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SCHRABIDIUM_PLATE = ITEMS.register("schrabidium_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> SCHRABIDIUM_PLATE = ITEMS.register("schrabidium_plate",
+            () -> new com.hbm_m.item.protection.SchrabidiumArmorItem(ArmorItem.Type.CHESTPLATE));
     public static final RegistrySupplier<Item> SCHRABIDIUM_SHOVEL = ITEMS.register("schrabidium_shovel", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SCHRABIDIUM_SWORD = ITEMS.register("schrabidium_sword", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SCRAP_NUCLEAR = ITEMS.register("scrap_nuclear", () -> new Item(new Item.Properties()));
@@ -3529,57 +3862,70 @@ public class ModItems {
     public static final RegistrySupplier<Item> SCRAP_PLASTIC = ITEMS.register("scrap_plastic", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SCRAPS = ITEMS.register("scraps", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SCREWDRIVER_DESH = ITEMS.register("screwdriver_desh", () -> new ScrewdriverItem(new Item.Properties().stacksTo(1)));
-    public static final RegistrySupplier<Item> SCRUMPY = ITEMS.register("scrumpy", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SECURITY_LEGS = ITEMS.register("security_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SECURITY_PLATE = ITEMS.register("security_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> SCRUMPY = ITEMS.register("scrumpy", () -> new com.hbm_m.armormod.item.ArmorRevivalItem(
+            com.hbm_m.armormod.item.ArmorRevivalItem.Profile.SCRUMPY));
+    public static final RegistrySupplier<Item> SECURITY_LEGS = ModItemAliases.alias("security_legs", SECURITY_LEGGINGS);
+    public static final RegistrySupplier<Item> SECURITY_PLATE = ModItemAliases.alias("security_plate", SECURITY_CHESTPLATE);
     public static final RegistrySupplier<Item> SEG_10 = ITEMS.register("seg_10", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SEG_15 = ITEMS.register("seg_15", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SEG_20 = ITEMS.register("seg_20", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SERUM = ITEMS.register("serum", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SERVO_SET = ITEMS.register("servo_set", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SERVO_SET_DESH = ITEMS.register("servo_set_desh", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> SERUM = ITEMS.register("serum",
+            () -> new MedicalArmorModItem(MedicalArmorModItem.Kind.SERUM));
+    public static final RegistrySupplier<Item> SERVO_SET = ITEMS.register("servo_set", () -> new ItemModServos(false));
+    public static final RegistrySupplier<Item> SERVO_SET_DESH = ITEMS.register("servo_set_desh", () -> new ItemModServos(true));
     public static final RegistrySupplier<Item> SETTINGS_TOOL = ITEMS.register("settings_tool", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SHACKLES = ITEMS.register("shackles", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> SHACKLES = ITEMS.register("shackles", () -> new com.hbm_m.armormod.item.ArmorRevivalItem(
+            com.hbm_m.armormod.item.ArmorRevivalItem.Profile.SHACKLES));
     public static final RegistrySupplier<Item> SHIMMER_AXE = ITEMS.register("shimmer_axe", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SHIMMER_AXE_HEAD = ITEMS.register("shimmer_axe_head", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SHIMMER_HANDLE = ITEMS.register("shimmer_handle", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SHIMMER_HEAD = ITEMS.register("shimmer_head", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SHIMMER_SLEDGE = ITEMS.register("shimmer_sledge", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SINGULARITY = ITEMS.register("singularity", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SIOX = ITEMS.register("siox", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> SINGULARITY = singularityPart("singularity");
+    public static final RegistrySupplier<Item> SINGULARITY_COUNTER_RESONANT = singularityPart("singularity_counter_resonant");
+    public static final RegistrySupplier<Item> SINGULARITY_SUPER_HEATED = singularityPart("singularity_super_heated");
+    public static final RegistrySupplier<Item> SINGULARITY_SPARK = singularityPart("singularity_spark");
+    public static final RegistrySupplier<Item> SIOX = ITEMS.register("siox",
+            com.hbm_m.item.protection.AsbestosTreatmentItem::new);
     public static final RegistrySupplier<Item> SIPHON = ITEMS.register("siphon", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SMASHING_HAMMER = ITEMS.register("smashing_hammer", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SOLID_FUEL = ITEMS.register("solid_fuel", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SOLID_FUEL_BF = ITEMS.register("solid_fuel_bf", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SOLID_FUEL_PRESTO = ITEMS.register("solid_fuel_presto", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SOLID_FUEL_PRESTO_BF = ITEMS.register("solid_fuel_presto_bf", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SOLID_FUEL_PRESTO_TRIPLET = ITEMS.register("solid_fuel_presto_triplet", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SOLID_FUEL_PRESTO_TRIPLET_BF = ITEMS.register("solid_fuel_presto_triplet_bf", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> SOLID_FUEL = ITEMS.register("solid_fuel", () -> new com.hbm_m.item.industrial.SolidFuelItem(new Item.Properties(),false));
+    public static final RegistrySupplier<Item> SOLID_FUEL_BF = ITEMS.register("solid_fuel_bf", () -> new com.hbm_m.item.industrial.SolidFuelItem(new Item.Properties(),true));
+    public static final RegistrySupplier<Item> SOLID_FUEL_PRESTO = ITEMS.register("solid_fuel_presto", () -> new FuelItem(new Item.Properties(),8000));
+    public static final RegistrySupplier<Item> SOLID_FUEL_PRESTO_BF = ITEMS.register("solid_fuel_presto_bf", () -> new FuelItem(new Item.Properties(),80000));
+    public static final RegistrySupplier<Item> SOLID_FUEL_PRESTO_TRIPLET = ITEMS.register("solid_fuel_presto_triplet", () -> new FuelItem(new Item.Properties(),40000));
+    public static final RegistrySupplier<Item> SOLID_FUEL_PRESTO_TRIPLET_BF = ITEMS.register("solid_fuel_presto_triplet_bf", () -> new FuelItem(new Item.Properties(),400000));
     public static final RegistrySupplier<Item> SOLINIUM_CORE = ITEMS.register("solinium_core", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SOLINIUM_IGNITER = ITEMS.register("solinium_igniter", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SOLINIUM_KIT = ITEMS.register("solinium_kit", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> SOLINIUM_KIT = ITEMS.register("solinium_kit",
+            () -> new BombKitItem("solinium", () -> new ItemStack(ModBlocks.NUKE_SOLINIUM.get())));
     public static final RegistrySupplier<Item> SOLINIUM_PROPELLANT = ITEMS.register("solinium_propellant", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SOPSIGN = ITEMS.register("sopsign", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SPAWN_DUCK = ITEMS.register("spawn_duck", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SPAWN_UFO = ITEMS.register("spawn_ufo", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SPAWN_WORM = ITEMS.register("spawn_worm", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> SPAWN_WORM = ITEMS.register("spawn_worm", com.hbm_m.item.industrial.WormSummonerItem::new);
     public static final RegistrySupplier<Item> SPHERE_STEEL = ITEMS.register("sphere_steel", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> SPIDER_MILK = ITEMS.register("spider_milk", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> SPIDER_MILK = ITEMS.register("spider_milk",
+            () -> new ReactiveArmorModItem(ReactiveArmorModItem.Kind.MILK));
     public static final RegistrySupplier<Item> SPONGEBOB_MACARONI = ITEMS.register("spongebob_macaroni", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> STAMP_357 = ITEMS.register("stamp_357", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> STAMP_44 = ITEMS.register("stamp_44", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> STAMP_50 = ITEMS.register("stamp_50", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> STAMP_9 = ITEMS.register("stamp_9", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> STARMETAL_LEGS = ITEMS.register("starmetal_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> STARMETAL_PLATE = ITEMS.register("starmetal_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> STARMETAL_LEGS = ModItemAliases.alias("starmetal_legs", STARMETAL_LEGGINGS);
+    public static final RegistrySupplier<Item> STARMETAL_PLATE = ModItemAliases.alias("starmetal_plate", STARMETAL_CHESTPLATE);
     public static final RegistrySupplier<Item> STATIC_SANDWICH = ITEMS.register("static_sandwich", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> STEALTH_BOY = ITEMS.register("stealth_boy", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> STEAMSUIT_BOOTS = ITEMS.register("steamsuit_boots", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> STEAMSUIT_HELMET = ITEMS.register("steamsuit_helmet", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> STEAMSUIT_LEGS = ITEMS.register("steamsuit_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> STEAMSUIT_PLATE = ITEMS.register("steamsuit_plate", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> STEEL_LEGS = ITEMS.register("steel_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> STEEL_PLATE = ITEMS.register("steel_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> STEAMSUIT_BOOTS = ITEMS.register("steamsuit_boots",
+            () -> new com.hbm_m.powerarmor.SteamSuitArmor(ArmorItem.Type.BOOTS));
+    public static final RegistrySupplier<Item> STEAMSUIT_HELMET = ITEMS.register("steamsuit_helmet",
+            () -> new com.hbm_m.powerarmor.SteamSuitArmor(ArmorItem.Type.HELMET));
+    public static final RegistrySupplier<Item> STEAMSUIT_LEGS = ITEMS.register("steamsuit_legs",
+            () -> new com.hbm_m.powerarmor.SteamSuitArmor(ArmorItem.Type.LEGGINGS));
+    public static final RegistrySupplier<Item> STEAMSUIT_PLATE = ITEMS.register("steamsuit_plate",
+            () -> new com.hbm_m.powerarmor.SteamSuitArmor(ArmorItem.Type.CHESTPLATE));
+    public static final RegistrySupplier<Item> STEEL_LEGS = ModItemAliases.alias("steel_legs", STEEL_LEGGINGS);
+    public static final RegistrySupplier<Item> STEEL_PLATE = ModItemAliases.alias("steel_plate", STEEL_CHESTPLATE);
     public static final RegistrySupplier<Item> STICK_C4 = ITEMS.register("stick_c4", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> STICK_DYNAMITE = ITEMS.register("stick_dynamite", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> STICK_DYNAMITE_FISHING = ITEMS.register("stick_dynamite_fishing", () -> new Item(new Item.Properties()));
@@ -3600,23 +3946,36 @@ public class ModItems {
     public static final RegistrySupplier<Item> SYRINGE_POISON = ITEMS.register("syringe_poison", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> SYRINGE_TAINT = ITEMS.register("syringe_taint", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> TANK_STEEL = ITEMS.register("tank_steel", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> TAURUN_BOOTS = ITEMS.register("taurun_boots", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> TAURUN_HELMET = ITEMS.register("taurun_helmet", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> TAURUN_LEGS = ITEMS.register("taurun_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> TAURUN_PLATE = ITEMS.register("taurun_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> TANK_XENON = ITEMS.register("tank_xenon",
+            () -> new Item(new Item.Properties().craftRemainder(TANK_STEEL.get())));
+    public static final RegistrySupplier<Item> TAURUN_BOOTS = ITEMS.register("taurun_boots",
+            () -> new ExpeditionArmor(ArmorItem.Type.BOOTS, ExpeditionArmor.Suit.TAURUN));
+    public static final RegistrySupplier<Item> TAURUN_HELMET = ITEMS.register("taurun_helmet",
+            () -> new ExpeditionArmor(ArmorItem.Type.HELMET, ExpeditionArmor.Suit.TAURUN));
+    public static final RegistrySupplier<Item> TAURUN_LEGS = ITEMS.register("taurun_legs",
+            () -> new ExpeditionArmor(ArmorItem.Type.LEGGINGS, ExpeditionArmor.Suit.TAURUN));
+    public static final RegistrySupplier<Item> TAURUN_PLATE = ITEMS.register("taurun_plate",
+            () -> new ExpeditionArmor(ArmorItem.Type.CHESTPLATE, ExpeditionArmor.Suit.TAURUN));
     public static final RegistrySupplier<Item> TEM_FLAKES = ITEMS.register("tem_flakes", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> THERMO_ELEMENT = ITEMS.register("thermo_element", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> THRUSTER_NUCLEAR = ITEMS.register("thruster_nuclear", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> TITANIUM_FILTER = ITEMS.register("titanium_filter", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> TITANIUM_LEGS = ITEMS.register("titanium_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> TITANIUM_PLATE = ITEMS.register("titanium_plate", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> TRENCHMASTER_BOOTS = ITEMS.register("trenchmaster_boots", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> TRENCHMASTER_HELMET = ITEMS.register("trenchmaster_helmet", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> TRENCHMASTER_LEGS = ITEMS.register("trenchmaster_legs", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> TRENCHMASTER_PLATE = ITEMS.register("trenchmaster_plate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> TITANIUM_LEGS = ModItemAliases.alias("titanium_legs", TITANIUM_LEGGINGS);
+    public static final RegistrySupplier<Item> TITANIUM_PLATE = ModItemAliases.alias("titanium_plate", TITANIUM_CHESTPLATE);
+    public static final RegistrySupplier<Item> TRENCHMASTER_BOOTS = ITEMS.register("trenchmaster_boots",
+            () -> new ExpeditionArmor(ArmorItem.Type.BOOTS, ExpeditionArmor.Suit.TRENCHMASTER));
+    public static final RegistrySupplier<Item> TRENCHMASTER_HELMET = ITEMS.register("trenchmaster_helmet",
+            () -> new ExpeditionArmor(ArmorItem.Type.HELMET, ExpeditionArmor.Suit.TRENCHMASTER));
+    public static final RegistrySupplier<Item> TRENCHMASTER_LEGS = ITEMS.register("trenchmaster_legs",
+            () -> new ExpeditionArmor(ArmorItem.Type.LEGGINGS, ExpeditionArmor.Suit.TRENCHMASTER));
+    public static final RegistrySupplier<Item> TRENCHMASTER_PLATE = ITEMS.register("trenchmaster_plate",
+            () -> new ExpeditionArmor(ArmorItem.Type.CHESTPLATE, ExpeditionArmor.Suit.TRENCHMASTER));
     public static final RegistrySupplier<Item> TRINITITE = ITEMS.register("trinitite", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> TSAR_CORE = ITEMS.register("tsar_core", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> TSAR_KIT = ITEMS.register("tsar_kit", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> TSAR_KIT = ITEMS.register("tsar_kit",
+            () -> new BombKitItem("tsar_bomba", () -> new ItemStack(ModBlocks.NUKE_TSAR.get())));
+    public static final RegistrySupplier<Item> BALEFIRE_KIT = ITEMS.register("balefire_kit",
+            () -> new BombKitItem("balefire_bomb", () -> new ItemStack(ModBlocks.NUKE_FSTBMB.get())));
     public static final RegistrySupplier<Item> TURBINE_TUNGSTEN = ITEMS.register("turbine_tungsten", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> TURRET_CHIP = ITEMS.register("turret_chip", () -> new Item(new Item.Properties()));
     /** Alte MVP-Platzhaltermunition, wird von keinem Turret mehr direkt verwendet (jeder Typ hat jetzt eigene Munition). */
@@ -3662,29 +4021,103 @@ public class ModItems {
     public static final RegistrySupplier<Item> WAND_S = ITEMS.register("wand_s", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WARHEAD_INCENDIARY_LARGE = ITEMS.register("warhead_incendiary_large", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WASTE_MOX = ITEMS.register("waste_mox", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> WASTE_PLATE_U233 = ITEMS.register("waste_plate_u233", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> WASTE_PLATE_U235 = ITEMS.register("waste_plate_u235", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> WASTE_PLATE_PU239 = ITEMS.register("waste_plate_pu239", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WASTE_PLATE_MOX = ITEMS.register("waste_plate_mox", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WASTE_PLATE_PU238BE = ITEMS.register("waste_plate_pu238be", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WASTE_PLATE_RA226BE = ITEMS.register("waste_plate_ra226be", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WASTE_PLATE_SA326 = ITEMS.register("waste_plate_sa326", () -> new Item(new Item.Properties()));
+    public static final java.util.Map<String, RegistrySupplier<Item>> HOT_RESEARCH_PLATES =
+            com.hbm_m.item.industrial.ResearchSpentFuel.registerHot(ITEMS);
     public static final RegistrySupplier<Item> WASTE_PLUTONIUM = ITEMS.register("waste_plutonium", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WASTE_SCHRABIDIUM = ITEMS.register("waste_schrabidium", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WASTE_THORIUM = ITEMS.register("waste_thorium", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WASTE_URANIUM = ITEMS.register("waste_uranium", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WASTE_ZFB_MOX = ITEMS.register("waste_zfb_mox", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> WATCH = ITEMS.register("watch", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> WD40 = ITEMS.register("wd40", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> WILD_P = ITEMS.register("wild_p", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> WINGS_LIMP = ITEMS.register("wings_limp", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> WINGS_MURK = ITEMS.register("wings_murk", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> WATCH = ITEMS.register("watch",
+            () -> new Item(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)) {
+                @Override public void appendHoverText(ItemStack stack, Level level, java.util.List<Component> tooltip,
+                                                       net.minecraft.world.item.TooltipFlag flag) {
+                    tooltip.add(Component.translatable("tooltip.hbm_m.watch.stopped").withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            });
+    public static final RegistrySupplier<Item> WD40 = ITEMS.register("wd40", com.hbm_m.armormod.item.ArmorLubricantItem::new);
+    public static final RegistrySupplier<Item> WILD_P = ITEMS.register("wild_p", () -> new com.hbm_m.armormod.item.ArmorRevivalItem(
+            com.hbm_m.armormod.item.ArmorRevivalItem.Profile.WILD_PEGASUS));
+    public static final RegistrySupplier<Item> WINGS_LIMP = ITEMS.register("wings_limp", () -> new com.hbm_m.armormod.item.WingsItem(false));
+    public static final RegistrySupplier<Item> WINGS_MURK = ITEMS.register("wings_murk", () -> new com.hbm_m.armormod.item.WingsItem(true));
     public static final RegistrySupplier<Item> WIRING_RED_COPPER = ITEMS.register("wiring_red_copper", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WOOD_GAVEL = ITEMS.register("wood_gavel", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WRENCH = ITEMS.register("wrench", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WRENCH_ARCHINEER = ITEMS.register("wrench_archineer", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> WRENCH_FLIPPED = ITEMS.register("wrench_flipped", () -> new Item(new Item.Properties()));
     public static final RegistrySupplier<Item> XANAX = ITEMS.register("xanax", () -> new Item(new Item.Properties()));
-    public static final RegistrySupplier<Item> ZIRCONIUM_LEGS = ITEMS.register("zirconium_legs", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> ZIRCONIUM_LEGS = ITEMS.register("zirconium_legs",
+            () -> new ArmorItem(ModArmorMaterials.ZIRCONIUM, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+    /** Real flowing WATZ mud, not an unrelated plain fluid-container placeholder. */
+    public static final RegistrySupplier<Item> WATZ_MUD_BUCKET = ITEMS.register("watz_mud_bucket", () ->
+            new net.minecraft.world.item.BucketItem(() -> com.hbm_m.inventory.fluid.ModFluids.WATZ.getSource(),
+                    new Item.Properties().craftRemainder(net.minecraft.world.item.Items.BUCKET).stacksTo(1)) {
+                @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level level,
+                        java.util.List<net.minecraft.network.chat.Component> lines, net.minecraft.world.item.TooltipFlag flags) {
+                    lines.add(net.minecraft.network.chat.Component.translatable("tooltip.hbm_m.watz.mud"));
+                }
+            });
+
+    public static final RegistrySupplier<Item> WIRE_DENSE_BSCCO = ITEMS.register("wire_dense_bscco", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> WIRE_DENSE_SCHRABIDATE = ITEMS.register("wire_dense_schrabidate", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> PELLET_CHARGED = ITEMS.register("pellet_charged", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> POWDER_CHLOROPHYTE = ITEMS.register("powder_chlorophyte", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> NUGGET_COPPER = ITEMS.register("nugget_copper", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> NUGGET_CALCIUM = ITEMS.register("nugget_calcium", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> NUGGET_STRONTIUM = ITEMS.register("nugget_strontium", () -> new Item(new Item.Properties()));
+
+    private static Map<com.hbm_m.armormod.item.ModularJetpackItem.Part, RegistrySupplier<Item>> registerJetpackParts() {
+        var parts = new EnumMap<com.hbm_m.armormod.item.ModularJetpackItem.Part, RegistrySupplier<Item>>(
+                com.hbm_m.armormod.item.ModularJetpackItem.Part.class);
+        for (var part : com.hbm_m.armormod.item.ModularJetpackItem.Part.values()) {
+            parts.put(part, ITEMS.register(part.registryPath(), () -> new com.hbm_m.armormod.item.ModularJetpackPartItem(part)));
+        }
+        return java.util.Collections.unmodifiableMap(parts);
+    }
+
+    private static Map<String, RegistrySupplier<Item>> registerMissilePartItems() {
+        Map<String, RegistrySupplier<Item>> result = new LinkedHashMap<>();
+        for (String path : MissilePartIds.ALL) {
+            var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MODID, path);
+            result.put(path, ITEMS.register(path, () -> new MissilePartItem(id)));
+        }
+        return java.util.Collections.unmodifiableMap(result);
+    }
+
+    private static RegistrySupplier<Item> missilePart(String path) {
+        RegistrySupplier<Item> result = MISSILE_PART_ITEMS.get(path);
+        if (result == null) throw new IllegalArgumentException("Unknown missile part " + path);
+        return result;
+    }
 
     public static void init() {
         ITEMS.register();
+    }
+
+    public static final RegistrySupplier<Item> POWDER_TEKTITE = ITEMS.register("powder_tektite", () -> new Item(new Item.Properties()));
+    public static final RegistrySupplier<Item> POWDER_IMPURE_OSMIRIDIUM = ITEMS.register("powder_impure_osmiridium", () -> new Item(new Item.Properties()));
+
+    private static RegistrySupplier<Item> registerParticleCapsule(String content) {
+        return ITEMS.register("particle_" + content, () -> new Item(new Item.Properties().craftRemainder(PARTICLE_EMPTY.get())));
+    }
+
+    private static RegistrySupplier<Item> fixedParticle(String suffix, java.util.function.Supplier<net.minecraft.world.level.material.Fluid> fluid) {
+        return fixedCell("particle_" + suffix, com.hbm_m.item.liquids.FixedFluidContainerItem.Family.ACCELERATOR, fluid);
+    }
+
+    private static RegistrySupplier<Item> fixedCell(String id, com.hbm_m.item.liquids.FixedFluidContainerItem.Family family,
+            java.util.function.Supplier<net.minecraft.world.level.material.Fluid> fluid) {
+        return ITEMS.register(id, () -> new com.hbm_m.item.liquids.FixedFluidContainerItem(family, fluid));
+    }
+
+    private static RegistrySupplier<Item> singularityPart(String id) {
+        return ITEMS.register(id, com.hbm_m.item.special.SingularityComponentItem::new);
     }
 }

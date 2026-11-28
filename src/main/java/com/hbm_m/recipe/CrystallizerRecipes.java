@@ -8,6 +8,7 @@ import javax.annotation.Nullable;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.item.ModItems;
+import com.hbm_m.item.tags_and_tiers.ModIngots;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -17,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.material.Fluids;
 
 import dev.architectury.fluid.FluidStack;
 
@@ -70,6 +72,10 @@ public final class CrystallizerRecipes {
         return List.copyOf(RECIPES);
     }
 
+    public static boolean acceptsInput(ItemStack input) {
+        return !input.isEmpty() && RECIPES.stream().anyMatch(recipe -> recipe.matchesInput(input));
+    }
+
     public static void registerDefaults() {
         if (!RECIPES.isEmpty()) return; // защита от двойной регистрации
         // В оригинале (1.7.10) перегрузка registerRecipe(input, recipe) без третьего аргумента
@@ -106,6 +112,11 @@ public final class CrystallizerRecipes {
         addOreTag("forge:ores/uranium",     ModItems.CRYSTAL_URANIUM.get(),     0.05f, sulfur);
         addOreTag("forge:ores/thorium",     ModItems.CRYSTAL_THORIUM.get(),     0.05f, sulfur);
         addOreTag("forge:ores/plutonium",   ModItems.CRYSTAL_PLUTONIUM.get(),   0.05f, sulfur);
+        // Plutonium is manufactured, not naturally mined in this port. Four
+        // ingots form one concentrate and centrifuge back into four powders.
+        // No productivity bonus here: this is a material-conserving conversion.
+        addOreTag("forge:ingots/plutonium", new ItemStack(ModItems.CRYSTAL_PLUTONIUM.get()),
+                0f, BASE_TIME, sulfur, 4);
         addOreTag("forge:ores/titanium",    ModItems.CRYSTAL_TITANIUM.get(),    0.05f, sulfur);
         addOreTag("forge:ores/tungsten",    ModItems.CRYSTAL_TUNGSTEN.get(),    0.05f, sulfur);
         addOreTag("forge:ores/lithium",     ModItems.CRYSTAL_LITHIUM.get(),     0.05f, sulfur);
@@ -118,9 +129,7 @@ public final class CrystallizerRecipes {
         // ═══════════════════════════════════════════════════════════════════
         // СПЕЦИАЛЬНЫЕ БЛОКИ-РУДЫ (фосфор, тикит, гравий с алмазами)
         // ═══════════════════════════════════════════════════════════════════
-        // TODO: ModBlocks.ORE_NETHER_FIRE -> CRYSTAL_PHOSPHORUS, baseTime, prod 0.05, без кислоты.
-        //       (Незер-руда фосфора — нужно добавить блок и тег.)
-        // addItem(ModBlocks.ORE_NETHER_FIRE.get(), new ItemStack(ModItems.CRYSTAL_PHOSPHORUS.get()), 0.05f, BASE_TIME, null);
+        addItem(ModBlocks.ORE_NETHER_FIRE.get(), new ItemStack(ModItems.CRYSTAL_PHOSPHORUS.get()), 0.05f, BASE_TIME, peroxide);
 
         // TODO: ModBlocks.ORE_TIKITE -> CRYSTAL_TRIXITE, baseTime, prod 0.05, серная.
         //       (Трикситовая руда — оригинал: ore_tikite block.)
@@ -157,9 +166,9 @@ public final class CrystallizerRecipes {
         // АНГЛОЯЗЫЧНЫЙ ПЕСОК / СТЕКЛО (через теги Forge)
         // ═══════════════════════════════════════════════════════════════════
 
-        // TODO: песок -> ingot_fiberglass, utilityTime, prod 0.15.
-        //       (Стекловолокно — нужен ModItems.INGOT_FIBERGLASS.)
-        // addOreTag("forge:sand", ModItems.INGOT_FIBERGLASS.get(), 0.15f, null);
+        // Legacy utility conversion: sand and the standard peroxide treatment.
+        addOreTag("minecraft:sand", new ItemStack(ModItems.getIngot(ModIngots.FIBERGLASS).get()),
+                0.15f, UTILITY_TIME, peroxide, 1);
 
         // TODO: кремниевый ингот -> 2 кварца, utilityTime, prod 0.10, кислород 250 mB.
         //       (Нужен ингот кремния в ModIngots.SILICON или подобное.)
@@ -207,8 +216,8 @@ public final class CrystallizerRecipes {
         // BORAX (бура) → POWDER_BORON_TINY
         // ═══════════════════════════════════════════════════════════════════
 
-        // TODO: BORAX.dust() -> 3 powder_boron_tiny, baseTime, prod 0.25, серная 500 mB.
-        // addItem(ModItems.POWDER_BORAX.get(), new ItemStack(ModItems.POWDER_BORON_TINY.get(), 3), 0.25f, BASE_TIME, sulfur);
+        // Original CrystallizerRecipes98, now all real forms are present.
+        addItem(ModItems.BORAX.get(), new ItemStack(ModItems.getTinyPowder(com.hbm_m.item.tags_and_tiers.ModIngots.BORON).orElseThrow().get(), 3), 0.25f, BASE_TIME, sulfur);
 
         // ═══════════════════════════════════════════════════════════════════
         // АДСКИЙ УГОЛЬ → ТВЁРДОЕ ТОПЛИВО
@@ -243,8 +252,10 @@ public final class CrystallizerRecipes {
         // ФУЛЛЕРЕН → CFT ИНГОТ (углеродное волокно)
         // ═══════════════════════════════════════════════════════════════════
 
-        // TODO: powder_ash:FULLERENE -> INGOT_CFT, baseTime, prod 0.10, требует 4 шт., ксилол 1000 mB.
-        // (Не портированы.)
+        // Original CrystallizerRecipes110:4genuine fullerene ash+1000xylene→CFT.
+        // .1 is the source EFFECT productivity coefficient, NOT a free baseline output chance.
+        addItem(ModItems.FULLERENE_ASH.get(),new ItemStack(ModItems.getIngot(com.hbm_m.item.tags_and_tiers.ModIngots.CFT).get()),
+                .1f,BASE_TIME,FluidStack.create(ModFluids.XYLENE.getSource(),1_000),4);
 
         // ═══════════════════════════════════════════════════════════════════
         // ДРАГОЦЕННЫЕ ПЫЛИ → ОБРАТНО В САМОЦВЕТЫ
@@ -265,7 +276,8 @@ public final class CrystallizerRecipes {
 
         // TODO: powder_semtex_mix -> ingot_semtex, baseTime.
         // TODO: powder_desh_ready -> ingot_desh, baseTime.
-        // TODO: powder_meteorite -> fragment_meteorite, utilityTime.
+        addItem(ModItems.getPowder(com.hbm_m.item.tags_and_tiers.ModIngots.METEORITE).get(),
+                new ItemStack(ModItems.FRAGMENT_METEORITE.get()), 0f, UTILITY_TIME, peroxide);
         // (Нужны соответствующие порошки и слитки.)
 
         // ═══════════════════════════════════════════════════════════════════
@@ -289,8 +301,8 @@ public final class CrystallizerRecipes {
         // ОСМИРИДИЙ
         // ═══════════════════════════════════════════════════════════════════
 
-        // TODO: powder_impure_osmiridium -> CRYSTAL_OSMIRIDIUM, baseTime, SCHRABIDIC 1000 mB.
-        // (Грязный порошок осмиридия отсутствует — но CRYSTAL_OSMIRIDIUM уже есть.)
+        addItem(ModItems.POWDER_IMPURE_OSMIRIDIUM.get(), new ItemStack(ModItems.CRYSTAL_OSMIRIDIUM.get()), 0F, BASE_TIME,
+                fluid(ModFluids.SCHRABIDIC, 1_000));
 
         // ═══════════════════════════════════════════════════════════════════
         // SCRAP_PLASTIC → CIRCUIT_STAR_PIECE (12 типов)
@@ -373,7 +385,7 @@ public final class CrystallizerRecipes {
         // ═══════════════════════════════════════════════════════════════════
         // BEDROCK-РУДЫ — реализация (Grade × Type), см. TODO-блок выше для карты рецептов
         // ═══════════════════════════════════════════════════════════════════
-        FluidStack water250 = fluid(ModFluids.WATER, 250);
+        FluidStack water250 = FluidStack.create(Fluids.WATER, 250L);
         FluidStack sulfuric250 = fluid(ModFluids.SULFURIC_ACID, 250);
         FluidStack solvent250 = fluid(ModFluids.SOLVENT, 250);
         FluidStack radiosolvent250 = fluid(ModFluids.RADIOSOLVENT, 250);
@@ -475,7 +487,17 @@ public final class CrystallizerRecipes {
             throw new IllegalArgumentException("Invalid item tag id: " + tagId);
         }
         TagKey<Item> tag = TagKey.create(Registries.ITEM, id);
+        // Ordinary mining drops raw material items in 1.20.1. Silk Touch ore
+        // blocks and compatible raw forms must both feed the processing chain.
         Ingredient ing = Ingredient.of(tag);
+        if (id.getPath().startsWith("ores/")) {
+            com.google.gson.JsonArray alternatives = new com.google.gson.JsonArray();
+            alternatives.add(ing.toJson());
+            alternatives.add(Ingredient.of(TagKey.create(Registries.ITEM,
+                    ResourceLocation.fromNamespaceAndPath(id.getNamespace(),
+                            id.getPath().replace("ores/", "raw_materials/")))).toJson());
+            ing = Ingredient.fromJson(alternatives);
+        }
         RECIPES.add(new CrystallizerRecipe(ing, inputCount, acid, output, duration, productivity));
     }
 

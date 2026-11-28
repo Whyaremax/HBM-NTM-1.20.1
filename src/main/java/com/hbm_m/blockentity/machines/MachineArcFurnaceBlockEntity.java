@@ -29,7 +29,7 @@ import net.minecraft.world.phys.AABB;
  * Kernlogik aus {@code TileEntityMachineArcFurnaceLarge}/{@code ArcFurnaceRecipes} (1.7.10-
  * Original). Das Original ist ein Multiblock mit Elektroden-Hitze-Animation - hier bewusst NICHT
  * uebernommen (Konsistenz mit Ore Slopper/Combination Oven in dieser Session): keine Multiblock-
- * Struktur, kein Energieverbrauch, keine Hitze-/Animation-Mechanik.
+ * Struktur, keine Hitze-/Animation-Mechanik. Processing requires HBM/Forge energy.
  * <p>
  * Anders als beim Original (und dem Combination Oven) ist der primaere Output meist FLUESSIG
  * (geschmolzenes Metall) statt fest: 1 Item-Eingang -> optionaler Item-Ausgang UND/ODER bis zu 2
@@ -42,11 +42,14 @@ public class MachineArcFurnaceBlockEntity extends BaseMachineBlockEntity {
     public static final int SLOT_INPUT = 0;
     public static final int SLOT_OUTPUT = 1;
     private static final int SLOT_COUNT = 2;
+    public static final long ENERGY_PER_TICK = 2_000L;
+    public static final long ENERGY_CAPACITY = 200_000L;
 
     private static final int TANK_CAPACITY_MB = 4000;
 
     private int progressTicks = 0;
     private int currentDuration = 1;
+    private long lastSyncedEnergy = -1;
 
     private final FluidTank tank1 = new FluidTank(TANK_CAPACITY_MB) {
         @Override
@@ -65,19 +68,19 @@ public class MachineArcFurnaceBlockEntity extends BaseMachineBlockEntity {
     };
 
     public MachineArcFurnaceBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.ARC_FURNACE_BE.get(), pos, state, SLOT_COUNT, 0L, 0L, 0L);
+        super(ModBlockEntities.ARC_FURNACE_BE.get(), pos, state, SLOT_COUNT, ENERGY_CAPACITY, 10_000L, 0L);
     }
 
     //? if forge {
     @Override
-    public @org.jetbrains.annotations.NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
+    public @org.jetbrains.annotations.NotNull <T> net.minecraftforge.common.util.LazyOptional<T> getMachineCapability(
             net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable net.minecraft.core.Direction side) {
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER) {
             // Kombinierter Handler waere sauberer, aber fuer diese vereinfachte Maschine reicht
             // es, den ersten (Haupt-)Tank fuer aussenliegende Pumpen/Rohre zu exponieren.
             return tank1.getCapability().cast();
         }
-        return super.getCapability(cap, side);
+        return super.getMachineCapability(cap, side);
     }
     //?}
 
@@ -90,10 +93,19 @@ public class MachineArcFurnaceBlockEntity extends BaseMachineBlockEntity {
     }
 
     private void serverTick(Level level) {
+        ensureNetworkInitialized();
+        // Charging an idle/blocked furnace still needs to update the GUI.
+        if (energy != lastSyncedEnergy && level.getGameTime() % 10 == 0) {
+            sendUpdateToClient();
+            lastSyncedEnergy = energy;
+        }
         ArcFurnaceRecipe recipe = findRecipe(level);
         boolean dirty = false;
 
         if (recipe != null && canProcess(recipe)) {
+            // Pause on power loss; never consume inputs or power while output is blocked.
+            if (energy < ENERGY_PER_TICK) return;
+            setEnergyStored(energy - ENERGY_PER_TICK);
             currentDuration = recipe.getDuration();
             progressTicks++;
             dirty = true;
@@ -109,6 +121,7 @@ public class MachineArcFurnaceBlockEntity extends BaseMachineBlockEntity {
         if (dirty) {
             setChanged();
             sendUpdateToClient();
+            lastSyncedEnergy = energy;
         }
     }
 
@@ -191,6 +204,8 @@ public class MachineArcFurnaceBlockEntity extends BaseMachineBlockEntity {
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
+        // Old builds persisted a zero-sized buffer. Upgrade placed furnaces too.
+        setEnergyCapacity(ENERGY_CAPACITY);
         progressTicks = tag.getInt("progress");
         currentDuration = tag.contains("duration") ? Math.max(1, tag.getInt("duration")) : 1;
         tank1.readFromNBT(tag, "tank1");

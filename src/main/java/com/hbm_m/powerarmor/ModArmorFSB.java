@@ -135,20 +135,9 @@ public class ModArmorFSB extends ArmorItem {
 
 
     public static boolean hasFSBArmor(Player player) {
-        CompoundTag data = PlayerPersistentData.get(player);
-        long currentTick = player.level().getGameTime();
-        long lastCheck = data.getLong(TAG_FSB_CACHE_TICK);
-        
-        if (currentTick - lastCheck < FSB_CACHE_DURATION) {
-            return data.getBoolean(TAG_FSB_HAS_SET);
-        }
-        
-        // Полная проверка
-        boolean hasSet = performFullFSBCheck(player);
-        data.putBoolean(TAG_FSB_HAS_SET, hasSet);
-        data.putLong(TAG_FSB_CACHE_TICK, currentTick);
-        
-        return hasSet;
+        // Four stacks are cheaper and safer than a persisted cache that outlives
+        // a hit, equipment change, discharged cell, death or world restart.
+        return performFullFSBCheck(player);
     }
 
     private static boolean performFullFSBCheck(Player player) {
@@ -158,8 +147,7 @@ public class ModArmorFSB extends ArmorItem {
             ModArmorFSB chestplate = (ModArmorFSB) chest.getItem();
             boolean noHelmet = chestplate.noHelmet;
     
-            int requiredSlots = noHelmet ? 3 : 4;
-            for (int i = 0; i < requiredSlots; i++) {
+            for (int i = noHelmet ? 1 : 0; i < 4; i++) {
                 EquipmentSlot slot = switch (i) {
                     case 0 -> EquipmentSlot.HEAD;
                     case 1 -> EquipmentSlot.CHEST;
@@ -175,6 +163,8 @@ public class ModArmorFSB extends ArmorItem {
     
                 if (((ModArmorFSB) armor.getItem()).getMaterial() != chestplate.getMaterial())
                     return false;
+                if (!sharesSuitFamily(chestplate, (ModArmorFSB) armor.getItem())) return false;
+                if (((ModArmorFSB) armor.getItem()).getEquipmentSlot() != slot) return false;
     
                 if (!((ModArmorFSB) armor.getItem()).isArmorEnabled(armor))
                     return false;
@@ -186,6 +176,12 @@ public class ModArmorFSB extends ArmorItem {
         return false;
     }
 
+    private static boolean sharesSuitFamily(ModArmorFSB chest, ModArmorFSB piece) {
+        // AJRO is a repaint of the same AJR chassis, not an operating upgrade.
+        return chest.getClass() == piece.getClass()
+                || (ClassicPowerArmor.usesRangerChassis(chest) && ClassicPowerArmor.usesRangerChassis(piece));
+    }
+
     public static boolean hasFSBArmorIgnoreCharge(Player player) {
         ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
 
@@ -193,8 +189,7 @@ public class ModArmorFSB extends ArmorItem {
             ModArmorFSB chestplate = (ModArmorFSB) chest.getItem();
             boolean noHelmet = chestplate.noHelmet;
 
-            int requiredSlots = noHelmet ? 3 : 4;
-            for (int i = 0; i < requiredSlots; i++) {
+            for (int i = noHelmet ? 1 : 0; i < 4; i++) {
                 EquipmentSlot slot = switch (i) {
                     case 0 -> EquipmentSlot.HEAD;
                     case 1 -> EquipmentSlot.CHEST;
@@ -210,6 +205,8 @@ public class ModArmorFSB extends ArmorItem {
 
                 if (((ModArmorFSB) armor.getItem()).getMaterial() != chestplate.getMaterial())
                     return false;
+                if (!sharesSuitFamily(chestplate, (ModArmorFSB) armor.getItem())) return false;
+                if (((ModArmorFSB) armor.getItem()).getEquipmentSlot() != slot) return false;
             }
 
             return true;
@@ -293,6 +290,7 @@ public class ModArmorFSB extends ArmorItem {
 
     /** Общая логика FSB: эффекты и шаги (один раз за тик на надетом слоте). */
     private void tickFsbArmor(@NotNull ItemStack stack, @NotNull Level world, @NotNull Player player) {
+        if (world.isClientSide || player.getItemBySlot(EquipmentSlot.CHEST) != stack) return;
         if (!ModArmorFSB.hasFSBArmor(player)) return;
 
         ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);

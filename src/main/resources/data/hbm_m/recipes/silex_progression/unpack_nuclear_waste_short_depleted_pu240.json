@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "hbm_m:nuclear_waste_short_depleted_pu240",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "hbm_m:nuclear_waste_short_depleted_tiny_pu240",
+    "count": 9
+  }
+}
+

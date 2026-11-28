@@ -1,0 +1,20 @@
+{
+  "parent": "hbm_m:milestones/root",
+  "display": {
+    "icon": {
+      "item": "hbm_m:schrabidium_ingot"
+    },
+    "title": {
+      "text": "BLuE!!"
+    },
+    "description": {
+      "text": "Create a Fölkvangr field."
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "completed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

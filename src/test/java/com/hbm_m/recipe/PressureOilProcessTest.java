@@ -1,0 +1,8 @@
+package com.hbm_m.recipe;
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+final class PressureOilProcessTest {
+    @Test void sourceVacuumPressureWorkAndCapacities(){assertEquals(100,VacuumDistillRecipes.INPUT_AMOUNT);assertEquals(2,VacuumDistillRecipes.INPUT_PRESSURE);assertEquals(10000,VacuumDistillRecipes.POWER_PER_BATCH);assertEquals(64000,VacuumDistillProcess.capacity(0));for(int i=1;i<5;i++)assertEquals(24000,VacuumDistillProcess.capacity(i));assertEquals(0,VacuumDistillProcess.capacity(5));}
+    @Test void sourceHydrogenPressureAndSixExactRows(){assertEquals(6,HydrotreatingRecipes.SourceRow.values().length);assertEquals(1,HydrotreatingRecipes.HYDROGEN_PRESSURE);assertEquals(20000,HydrotreatingRecipes.POWER_PER_BATCH);assertEquals(5,HydrotreatingRecipes.SourceRow.OIL.hydrogenAmount());assertEquals(90,HydrotreatingRecipes.SourceRow.OIL.firstAmount());assertEquals(10,HydrotreatingRecipes.SourceRow.DIESEL_CRACK.hydrogenAmount());assertEquals(30,HydrotreatingRecipes.SourceRow.DIESEL_CRACK.secondAmount());assertEquals(64000,HydrotreatingProcess.capacity(1));assertEquals(24000,HydrotreatingProcess.capacity(2));}
+    @Test void bothCadencesRejectDuplicateNegativeAndRestartedEpochs(){assertTrue(VacuumDistillProcess.isDue(0,Long.MIN_VALUE));assertFalse(VacuumDistillProcess.isDue(-1,Long.MIN_VALUE));assertFalse(VacuumDistillProcess.isDue(5,5));assertTrue(VacuumDistillProcess.isDue(6,5));assertFalse(HydrotreatingProcess.isDue(5,4));assertTrue(HydrotreatingProcess.isDue(6,4));assertFalse(HydrotreatingProcess.isDue(6,6));assertFalse(HydrotreatingProcess.isDue(-2,Long.MIN_VALUE));}
+}

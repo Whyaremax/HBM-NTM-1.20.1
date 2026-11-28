@@ -95,11 +95,35 @@ public class SolderingRecipes {
                 new SolderingIngredient[]{item(pcbItem, 16), tag("ingots/plastic", 4)},
                 new SolderingIngredient[]{tag("wires_fine/lead", 16)});
 
+        // Keep the existing ground recipe alongside the Soyuz orbital assembly route.
+        addRecipe(new ItemStack(ModItems.CRYSTAL_CIRCUIT.get()), 600, 20_000, null,
+                new SolderingIngredient[]{item(chipQ, 4), tag("ingots/cft", 4)},
+                new SolderingIngredient[]{item(pcbItem, 16)},
+                new SolderingIngredient[]{item(ModItems.WIRE_GOLD.get(), 32)});
+
+        // Original normal-mode SolderingRecipes137–147, not the optional528 precision variant.
+        addRecipe(new ItemStack(ModItems.QUANTUM_COMPUTER.get()),600,250_000,
+                fluid(ft(ModFluids.PERFLUOROMETHYL_COLD),6_000),
+                new SolderingIngredient[]{item(chipQ,16),item(chipBis,48),item(clock,8)},
+                new SolderingIngredient[]{item(ModItems.CONTROLLER_ADVANCED.get(),2),item(ModItems.UPGRADE_SPEED_3.get())},
+                new SolderingIngredient[]{tag("wires_fine/lead",32)});
+
         addRecipe(new ItemStack(ModItems.CONTROLLER_ADVANCED.get()), 600, 25_000,
                 fluid(ft(ModFluids.PERFLUOROMETHYL), 4_000),
                 new SolderingIngredient[]{item(chipBis, 16), item(capTal, 48), item(clock, 1)},
                 new SolderingIngredient[]{item(chassis, 1), item(ModItems.UPGRADE_SPEED_3.get())},
                 new SolderingIngredient[]{tag("wires_fine/lead", 24)});
+
+        // Source165: MINGRADE is red copper (OreDictManager379), NOT advanced alloy.
+        addRecipe(new ItemStack(ModItems.UPGRADE_SPEED_1.get()),200,1_000,null,
+                new SolderingIngredient[]{item(vacTube,4),item(cap)},
+                new SolderingIngredient[]{item(ModItems.UPGRADE_TEMPLATE.get()),tag("dusts/red_copper",4)},
+                new SolderingIngredient[]{});
+        // Source175: the Soyuz core needs the tier-three Power upgrade; restore its starting point.
+        addRecipe(new ItemStack(ModItems.UPGRADE_POWER_1.get()), 200, 1_000, null,
+                new SolderingIngredient[]{item(vacTube, 4), item(cap)},
+                new SolderingIngredient[]{item(ModItems.UPGRADE_TEMPLATE.get()), tag("dusts/gold", 4)},
+                new SolderingIngredient[]{});
 
         addUpgradeTier1(ModItems.UPGRADE_SPEED_1.get(),    ModItems.UPGRADE_SPEED_2.get());
         addUpgradeTier1(ModItems.UPGRADE_EFFECT_1.get(),   ModItems.UPGRADE_EFFECT_2.get());
@@ -115,16 +139,21 @@ public class SolderingRecipes {
     }
 
     private static void addUpgradeTier1(Item lower, Item higher) {
+        // Legacy CHIP means MICROCHIP. Preserve the other families outside the checked Speed/Power chains.
+        Item chip = lower == ModItems.UPGRADE_SPEED_1.get() || lower == ModItems.UPGRADE_POWER_1.get()
+                ? ModItems.MICROCHIP.get() : ModItems.SILICON_CIRCUIT.get();
         addRecipe(new ItemStack(higher), 300, 10_000, null,
-                new SolderingIngredient[]{item(ModItems.SILICON_CIRCUIT.get(), 8), item(ModItems.CAPACITOR.get(), 4)},
+                new SolderingIngredient[]{item(chip, 8), item(ModItems.CAPACITOR.get(), 4)},
                 new SolderingIngredient[]{item(lower), tag("ingots/plastic", 4)},
                 new SolderingIngredient[]{});
     }
 
     private static void addUpgradeTier2(Item lower, Item higher) {
+        Item chip = lower == ModItems.UPGRADE_SPEED_2.get() || lower == ModItems.UPGRADE_POWER_2.get()
+                ? ModItems.MICROCHIP.get() : ModItems.SILICON_CIRCUIT.get();
         addRecipe(new ItemStack(higher), 400, 25_000,
                 fluid(ft(ModFluids.SOLVENT), 500),
-                new SolderingIngredient[]{item(ModItems.SILICON_CIRCUIT.get(), 16), item(ModItems.CAPACITOR.get(), 16)},
+                new SolderingIngredient[]{item(chip, 16), item(ModItems.CAPACITOR.get(), 16)},
                 new SolderingIngredient[]{item(lower), tag("ingots/rubber", 4)},
                 new SolderingIngredient[]{});
     }

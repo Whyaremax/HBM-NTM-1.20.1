@@ -10,6 +10,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.hbm_m.item.ModItems;
+import com.hbm_m.api.fluids.VanillaFluidEquivalence;
+import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.item.liquids.FluidIdentifierItem;
 import com.hbm_m.lib.RefStrings;
 
@@ -42,7 +44,14 @@ public class ChemicalPlantRecipe implements Recipe<SimpleContainer> {
 
     public record CountedIngredient(Ingredient ingredient, int count) {}
 
-    public record FluidIngredient(ResourceLocation fluidId, int amount) {}
+    public record FluidIngredient(ResourceLocation fluidId, int amount, int pressure) {
+        public FluidIngredient(ResourceLocation fluidId, int amount) { this(fluidId, amount, -1); }
+        public FluidIngredient {
+            if (pressure < -1 || pressure > com.hbm_m.api.fluids.IFluidUserMK2.HIGHEST_VALID_PRESSURE)
+                throw new IllegalArgumentException("Unsupported chemical recipe pressure: " + pressure);
+        }
+        public boolean acceptsPressure(int actual) { return pressure < 0 || pressure == actual; }
+    }
 
     private final ResourceLocation id;
     private final List<CountedIngredient> itemInputs;
@@ -116,6 +125,16 @@ public class ChemicalPlantRecipe implements Recipe<SimpleContainer> {
         return blueprintPool != null && !blueprintPool.isEmpty();
     }
 
+    /** Published HBM electrical-boiler bridge, not an ordinary chemical reaction. */
+    public boolean isElectricalHeating() {
+        if (!"hbm_m".equals(id.getNamespace()) || !("chemplant/chem_steam".equals(id.getPath()) || "chem.steam".equals(id.getPath()))
+                || !itemInputs.isEmpty() || !itemOutputs.isEmpty() || fluidInputs.size() != 1 || fluidOutputs.size() != 1) return false;
+        var input = fluidInputs.get(0); var output = fluidOutputs.get(0);
+        return input.amount() > 0 && output.getAmount() > 0
+                && VanillaFluidEquivalence.sameSubstance(BuiltInRegistries.FLUID.get(input.fluidId()), Fluids.WATER)
+                && output.getFluid() == ModFluids.STEAM.getSource();
+    }
+
     @Override
     public boolean matches(@NotNull SimpleContainer container, @NotNull Level level) {
         // Машина не использует стандартный shaped-мэтчинг.
@@ -165,6 +184,11 @@ public class ChemicalPlantRecipe implements Recipe<SimpleContainer> {
     @Override
     public ResourceLocation getId() {
         return id;
+    }
+
+    @Override
+    public boolean isSpecial() {
+        return true;
     }
 
     @Override
@@ -231,7 +255,10 @@ public class ChemicalPlantRecipe implements Recipe<SimpleContainer> {
             for (int i = 0; i < fluidInCount; i++) {
                 ResourceLocation fluidId = buf.readResourceLocation();
                 int amount = buf.readVarInt();
-                fluidInputs.add(new FluidIngredient(fluidId, amount));
+                // Legacy positive quantities have no authored pressure. An explicit
+                // pressure uses a negative marker followed by the unchanged amount.
+                fluidInputs.add(amount < 0 ? new FluidIngredient(fluidId, buf.readVarInt(), -amount - 1)
+                        : new FluidIngredient(fluidId, amount));
             }
 
             int itemOutCount = buf.readVarInt();
@@ -284,6 +311,7 @@ public class ChemicalPlantRecipe implements Recipe<SimpleContainer> {
             buf.writeVarInt(recipe.fluidInputs.size());
             for (FluidIngredient fi : recipe.fluidInputs) {
                 buf.writeResourceLocation(fi.fluidId());
+                if (fi.pressure() >= 0) buf.writeVarInt(-fi.pressure() - 1);
                 buf.writeVarInt(fi.amount());
             }
 
@@ -412,7 +440,7 @@ public class ChemicalPlantRecipe implements Recipe<SimpleContainer> {
                 ResourceLocation id = ResourceLocation.tryParse(GsonHelper.getAsString(obj, "fluid"));
                 if (id == null) continue;
                 int amount = GsonHelper.getAsInt(obj, "amount", 0);
-                result.add(new FluidIngredient(id, amount));
+                result.add(new FluidIngredient(id, amount, GsonHelper.getAsInt(obj, "pressure", -1)));
             }
             return result;
         }
@@ -444,4 +472,3 @@ public class ChemicalPlantRecipe implements Recipe<SimpleContainer> {
         }
     }
 }
-

@@ -9,6 +9,7 @@ import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineFractionTowerBlockEntity;
 import com.hbm_m.interfaces.IMultiblockController;
+import com.hbm_m.interfaces.IItemFluidIdentifier;
 import com.hbm_m.multiblock.MultiblockStructureHelper;
 import com.hbm_m.multiblock.PartRole;
 
@@ -52,8 +53,8 @@ public class MachineFractionTowerBlock extends BaseEntityBlock implements IMulti
 
     private static MultiblockStructureHelper defineStructure() {
         String[] layer0 = { 
-            "OCO",
-            "FOF",
+            "OFO",
+            "FCF",
             "OFO"
          };
         String[] layers = { 
@@ -90,6 +91,8 @@ public class MachineFractionTowerBlock extends BaseEntityBlock implements IMulti
         return structureHelper.resolvePartRole(localOffset, this);
     }
 
+    @Override public BlockPos getLegacyControllerOffset(){return new BlockPos(1,0,0);}
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
@@ -116,7 +119,15 @@ public class MachineFractionTowerBlock extends BaseEntityBlock implements IMulti
 
     @Override
     public boolean canSurvive(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
-        return super.canSurvive(state, level, pos) && canSurviveMultiblockPlacement(state, level, pos);
+        if(!super.canSurvive(state,level,pos))return false;
+        Direction facing=state.getValue(FACING),right=facing.getClockWise();
+        for(var local:structureHelper.getStructureMap().keySet()){
+            if(local.equals(BlockPos.ZERO))continue;
+            var part=pos.offset(right.getStepX()*local.getX()-facing.getStepX()*local.getZ(),local.getY(),right.getStepZ()*local.getX()-facing.getStepZ()*local.getZ());
+            if(level.isOutsideBuildHeight(part)||!level.hasChunkAt(part))return false;
+            if(level.getBlockEntity(part) instanceof com.hbm_m.blockentity.machines.UniversalMachinePartBlockEntity existing&&pos.equals(existing.getControllerPos()))continue;
+            if(!level.getBlockState(part).canBeReplaced())return false;
+        }return true;
     }
 
     @Override
@@ -129,6 +140,12 @@ public class MachineFractionTowerBlock extends BaseEntityBlock implements IMulti
 
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if(player.getItemInHand(hand).getItem() instanceof IItemFluidIdentifier identifier){
+            if(!level.isClientSide&&level.getBlockEntity(pos) instanceof MachineFractionTowerBlockEntity be){
+                if(!be.setSelectedFluid(identifier.getType(level,pos,player.getItemInHand(hand))))player.displayClientMessage(net.minecraft.network.chat.Component.translatable("gui.hbm_m.fraction_tower.selection_blocked"),true);
+            }return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if(!level.isClientSide&&net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(player,hand,level,pos,hit.getDirection()))return InteractionResult.SUCCESS;
         if (!level.isClientSide) {
             BlockEntity entity = level.getBlockEntity(pos);
             if (entity instanceof MenuProvider menuProvider) {
@@ -158,7 +175,7 @@ public class MachineFractionTowerBlock extends BaseEntityBlock implements IMulti
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Nullable

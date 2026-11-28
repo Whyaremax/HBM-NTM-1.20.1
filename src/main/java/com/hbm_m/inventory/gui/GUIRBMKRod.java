@@ -16,7 +16,7 @@ public class GUIRBMKRod extends GuiInfoScreen<RBMKRodMenu> {
         super(menu, inv, title);
         this.be = menu.getBlockEntity();
         this.imageWidth  = 200;
-        this.imageHeight = 130;
+        this.imageHeight = 200;
         // Suppress the vanilla "Inventory" label offset check
         this.inventoryLabelY = imageHeight + 10;
     }
@@ -26,6 +26,10 @@ public class GUIRBMKRod extends GuiInfoScreen<RBMKRodMenu> {
         // Background
         g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF2B2B2B);
         g.fill(leftPos + 1, topPos + 1, leftPos + imageWidth - 1, topPos + imageHeight - 1, 0xFFC6C6C6);
+        for (var slot : menu.slots) {
+            g.fill(leftPos + slot.x - 1, topPos + slot.y - 1, leftPos + slot.x + 17, topPos + slot.y + 17, 0xFF555555);
+            g.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 16, topPos + slot.y + 16, 0xFF8B8B8B);
+        }
 
         // Fuel slot background
         g.fill(leftPos + 6, topPos + 33, leftPos + 24, topPos + 51, 0xFF8B8B8B);

@@ -16,10 +16,13 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 public class RefineryFluidHandler implements IFluidHandler {
 
     private final MachineRefineryBlockEntity blockEntity;
+    private final long generation;
 
-    public RefineryFluidHandler(MachineRefineryBlockEntity blockEntity) {
+    public RefineryFluidHandler(MachineRefineryBlockEntity blockEntity,long generation) {
         this.blockEntity = blockEntity;
+        this.generation=generation;
     }
+    private boolean live(){return blockEntity.isCapabilityViewLive(generation);}
 
     @Override
     public int getTanks() {
@@ -28,32 +31,34 @@ public class RefineryFluidHandler implements IFluidHandler {
 
     @Override
     public @NotNull FluidStack getFluidInTank(int tank) {
+        if(!live()||tank<0||tank>=5)return FluidStack.EMPTY;
         FluidTank target = blockEntity.getTank(tank);
         if (target == null || target.getFill() <= 0) {
             return FluidStack.EMPTY;
         }
-        return new FluidStack(target.getTankType(), target.getFill());
+        return new FluidStack(target.getStoredFluid(), target.getFill());
     }
 
     @Override
     public int getTankCapacity(int tank) {
-        return blockEntity.getTank(tank).getMaxFill();
+        return live()&&tank>=0&&tank<5?blockEntity.getTank(tank).getMaxFill():0;
     }
 
     @Override
     public boolean isFluidValid(int tank, @NotNull FluidStack stack) {
-        if (stack.isEmpty()) return false;
+        if (!live()||stack.isEmpty()||stack.hasTag()) return false;
         if (tank != MachineRefineryBlockEntity.TANK_INPUT) return false;
-        return blockEntity.canAcceptInputFluid(stack.getFluid());
+        return blockEntity.getTank(tank).getPressure()==0&&blockEntity.canAcceptInputFluid(stack.getFluid());
     }
 
     @Override
     public int fill(FluidStack resource, FluidAction action) {
-        if (resource.isEmpty() || !blockEntity.canAcceptInputFluid(resource.getFluid())) {
+        if (!live()||resource.isEmpty()||resource.hasTag() || !blockEntity.canAcceptInputFluid(resource.getFluid())) {
             return 0;
         }
 
         FluidTank input = blockEntity.getTank(MachineRefineryBlockEntity.TANK_INPUT);
+        if(input.getPressure()!=0||!input.isEmpty()&&!VanillaFluidEquivalence.sameSubstance(input.getStoredFluid(),resource.getFluid()))return 0;
         int maxInsert = Math.min(resource.getAmount(), input.getMaxFill() - input.getFill());
         if (maxInsert <= 0) return 0;
 
@@ -66,10 +71,11 @@ public class RefineryFluidHandler implements IFluidHandler {
 
     @Override
     public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
-        if (resource.isEmpty()) return FluidStack.EMPTY;
+        if (!live()||resource.isEmpty()||resource.hasTag()) return FluidStack.EMPTY;
 
         for (int tankIndex = 1; tankIndex <= 4; tankIndex++) {
             FluidTank out = blockEntity.getTank(tankIndex);
+            if(out.getPressure()!=0)continue;
             if (out.getFill() <= 0) continue;
             if (!VanillaFluidEquivalence.sameSubstance(out.getTankType(), resource.getFluid())) continue;
 
@@ -85,10 +91,11 @@ public class RefineryFluidHandler implements IFluidHandler {
 
     @Override
     public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
-        if (maxDrain <= 0) return FluidStack.EMPTY;
+        if (!live()||maxDrain <= 0) return FluidStack.EMPTY;
 
         for (int tankIndex = 1; tankIndex <= 4; tankIndex++) {
             FluidTank out = blockEntity.getTank(tankIndex);
+            if(out.getPressure()!=0)continue;
             if (out.getFill() <= 0) continue;
 
             int planned = Math.min(maxDrain, out.getFill());

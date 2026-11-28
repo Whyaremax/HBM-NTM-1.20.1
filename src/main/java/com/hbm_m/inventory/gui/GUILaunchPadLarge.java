@@ -88,7 +88,14 @@ public class GUILaunchPadLarge extends GuiInfoScreen<LaunchPadLargeMenu> {
         }
 
         FluidTank[] tanks = be.getTanks();
-        tanks[0].renderTank(guiGraphics, this.leftPos + TANK_X, this.topPos + TANK_TOP_Y, TANK_W, TANK_H);
+        int solidRequired = be.getSolidFuelRequired();
+        if (solidRequired > 0) {
+            int height = (int) Math.min(TANK_H, (long) TANK_H * be.getSolidFuel() / solidRequired);
+            if (height > 0) guiGraphics.fill(leftPos + TANK_X, topPos + TANK_Y - height,
+                    leftPos + TANK_X + TANK_W, topPos + TANK_Y, 0xFFB78340);
+        } else {
+            tanks[0].renderTank(guiGraphics, this.leftPos + TANK_X, this.topPos + TANK_TOP_Y, TANK_W, TANK_H);
+        }
         tanks[1].renderTank(guiGraphics, this.leftPos + OXIDIZER_TANK_X, this.topPos + TANK_TOP_Y, TANK_W, TANK_H);
 
         //? if forge {
@@ -202,10 +209,21 @@ public class GUILaunchPadLarge extends GuiInfoScreen<LaunchPadLargeMenu> {
                     menu.getEnergyLong(), menu.getMaxEnergyLong());
 
             FluidTank[] tanks = be.getTanks();
-            tanks[0].renderTankInfo(guiGraphics, this.font, mouseX, mouseY,
-                    this.leftPos + TANK_X, this.topPos + TANK_TOP_Y, TANK_W, TANK_H);
-            tanks[1].renderTankInfo(guiGraphics, this.font, mouseX, mouseY,
-                    this.leftPos + OXIDIZER_TANK_X, this.topPos + TANK_TOP_Y, TANK_W, TANK_H);
+            for (int i = 0; i < tanks.length; i++) {
+                int gaugeX = i == 0 ? TANK_X : OXIDIZER_TANK_X;
+                if (!isHovering(gaugeX, TANK_TOP_Y, TANK_W, TANK_H, mouseX, mouseY)) continue;
+                if (i == 0 && be.getSolidFuelRequired() > 0) {
+                    guiGraphics.renderTooltip(font, Component.translatable("gui.hbm_m.launch_pad.solid",
+                            be.getSolidFuel(), be.getSolidFuelRequired()), mouseX, mouseY);
+                } else if (be.hasIncompatibleFluid(i)) {
+                    var fluid = new net.minecraftforge.fluids.FluidStack(tanks[i].getStoredFluid(), tanks[i].getFill());
+                    guiGraphics.renderComponentTooltip(font, java.util.List.of(fluid.getDisplayName(),
+                            Component.translatable("gui.hbm_m.launch_pad.recover_fuel")), mouseX, mouseY);
+                } else {
+                    tanks[i].renderTankInfo(guiGraphics, font, mouseX, mouseY,
+                            leftPos + gaugeX, topPos + TANK_TOP_Y, TANK_W, TANK_H);
+                }
+            }
         }
 
         this.renderTooltip(guiGraphics, mouseX, mouseY);

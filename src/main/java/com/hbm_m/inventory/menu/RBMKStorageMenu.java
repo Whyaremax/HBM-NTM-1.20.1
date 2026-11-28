@@ -4,7 +4,6 @@ import com.hbm_m.blockentity.machines.rbmk.RBMKStorageBlockEntity;
 import com.hbm_m.item.rbmk.RBMKRodItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -24,23 +23,13 @@ public class RBMKStorageMenu extends AbstractContainerMenu {
         super(ModMenuTypes.RBMK_STORAGE_MENU.get(), id);
         this.blockEntity = be;
 
-        SimpleContainer container = new SimpleContainer(RBMKStorageBlockEntity.SLOTS) {
-            @Override
-            public void setChanged() {
-                super.setChanged();
-                for (int i = 0; i < RBMKStorageBlockEntity.SLOTS; i++)
-                    be.slots[i] = getItem(i).copy();
-                be.setChanged();
-            }
-        };
-        for (int i = 0; i < RBMKStorageBlockEntity.SLOTS; i++)
-            container.setItem(i, be.slots[i].copy());
-
+        // Live inventory: a crane transfer while this screen is open cannot
+        // be undone (or duplicated) by writing back a stale menu snapshot.
         // 12 slots in 2 rows of 6, centred
         for (int i = 0; i < 12; i++) {
             int row = i / 6;
             int col = i % 6;
-            addSlot(new Slot(container, i, 8 + col * 18, 18 + row * 18) {
+            addSlot(new Slot(be.inventory, i, 8 + col * 18, 18 + row * 18) {
                 @Override public boolean mayPlace(ItemStack s) { return s.getItem() instanceof RBMKRodItem; }
             });
         }
@@ -64,13 +53,13 @@ public class RBMKStorageMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return blockEntity.getLevel() == player.level()
-            && player.distanceToSqr(blockEntity.getBlockPos().getCenter()) <= 64;
+        return blockEntity.inventory.stillValid(player);
     }
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         ItemStack result = ItemStack.EMPTY;
+        if (index < 0 || index >= slots.size()) return result;
         Slot slot = slots.get(index);
         if (slot != null && slot.hasItem()) {
             ItemStack stack = slot.getItem();

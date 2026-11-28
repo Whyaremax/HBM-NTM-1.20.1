@@ -51,7 +51,9 @@ public class AnvilJeiCategory implements IRecipeCategory<AnvilRecipe> {
 
     @Override
     public Component getTitle() {
-        return Component.translatable("container.hbm_m.anvil", AnvilTier.STEEL.getDisplayName());
+        // One category contains recipes for every tier. Naming it Steel Anvil
+        // incorrectly suggests that tier-two can build tier-three machines.
+        return Component.translatable("container.hbm_m.anvil_block");
     }
 
     @Override
@@ -77,14 +79,14 @@ public class AnvilJeiCategory implements IRecipeCategory<AnvilRecipe> {
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, AnvilRecipe recipe, IFocusGroup focuses) {
-        List<ItemStack> inputs = getDisplayInputs(recipe);
+        List<List<ItemStack>> inputs = JeiAnvilLayout.inputAlternatives(recipe);
         List<ItemStack> outputs = getDisplayOutputs(recipe);
         JeiAnvilLayout.Layout layout = JeiAnvilLayout.resolve(recipe.getOverlay(), inputs.size(), outputs.size());
 
         int[][] inPos = JeiAnvilLayout.getInputPositions(layout, inputs.size());
         for (int i = 0; i < inputs.size(); i++) {
             addItemSlot(builder, RecipeIngredientRole.INPUT, inPos[i][0], inPos[i][1])
-                    .addItemStack(inputs.get(i));
+                    .addItemStacks(inputs.get(i));
         }
 
         int[][] outPos = JeiAnvilLayout.getOutputPositions(layout, outputs.size());
@@ -110,51 +112,15 @@ public class AnvilJeiCategory implements IRecipeCategory<AnvilRecipe> {
     @Override
     public void draw(AnvilRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics,
                      double mouseX, double mouseY) {
-        List<ItemStack> inputs = getDisplayInputs(recipe);
+        List<List<ItemStack>> inputs = JeiAnvilLayout.inputAlternatives(recipe);
         List<ItemStack> outputs = getDisplayOutputs(recipe);
         JeiAnvilLayout.Layout layout = JeiAnvilLayout.resolve(recipe.getOverlay(), inputs.size(), outputs.size());
         JeiAnvilRendering.drawOverlay(layout.shape(), guiGraphics);
+        com.hbm_m.gametest.ElectricHeaterClientSmoke.renderedAnvil(recipe, recipeSlotsView, guiGraphics);
     }
 
     private IRecipeSlotBuilder addItemSlot(IRecipeLayoutBuilder builder, RecipeIngredientRole role, int x, int y) {
         return builder.addSlot(role, x, y).setBackground(itemSlotBackground, -1, -1);
-    }
-
-    private static List<ItemStack> getDisplayInputs(AnvilRecipe recipe) {
-        List<ItemStack> inputs = new ArrayList<>();
-        OverlayType overlay = recipe.getOverlay();
-
-        switch (overlay) {
-            case SMITHING -> {
-                if (!recipe.getInputA().isEmpty()) {
-                    inputs.add(recipe.getInputA());
-                }
-                if (!recipe.getInputB().isEmpty()) {
-                    inputs.add(recipe.getInputB());
-                }
-            }
-            case RECYCLING -> {
-                ItemStack recyclingInput = recipe.getRecyclingInputStack();
-                if (!recyclingInput.isEmpty()) {
-                    inputs.add(recyclingInput);
-                }
-            }
-            case CONSTRUCTION -> inputs.addAll(recipe.getInventoryInputs());
-            default -> {
-                if (!recipe.getInventoryInputs().isEmpty()) {
-                    inputs.addAll(recipe.getInventoryInputs());
-                } else {
-                    if (!recipe.getInputA().isEmpty()) {
-                        inputs.add(recipe.getInputA());
-                    }
-                    if (!recipe.getInputB().isEmpty()) {
-                        inputs.add(recipe.getInputB());
-                    }
-                }
-            }
-        }
-
-        return inputs;
     }
 
     private static List<ItemStack> getDisplayOutputs(AnvilRecipe recipe) {

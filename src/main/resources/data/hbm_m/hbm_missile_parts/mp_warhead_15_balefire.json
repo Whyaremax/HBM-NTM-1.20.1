@@ -1,0 +1,14 @@
+{
+  "format_version": 1,
+  "type": "warhead",
+  "top": "none",
+  "bottom": "15",
+  "health": 15.0,
+  "rarity": "legendary",
+  "legacy_field": "mp_warhead_15_balefire",
+  "payload": "balefire",
+  "weight": 7.5,
+  "strength": 100.0,
+  "author": "VT-6/24",
+  "witty": "Hightower, never forgetti."
+}

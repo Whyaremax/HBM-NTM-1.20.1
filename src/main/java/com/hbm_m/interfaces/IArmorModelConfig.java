@@ -1,7 +1,5 @@
 package com.hbm_m.interfaces;
 
-import com.hbm_m.powerarmor.ModPowerArmorItem;
-
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
@@ -33,9 +31,9 @@ public interface IArmorModelConfig {
 
     /**
      * Класс предмета брони для проверки в ItemOverrides.
-     * @return Класс, который должен быть экземпляром ModPowerArmorItem
+     * @return The armor class for this set
      */
-    Class<? extends ModPowerArmorItem> getArmorItemClass();
+    Class<? extends ArmorItem> getArmorItemClass();
 
     /**
      * ModelResourceLocation для базовой модели данного сета брони.
@@ -49,7 +47,7 @@ public interface IArmorModelConfig {
      * @return true, если предмет является броней данного сета
      */
     default boolean isItemValid(ItemStack stack) {
-        return stack.getItem() instanceof ModPowerArmorItem;
+        return getArmorItemClass().isInstance(stack.getItem());
     }
 }
 
